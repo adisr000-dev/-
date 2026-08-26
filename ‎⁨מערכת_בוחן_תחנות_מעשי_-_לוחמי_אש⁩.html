@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת בוחן תחנות מבצעית - לוחמי אש</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Heebo:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Heebo', sans-serif; }
+        .mono { font-family: 'Share Tech Mono', monospace; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; color: black !important; }
+            #summaryPanel { border: 1px solid #ccc !important; box-shadow: none !important; display: block !important; }
+        }
+    </style>
+</head>
+<body class="bg-neutral-950 text-neutral-100 min-h-screen p-4 md:p-6 pb-24">
+
+    <!-- סטופר צף עליון קבוע לגלילה -->
+    <div class="sticky top-3 z-50 max-w-4xl mx-auto mb-6 no-print">
+        <div class="bg-neutral-900/95 backdrop-blur border-2 border-red-600/80 px-4 py-2.5 rounded-2xl shadow-2xl flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="animate-pulse text-base">🚨</span>
+                <span class="text-[11px] font-bold text-red-400 hidden sm:inline">שעון מבחן ראשי</span>
+            </div>
+            <div id="stickyStopwatch" class="text-xl md:text-2xl font-black mono text-red-500 tracking-wider">00:00:00</div>
+            <div class="flex gap-1.5">
+                <button onclick="startMainTimer()" id="stickyStartBtn" class="bg-red-600 hover:bg-red-500 text-white px-2.5 py-1 rounded-xl text-xs font-bold transition shadow">▶ התחל</button>
+                <button onclick="pauseMainTimer()" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 px-2.5 py-1 rounded-xl text-xs font-bold transition">⏸ השהה</button>
+                <button onclick="resetAllTimers()" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-400 px-2.5 py-1 rounded-xl text-xs font-bold transition">🔄 איפוס</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto space-y-6">
+        
+        <!-- כותרת ראשית אדומה מבצעית -->
+        <header class="bg-gradient-to-l from-red-950 via-red-900 to-neutral-900 border border-red-600/40 rounded-2xl p-6 shadow-2xl flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-4">
+                <div class="bg-red-600 text-white p-3.5 rounded-2xl text-2xl shadow-lg shadow-red-900/50">
+                    🚒
+                </div>
+                <div>
+                    <span class="text-xs font-bold tracking-widest text-red-400 uppercase bg-red-500/10 px-2.5 py-0.5 rounded border border-red-500/20">מערך בוחן תחנות מעשי</span>
+                    <h1 class="text-2xl md:text-3xl font-black tracking-tight text-white mt-1">בקרה, מדידת זמנים וציונים</h1>
+                </div>
+            </div>
+        </header>
+
+        <!-- פרטי לוחם -->
+        <section class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 shadow-lg grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-red-400 mb-1">שם הלוחם / מספר אישי</label>
+                <input type="text" id="fighterName" placeholder="הכנס שם או מ.א" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-600 transition text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-red-400 mb-1">משמרת / צוות</label>
+                <input type="text" id="fighterShift" placeholder="לדוגמה: משמרת א' / צוות 3" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-600 transition text-sm">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-red-400 mb-1">תאריך בוחן</label>
+                <input type="date" id="examDate" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-600 transition text-sm">
+            </div>
+        </section>
+
+        <!-- רשימת התחנות -->
+        <div class="space-y-4">
+            
+            <!-- תחנה 1 -->
+            <div id="station1_box" class="bg-neutral-900 border-r-4 border-r-red-600 border border-neutral-800 rounded-2xl p-5 shadow-lg transition-all">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-3 pb-3 border-b border-neutral-800">
+                    <div>
+                        <span class="bg-red-600/20 text-red-400 px-2.5 py-0.5 rounded text-xs font-bold">תחנה 1</span>
+                        <h2 class="text-lg font-black text-white mt-1">פריסה, חדירה וחילוץ</h2>
+                    </div>
+                    <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                        <div class="text-center">
+                            <span class="block text-[10px] text-neutral-400 font-bold mb-1">זמן תחנה</span>
+                            <span id="t1_time_display" class="text-xl font-black mono text-red-400">00:00</span>
+                        </div>
+                        <button onclick="finishStation(1)" id="t1_btn" class="bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-md shadow-red-900/30">
+                            ⏱️ סיום תחנה
+                        </button>
+                        <div>
+                            <label class="block text-[10px] text-neutral-400 font-bold mb-1">ציון (1-5)</label>
+                            <select id="t1_grade" onchange="calculateStats()" class="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-1.5 text-white w-20 text-center text-sm font-bold">
+                                <option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <!-- משימות משנה תחנה 1 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-neutral-300">
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t1_sub rounded accent-red-600 w-4 h-4"> 1. התמגנות</label>
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t1_sub rounded accent-red-600 w-4 h-4"> 2. פריסת 3 צול וחיבור מפצל</label>
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t1_sub rounded accent-red-600 w-4 h-4"> 3. טיפוס 10 קומות + קליבלנד</label>
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t1_sub rounded accent-red-600 w-4 h-4"> 4. פריסת זרנוק 1.5 + מזנק</label>
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t1_sub rounded accent-red-600 w-4 h-4"> 5. פריצה ונוהל דלת</label>
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t1_sub rounded accent-red-600 w-4 h-4"> 6. סריקה וחילוץ לכוד מהמבנה</label>
+                </div>
+            </div>
+
+            <!-- תחנה 2 -->
+            <div id="station2_box" class="bg-neutral-900 border-r-4 border-r-amber-500 border border-neutral-800 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all">
+                <div>
+                    <span class="bg-amber-500/20 text-amber-400 px-2.5 py-0.5 rounded text-xs font-bold">תחנה 2</span>
+                    <h2 class="text-lg font-black text-white mt-1">הצבת סולם</h2>
+                    <p class="text-xs text-neutral-400 mt-0.5">הצבת סולם טיפוס וקיפול</p>
+                </div>
+                <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                    <div class="text-center">
+                        <span class="block text-[10px] text-neutral-400 font-bold mb-1">זמן תחנה</span>
+                        <span id="t2_time_display" class="text-xl font-black mono text-amber-400">00:00</span>
+                    </div>
+                    <button onclick="finishStation(2)" id="t2_btn" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-md">
+                        ⏱️ סיום תחנה
+                    </button>
+                    <div>
+                        <label class="block text-[10px] text-neutral-400 font-bold mb-1">ציון (1-5)</label>
+                        <select id="t2_grade" onchange="calculateStats()" class="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-1.5 text-white w-20 text-center text-sm font-bold">
+                            <option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- תחנה 3 -->
+            <div id="station3_box" class="bg-neutral-900 border-r-4 border-r-sky-500 border border-neutral-800 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all">
+                <div>
+                    <span class="bg-sky-500/20 text-sky-400 px-2.5 py-0.5 rounded text-xs font-bold">תחנה 3</span>
+                    <h2 class="text-lg font-black text-white mt-1">גליל אוויר</h2>
+                    <p class="text-xs text-neutral-400 mt-0.5">החלפת גליל אוויר</p>
+                </div>
+                <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                    <div class="text-center">
+                        <span class="block text-[10px] text-neutral-400 font-bold mb-1">זמן תחנה</span>
+                        <span id="t3_time_display" class="text-xl font-black mono text-sky-400">00:00</span>
+                    </div>
+                    <button onclick="finishStation(3)" id="t3_btn" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-md">
+                        ⏱️ סיום תחנה
+                    </button>
+                    <div>
+                        <label class="block text-[10px] text-neutral-400 font-bold mb-1">ציון (1-5)</label>
+                        <select id="t3_grade" onchange="calculateStats()" class="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-1.5 text-white w-20 text-center text-sm font-bold">
+                            <option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- תחנה 4 -->
+            <div id="station4_box" class="bg-neutral-900 border-r-4 border-r-emerald-500 border border-neutral-800 rounded-2xl p-5 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all">
+                <div>
+                    <span class="bg-emerald-500/20 text-emerald-400 px-2.5 py-0.5 rounded text-xs font-bold">תחנה 4</span>
+                    <h2 class="text-lg font-black text-white mt-1">כריות אוויר</h2>
+                    <p class="text-xs text-neutral-400 mt-0.5">כריות אוויר - חיבור ותפעול</p>
+                </div>
+                <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                    <div class="text-center">
+                        <span class="block text-[10px] text-neutral-400 font-bold mb-1">זמן תחנה</span>
+                        <span id="t4_time_display" class="text-xl font-black mono text-emerald-400">00:00</span>
+                    </div>
+                    <button onclick="finishStation(4)" id="t4_btn" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-md">
+                        ⏱️ סיום תחנה
+                    </button>
+                    <div>
+                        <label class="block text-[10px] text-neutral-400 font-bold mb-1">ציון (1-5)</label>
+                        <select id="t4_grade" onchange="calculateStats()" class="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-1.5 text-white w-20 text-center text-sm font-bold">
+                            <option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- תחנה 5 -->
+            <div id="station5_box" class="bg-neutral-900 border-r-4 border-r-purple-500 border border-neutral-800 rounded-2xl p-5 shadow-lg transition-all">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-3 pb-3 border-b border-neutral-800">
+                    <div>
+                        <span class="bg-purple-500/20 text-purple-400 px-2.5 py-0.5 rounded text-xs font-bold">תחנה 5</span>
+                        <h2 class="text-lg font-black text-white mt-1">מסורים וקיט 2000</h2>
+                    </div>
+                    <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+                        <div class="text-center">
+                            <span class="block text-[10px] text-neutral-400 font-bold mb-1">זמן תחנה</span>
+                            <span id="t5_time_display" class="text-xl font-black mono text-purple-400">00:00</span>
+                        </div>
+                        <button onclick="finishStation(5)" id="t5_btn" class="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-md">
+                            ⏱️ סיום תחנה
+                        </button>
+                        <div>
+                            <label class="block text-[10px] text-neutral-400 font-bold mb-1">ציון (1-5)</label>
+                            <select id="t5_grade" onchange="calculateStats()" class="bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-1.5 text-white w-20 text-center text-sm font-bold">
+                                <option value="0">-</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <!-- משימות משנה תחנה 5 -->
+                <div class="space-y-2 text-xs text-neutral-300">
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t5_sub rounded accent-purple-600 w-4 h-4"> 1. המסורים ממתינים מפורקים, על הנבחן לבצע הרכבה תקינה ובטיחותית וחיתוך אלמנטים</label>
+                    <label class="flex items-center gap-2 bg-neutral-950/60 p-2 rounded-lg cursor-pointer hover:bg-neutral-950"><input type="checkbox" class="t5_sub rounded accent-purple-600 w-4 h-4"> 2. פיסוק וחיתוך סורגים בעזרת קיט 2000</label>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- כפתור סיום מבחן כללי -->
+        <div class="flex justify-center pt-2 no-print">
+            <button onclick="finishExam()" class="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white text-lg font-black px-8 py-4 rounded-2xl shadow-xl shadow-red-950/60 border border-red-500/50 transition transform hover:scale-105">
+                🏁 סיכום וסיום מבחן מעשי
+            </button>
+        </div>
+
+        <!-- פאנל תוצאות וסיכום מבחן (מוסתר עד ללחיצה) -->
+        <div id="summaryPanel" class="hidden bg-neutral-900 border-2 border-red-600 rounded-2xl p-6 shadow-2xl space-y-6">
+            <div class="flex justify-between items-center border-b border-neutral-800 pb-4">
+                <h3 class="text-xl font-black text-white flex items-center gap-2">
+                    📊 סיכום תוצאות בוחן לוחם אש
+                </h3>
+                <span id="summaryDate" class="text-xs text-neutral-400 font-mono"></span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div class="bg-neutral-950 p-4 rounded-xl border border-neutral-800">
+                    <span class="block text-xs text-neutral-400 font-bold mb-1">שם הלוחם</span>
+                    <span id="sumName" class="text-base font-black text-white">-</span>
+                </div>
+                <div class="bg-neutral-950 p-4 rounded-xl border border-neutral-800">
+                    <span class="block text-xs text-neutral-400 font-bold mb-1">זמן מבחן כולל</span>
+                    <span id="sumTotalTime" class="text-2xl font-black mono text-red-500">00:00:00</span>
+                </div>
+                <div class="bg-neutral-950 p-4 rounded-xl border border-neutral-800">
+                    <span class="block text-xs text-neutral-400 font-bold mb-1">ממוצע ציונים</span>
+                    <span id="sumAvgGrade" class="text-2xl font-black text-amber-400">5.0</span>
+                </div>
+            </div>
+
+            <!-- טבלת פירוט תחנות -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-right text-xs">
+                    <thead class="bg-neutral-950 text-neutral-400">
+                        <tr>
+                            <th class="p-3 rounded-r-xl">תחנה</th>
+                            <th class="p-3">שם התחנה</th>
+                            <th class="p-3">זמן ביצוע</th>
+                            <th class="p-3 rounded-l-xl">ציון</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-neutral-800 text-neutral-300">
+                        <tr>
+                            <td class="p-3 font-bold text-red-400">תחנה 1</td>
+                            <td class="p-3">פריסה, חדירה וחילוץ</td>
+                            <td id="sum_t1_time" class="p-3 mono font-bold">00:00</td>
+                            <td id="sum_t1_grade" class="p-3 font-bold">5</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 font-bold text-amber-400">תחנה 2</td>
+                            <td class="p-3">הצבת סולם</td>
+                            <td id="sum_t2_time" class="p-3 mono font-bold">00:00</td>
+                            <td id="sum_t2_grade" class="p-3 font-bold">5</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 font-bold text-sky-400">תחנה 3</td>
+                            <td class="p-3">גליל אוויר</td>
+                            <td id="sum_t3_time" class="p-3 mono font-bold">00:00</td>
+                            <td id="sum_t3_grade" class="p-3 font-bold">5</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 font-bold text-emerald-400">תחנה 4</td>
+                            <td class="p-3">כריות אוויר</td>
+                            <td id="sum_t4_time" class="p-3 mono font-bold">00:00</td>
+                            <td id="sum_t4_grade" class="p-3 font-bold">5</td>
+                        </tr>
+                        <tr>
+                            <td class="p-3 font-bold text-purple-400">תחנה 5</td>
+                            <td class="p-3">מסורים וקיט 2000</td>
+                            <td id="sum_t5_time" class="p-3 mono font-bold">00:00</td>
+                            <td id="sum_t5_grade" class="p-3 font-bold">5</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-neutral-400 mb-1">הערות בוחן מסכמות</label>
+                <textarea id="examinerNotes" rows="2" placeholder="הערות על עמידה בזמנים, בטיחות ותפקוד כללי..." class="w-full bg-neutral-950 border border-neutral-800 rounded-xl p-3 text-white text-xs focus:outline-none focus:border-red-600"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 no-print">
+                <button onclick="copyToWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl text-xs font-bold transition shadow-lg flex items-center justify-center gap-2">
+                    📤 העתק סיכום ל-WhatsApp
+                </button>
+                <button onclick="window.print()" class="bg-red-600 hover:bg-red-500 text-white py-3 rounded-xl text-xs font-bold transition shadow-lg flex items-center justify-center gap-2">
+                    🖨️ הדפסה ושמירה כ-PDF
+                </button>
+                <button onclick="resetAllTimers()" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 py-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                    🔄 איפוס למבחן חדש
+                </button>
+            </div>
+            <!-- הודעת חיווי העתקה -->
+            <div id="copyAlert" class="hidden text-center text-xs text-emerald-400 font-bold bg-emerald-500/10 p-2 rounded-xl border border-emerald-500/20">
+                ✔️ הסיכום הועתק בהצלחה! כעת תוכל להדביק אותו בווצאפ (Ctrl+V או לחיצה ארוכה).
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById('examDate').valueAsDate = new Date();
+
+        let totalSeconds = 0;
+        let mainTimerInterval = null;
+        let isMainRunning = false;
+        
+        let stationTimes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+        let stationFinished = { 1: false, 2: false, 3: false, 4: false, 5: false };
+
+        function formatTime(sec) {
+            let mins = Math.floor(sec / 60).toString().padStart(2, '0');
+            let secs = (sec % 60).toString().padStart(2, '0');
+            let hrs = Math.floor(sec / 3600).toString().padStart(2, '0');
+            if (sec >= 3600) {
+                let remSecs = (sec % 60).toString().padStart(2, '0');
+                let remMins = Math.floor((sec % 3600) / 60).toString().padStart(2, '0');
+                return `${hrs}:${remMins}:${remSecs}`;
+            }
+            return `${mins}:${secs}`;
+        }
+
+        function formatMainTime(sec) {
+            let hrs = Math.floor(sec / 3600).toString().padStart(2, '0');
+            let mins = Math.floor((sec % 3600) / 60).toString().padStart(2, '0');
+            let secs = (sec % 60).toString().padStart(2, '0');
+            return `${hrs}:${mins}:${secs}`;
+        }
+
+        function startMainTimer() {
+            if (!isMainRunning) {
+                isMainRunning = true;
+                document.getElementById('stickyStartBtn').innerText = '⏸ השהה';
+                document.getElementById('stickyStartBtn').className = 'bg-amber-600 hover:bg-amber-500 text-white px-2.5 py-1 rounded-xl text-xs font-bold transition shadow';
+                mainTimerInterval = setInterval(() => {
+                    totalSeconds++;
+                    document.getElementById('stickyStopwatch').innerText = formatMainTime(totalSeconds);
+                }, 1000);
+            } else {
+                pauseMainTimer();
+            }
+        }
+
+        function pauseMainTimer() {
+            isMainRunning = false;
+            document.getElementById('stickyStartBtn').innerText = '▶ התחל';
+            document.getElementById('stickyStartBtn').className = 'bg-red-600 hover:bg-red-500 text-white px-2.5 py-1 rounded-xl text-xs font-bold transition shadow';
+            clearInterval(mainTimerInterval);
+        }
+
+        function finishStation(num) {
+            if (!isMainRunning && totalSeconds === 0) {
+                startMainTimer();
+            }
+            if (!stationFinished[num]) {
+                stationTimes[num] = totalSeconds;
+                stationFinished[num] = true;
+                
+                document.getElementById(`t${num}_time_display`).innerText = formatTime(stationTimes[num]);
+                let btn = document.getElementById(`t${num}_btn`);
+                btn.innerText = '✔️ בוצע';
+                btn.className = 'bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md cursor-default';
+                
+                document.getElementById(`station${num}_box`).classList.add('border-emerald-500/80', 'bg-neutral-900/90');
+            }
+        }
+
+        function calculateStats() {
+            let grades = [
+                parseFloat(document.getElementById('t1_grade').value) || 0,
+                parseFloat(document.getElementById('t2_grade').value) || 0,
+                parseFloat(document.getElementById('t3_grade').value) || 0,
+                parseFloat(document.getElementById('t4_grade').value) || 0,
+                parseFloat(document.getElementById('t5_grade').value) || 0
+            ];
+            let activeGrades = grades.filter(g => g > 0);
+            return activeGrades.length > 0 ? (activeGrades.reduce((a, b) => a + b, 0) / activeGrades.length).toFixed(1) : '5.0';
+        }
+
+        function finishExam() {
+            pauseMainTimer();
+            
+            let name = document.getElementById('fighterName').value || 'לא הוזן שם';
+            document.getElementById('sumName').innerText = name;
+            document.getElementById('sumTotalTime').innerText = formatMainTime(totalSeconds);
+            document.getElementById('sumAvgGrade').innerText = calculateStats();
+            document.getElementById('summaryDate').innerText = document.getElementById('examDate').value;
+
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`sum_t${i}_time`).innerText = stationFinished[i] ? formatTime(stationTimes[i]) : 'לא נמדד';
+                document.getElementById(`sum_t${i}_grade`).innerText = document.getElementById(`t${i}_grade`).value;
+            }
+
+            let panel = document.getElementById('summaryPanel');
+            panel.classList.remove('hidden');
+            panel.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function copyToWhatsApp() {
+            let name = document.getElementById('fighterName').value || 'לא הוזן';
+            let shift = document.getElementById('fighterShift').value || 'לא הוזן';
+            let date = document.getElementById('examDate').value || '';
+            let totalTime = formatMainTime(totalSeconds);
+            let avgGrade = calculateStats();
+            let notes = document.getElementById('examinerNotes').value || 'אין';
+
+            let t1_t = stationFinished[1] ? formatTime(stationTimes[1]) : 'לא נמדד';
+            let t1_g = document.getElementById('t1_grade').value;
+            let t2_t = stationFinished[2] ? formatTime(stationTimes[2]) : 'לא נמדד';
+            let t2_g = document.getElementById('t2_grade').value;
+            let t3_t = stationFinished[3] ? formatTime(stationTimes[3]) : 'לא נמדד';
+            let t3_g = document.getElementById('t3_grade').value;
+            let t4_t = stationFinished[4] ? formatTime(stationTimes[4]) : 'לא נמדד';
+            let t4_g = document.getElementById('t4_grade').value;
+            let t5_t = stationFinished[5] ? formatTime(stationTimes[5]) : 'לא נמדד';
+            let t5_g = document.getElementById('t5_grade').value;
+
+            let text = `🚒 *סיכום בוחן תחנות מעשי - לוחם אש* 🚒\n`;
+            text += `👤 *שם/מ.א:* ${name}\n`;
+            text += `👥 *משמרת/צוות:* ${shift}\n`;
+            text += `📅 *תאריך:* ${date}\n\n`;
+            text += `⏱️ *זמן מבחן כולל:* ${totalTime}\n`;
+            text += `⭐ *ממוצע ציונים:* ${avgGrade} / 5\n\n`;
+            text += `📊 *פירוט תחנות וזמנים:*\n`;
+            text += `• תחנה 1 (חדירה וחילוץ): ${t1_t} | ציון: ${t1_g}\n`;
+            text += `• תחנה 2 (הצבת סולם): ${t2_t} | ציון: ${t2_g}\n`;
+            text += `• תחנה 3 (גליל אוויר): ${t3_t} | ציון: ${t3_g}\n`;
+            text += `• תחנה 4 (כריות אוויר): ${t4_t} | ציון: ${t4_g}\n`;
+            text += `• תחנה 5 (מסורים וקיט 2000): ${t5_t} | ציון: ${t5_g}\n\n`;
+            text += `📝 *הערות בוחן:* ${notes}`;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showCopyAlert();
+                }).catch(() => {
+                    fallbackCopyText(text);
+                });
+            } else {
+                fallbackCopyText(text);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            let textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showCopyAlert();
+            } catch (err) {
+                alert('שגיאה בהעתקת הטקסט');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        function showCopyAlert() {
+            let alertBox = document.getElementById('copyAlert');
+            alertBox.classList.remove('hidden');
+            setTimeout(() => {
+                alertBox.classList.add('hidden');
+            }, 4000);
+        }
+
+        function resetAllTimers() {
+            pauseMainTimer();
+            totalSeconds = 0;
+            stationTimes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+            stationFinished = { 1: false, 2: false, 3: false, 4: false, 5: false };
+            document.getElementById('stickyStopwatch').innerText = '00:00:00';
+            
+            for (let i = 1; i <= 5; i++) {
+                document.getElementById(`t${i}_time_display`).innerText = '00:00';
+                let btn = document.getElementById(`t${i}_btn`);
+                let colors = ['bg-red-600 hover:bg-red-500', 'bg-amber-600 hover:bg-amber-500', 'bg-sky-600 hover:bg-sky-500', 'bg-emerald-600 hover:bg-emerald-500', 'bg-purple-600 hover:bg-purple-500'];
+                btn.className = `${colors[i-1]} text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-md`;
+                btn.innerText = '⏱️ סיום תחנה';
+                document.getElementById(`station${i}_box`).classList.remove('border-emerald-500/80', 'bg-neutral-900/90');
+            }
+            document.getElementById('summaryPanel').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
