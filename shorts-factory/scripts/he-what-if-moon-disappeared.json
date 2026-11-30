@@ -1,0 +1,50 @@
+{
+  "id": "he-what-if-moon-disappeared",
+  "lang": "he",
+  "images_from": "what-if-moon-disappeared",
+  "title": "מה היה קורה אם הירח היה נעלם? 🌙 #shorts",
+  "hook_text": "מה אם הירח היה נעלם?",
+  "description": "מה היה קורה אם הירח פשוט היה נעלם? תשובה מדעית בפחות מדקה.\n\nכל יום 'מה היה קורה אם' חדש - תירשמו!\n\n#מהאם #מדע #חלל #עובדות #shorts",
+  "tags": [
+    "מה היה קורה אם",
+    "מדע",
+    "חלל",
+    "ירח",
+    "עובדות",
+    "shorts"
+  ],
+  "scenes": [
+    {
+      "text": "מה היה קורה אם הירח היה נעלם הלילה?",
+      "image_prompt": "Earth at night seen from space with an empty dark sky where the Moon should be, a faint outline of the missing Moon"
+    },
+    {
+      "text": "בהתחלה כמעט לא הייתם שמים לב. השמיים פשוט היו קצת יותר חשוכים.",
+      "image_prompt": "a quiet city street at night, deep dark sky full of stars, no moon"
+    },
+    {
+      "text": "אבל האוקיינוסים כן היו שמים לב. הגאות והשפל היו מתכווצים לשליש בערך, כי רק השמש הייתה מושכת את המים.",
+      "image_prompt": "a calm beach with flat still water and boats resting on the sand, low tide"
+    },
+    {
+      "text": "שוניות אלמוגים שמתזמנות את ההטלה שלהן לפי אור הירח, היו מאבדות את האות.",
+      "image_prompt": "colorful coral reef underwater at night, tiny glowing particles drifting, moody blue light"
+    },
+    {
+      "text": "הלילות היו הופכים לחושך מוחלט, וזה היה משנה את החיים של ינשופים, עשים ואינספור ציידים ליליים.",
+      "image_prompt": "an owl on a branch in a pitch black forest, eyes glowing faintly"
+    },
+    {
+      "text": "והחלק הכי גרוע מגיע לאט. הירח שומר על ההטיה של כדור הארץ יציבה. בלעדיו, כדור הארץ היה יכול להתנדנד לאורך מיליוני שנים,",
+      "image_prompt": "planet Earth tilted at a dramatic angle in space, motion arc showing it wobbling"
+    },
+    {
+      "text": "ולעבור בין עידני קרח קשים לחום לוהט.",
+      "image_prompt": "split image of a frozen icy landscape and a scorching desert under a harsh sun"
+    },
+    {
+      "text": "אז בפעם הבאה שאתם מסתכלים על הירח, תגידו לו תודה. הוא בשקט מחזיק את העולם שלנו ביחד.",
+      "image_prompt": "a person on a hill silhouetted against a huge bright full moon"
+    }
+  ]
+}

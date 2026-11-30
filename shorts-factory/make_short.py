@@ -34,6 +34,21 @@ GAP = 0.18  # seconds of silence between scenes
 _tts = None
 
 
+def load_audio(path):
+    """Decode any audio file (mp3/wav/m4a) to mono float32 at SR."""
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(path), "-ac", "1", "-ar", str(SR),
+                          "-f", "f32le", "-"], check=True, capture_output=True).stdout
+    return np.frombuffer(raw, dtype=np.float32)
+
+
+def find_voice(assets, n):
+    for ext in ("wav", "mp3", "m4a", "ogg"):
+        f = assets / f"voice_{n}.{ext}"
+        if f.exists():
+            return f
+    return None
+
+
 def tts(text, voice, speed):
     global _tts
     if _tts is None:
@@ -99,7 +114,9 @@ def ass_time(t):
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
-def build_ass(scenes, hook, path):
+def build_ass(scenes, hook, path, font=FONT_NAME, rtl=False):
+    mark = "\u200f" if rtl else ""  # RLM keeps Hebrew punctuation on the correct side
+    size = 112 if rtl else 96
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -107,8 +124,8 @@ PlayResY: {H}
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,{FONT_NAME},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,3,2,60,60,640,1
-Style: Hook,{FONT_NAME},84,&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,3,8,70,70,260,1
+Style: Cap,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,3,2,60,60,640,1
+Style: Hook,{font},84,&H0000E5FF,&H00FFFFFF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,7,3,8,70,70,260,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -116,7 +133,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ev = []
     if hook:
         ev.append(f"Dialogue: 1,{ass_time(0)},{ass_time(min(2.6, scenes[0]['dur']))},Hook,,0,0,0,,"
-                  r"{\fad(0,250)}" + hook.upper())
+                  r"{\fad(0,250)}" + mark + hook.upper() + mark)
     for sc in scenes:
         words = sc["text"].split()
         chunks, i = [], 0
@@ -132,7 +149,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             d = sc["speech"] * wgt / total
             txt = c.upper().replace("{", "(").replace("}", ")")
             pop = r"{\fscx80\fscy80\t(0,90,\fscx105\fscy105)\t(90,160,\fscx100\fscy100)}"
-            ev.append(f"Dialogue: 0,{ass_time(t)},{ass_time(t + d)},Cap,,0,0,0,,{pop}{txt}")
+            ev.append(f"Dialogue: 0,{ass_time(t)},{ass_time(t + d)},Cap,,0,0,0,,{pop}{mark}{txt}{mark}")
             t += d
     Path(path).write_text(head + "\n".join(ev) + "\n", encoding="utf-8")
 
@@ -141,7 +158,10 @@ def build(script_path):
     spec = json.loads(Path(script_path).read_text(encoding="utf-8"))
     sid = spec["id"]
     voice, speed = spec.get("voice", "am_michael"), spec.get("speed", 1.08)
+    he = spec.get("lang") == "he"
+    font = "Secular One" if he else FONT_NAME
     assets = ROOT / "assets" / sid
+    images = ROOT / "assets" / spec.get("images_from", sid)   # reuse another script's images
     assets.mkdir(parents=True, exist_ok=True)
     out_dir = ROOT / "output"
     out_dir.mkdir(exist_ok=True)
@@ -149,14 +169,20 @@ def build(script_path):
 
     audio, scenes, t = [], [], 0.0
     for n, sc in enumerate(spec["scenes"], 1):
-        s = tts(sc["text"], voice, speed)
+        vf = find_voice(assets, n)  # recorded / external narration wins over local TTS
+        if vf:
+            s = load_audio(vf)
+        elif he:
+            sys.exit(f"Hebrew needs narration files: {assets}/voice_{n}.mp3 (record yourself or AI voice)")
+        else:
+            s = tts(sc["text"], voice, speed)
         s = np.concatenate([s, np.zeros(int(GAP * SR), dtype=s.dtype)])
         dur = len(s) / SR
         scenes.append({"text": sc["text"], "start": t, "dur": dur, "speech": dur - GAP})
         audio.append(s)
         t += dur
 
-        img = assets / f"scene_{n}.png"
+        img = images / f"scene_{n}.png"
         if not img.exists():
             img = work / f"ph_{n}.png"
             placeholder(img, sc.get("image_prompt", sc["text"]), f"{sid}{n}")
@@ -169,7 +195,7 @@ def build(script_path):
     (work / "list.txt").write_text("".join(f"file 'clip_{n}.mp4'\n" for n in range(1, len(scenes) + 1)))
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i",
                     str(work / "list.txt"), "-c", "copy", str(work / "video.mp4")], check=True)
-    build_ass(scenes, spec.get("hook_text", ""), work / "caps.ass")
+    build_ass(scenes, spec.get("hook_text", ""), work / "caps.ass", font, he)
 
     inputs = ["-i", str(work / "video.mp4"), "-i", str(work / "voice.wav")]
     music = spec.get("music") or os.environ.get("SHORTS_MUSIC")
@@ -180,7 +206,7 @@ def build(script_path):
                "loudnorm=I=-14:TP=-1.5:LRA=11[a]")
     out = out_dir / f"{sid}.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs,
-                    "-filter_complex", f"[0:v]ass={work / 'caps.ass'}[v];{mix}",
+                    "-filter_complex", f"[0:v]ass={work / 'caps.ass'}:fontsdir={ROOT / 'fonts'}[v];{mix}",
                     "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
                     "-shortest", str(out)], check=True)
