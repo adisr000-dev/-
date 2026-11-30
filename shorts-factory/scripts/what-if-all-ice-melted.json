@@ -1,0 +1,50 @@
+{
+  "id": "what-if-all-ice-melted",
+  "title": "What If All the Ice on Earth Melted? #shorts",
+  "hook_text": "WHAT IF ALL THE ICE MELTED?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If All the Ice on Earth Melted? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if all the ice on Earth melted?",
+      "image_prompt": "a huge glacier collapsing into the sea with water rushing everywhere"
+    },
+    {
+      "text": "Sea levels would rise by around seventy meters. That's taller than a twenty story building.",
+      "image_prompt": "a twenty story building half underwater with a measuring line"
+    },
+    {
+      "text": "Cities like Venice, Amsterdam and Shanghai would sit deep underwater.",
+      "image_prompt": "a sunken European canal city underwater with fish swimming past old buildings"
+    },
+    {
+      "text": "Most of Florida would vanish. Coastlines everywhere would be redrawn.",
+      "image_prompt": "a map-like view of a peninsula disappearing under blue water"
+    },
+    {
+      "text": "Antarctica, hidden under ice for millions of years, would show its rocky land.",
+      "image_prompt": "a rocky barren Antarctic landscape with leftover ice and lakes"
+    },
+    {
+      "text": "The good news? Melting all of it would take thousands of years, not one afternoon.",
+      "image_prompt": "an hourglass with ice in the top and water in the bottom"
+    },
+    {
+      "text": "But even a small part of it melting is already changing coastlines today.",
+      "image_prompt": "waves washing over a coastal road with a warning sign"
+    },
+    {
+      "text": "Which city would you save first?",
+      "image_prompt": "a glowing bubble protecting a single city skyline above rising water"
+    }
+  ]
+}

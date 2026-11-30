@@ -1,0 +1,50 @@
+{
+  "id": "what-if-earth-stopped-spinning",
+  "title": "What If Earth Stopped Spinning? #shorts",
+  "hook_text": "WHAT IF EARTH STOPPED SPINNING?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If Earth Stopped Spinning? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if the Earth suddenly stopped spinning?",
+      "image_prompt": "Earth in space with a giant brake clamp gripping it, sparks flying"
+    },
+    {
+      "text": "Right now, the ground at the equator is moving at about sixteen hundred kilometers per hour. You just can't feel it.",
+      "image_prompt": "a person standing calmly on the equator line with speed lines streaking behind them"
+    },
+    {
+      "text": "If the planet stopped, the air wouldn't. Winds faster than any hurricane would sweep across the surface.",
+      "image_prompt": "a massive wall of wind and dust sweeping over a city, trees flying"
+    },
+    {
+      "text": "The oceans would keep moving too, crashing over the continents in gigantic waves.",
+      "image_prompt": "a colossal ocean wave towering over coastal skyscrapers"
+    },
+    {
+      "text": "And if it stayed stopped, one day would last an entire year. Six months of daylight, then six months of night.",
+      "image_prompt": "a landscape split in half, one side blazing daylight, the other side frozen night"
+    },
+    {
+      "text": "Over time, the oceans would drain toward the poles, leaving a giant new continent wrapped around the equator.",
+      "image_prompt": "globe showing two polar oceans and one huge brown continent belt around the middle"
+    },
+    {
+      "text": "Luckily, Earth's spin is slowing so gently that our days only get longer by milliseconds per century.",
+      "image_prompt": "a giant ancient clock slowly ticking over a peaceful Earth"
+    },
+    {
+      "text": "Would you live on the day side or the night side?",
+      "image_prompt": "two tiny houses on opposite sides of a planet, one in sunlight, one in darkness"
+    }
+  ]
+}

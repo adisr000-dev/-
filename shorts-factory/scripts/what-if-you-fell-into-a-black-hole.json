@@ -1,0 +1,50 @@
+{
+  "id": "what-if-you-fell-into-a-black-hole",
+  "title": "What If You Fell Into a Black Hole? #shorts",
+  "hook_text": "WHAT IF YOU FELL INTO A BLACK HOLE?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If You Fell Into a Black Hole? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What happens if you fall into a black hole?",
+      "image_prompt": "an astronaut floating toward a gigantic black hole with a glowing orange accretion disk"
+    },
+    {
+      "text": "It depends on the size. Near a small black hole, gravity at your feet would pull much harder than at your head.",
+      "image_prompt": "an astronaut being slightly stretched lengthwise near a small intense black hole"
+    },
+    {
+      "text": "You'd be stretched like spaghetti. Scientists literally call it spaghettification.",
+      "image_prompt": "a long stretched thin strand of light being pulled into a black hole, playful style"
+    },
+    {
+      "text": "But a supermassive black hole is different. You could cross the edge, the event horizon, without feeling anything at all.",
+      "image_prompt": "an astronaut calmly drifting past a glowing ring into darkness"
+    },
+    {
+      "text": "Meanwhile, a friend watching from far away would see something strange. You'd seem to slow down, freeze at the edge, and fade into red.",
+      "image_prompt": "a spaceship window view of a reddened frozen astronaut silhouette at a black hole edge"
+    },
+    {
+      "text": "For you, time would feel completely normal.",
+      "image_prompt": "close up of an astronaut's wristwatch ticking normally, reflections of swirling light"
+    },
+    {
+      "text": "Once inside, every possible path leads to the center. There is no way back out.",
+      "image_prompt": "tunnel of swirling light converging into a single point"
+    },
+    {
+      "text": "Would you take the trip to see what's inside?",
+      "image_prompt": "a single glowing ticket floating in front of a black hole"
+    }
+  ]
+}

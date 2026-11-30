@@ -1,0 +1,50 @@
+{
+  "id": "what-if-dinosaurs-never-went-extinct",
+  "title": "What If Dinosaurs Never Went Extinct? #shorts",
+  "hook_text": "WHAT IF THE ASTEROID MISSED?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If Dinosaurs Never Went Extinct? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if the asteroid that wiped out the dinosaurs had missed?",
+      "image_prompt": "a giant asteroid flying past Earth, narrowly missing it"
+    },
+    {
+      "text": "Sixty six million years ago, that impact ended the age of dinosaurs.",
+      "image_prompt": "a massive asteroid impact explosion lighting up a prehistoric world"
+    },
+    {
+      "text": "Back then, our mammal ancestors were tiny, and mostly hid at night.",
+      "image_prompt": "a small furry mammal hiding under a fern at night next to a huge dinosaur foot"
+    },
+    {
+      "text": "Without the impact, dinosaurs would likely still rule the land.",
+      "image_prompt": "a herd of large dinosaurs walking across a modern looking grassland"
+    },
+    {
+      "text": "Mammals might have stayed small for millions more years, and humans may never have appeared at all.",
+      "image_prompt": "an empty savanna with no humans, only dinosaurs and tiny mammals"
+    },
+    {
+      "text": "But don't forget, dinosaurs never fully disappeared. Birds are their living descendants.",
+      "image_prompt": "a pigeon standing next to the shadow of a velociraptor"
+    },
+    {
+      "text": "So in a way, you still share the planet with dinosaurs every single day.",
+      "image_prompt": "a city park with birds everywhere and subtle dinosaur shadows"
+    },
+    {
+      "text": "Which dinosaur would you want as a pet?",
+      "image_prompt": "a cute small dinosaur sitting on a couch like a pet"
+    }
+  ]
+}

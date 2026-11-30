@@ -1,0 +1,50 @@
+{
+  "id": "what-if-moon-disappeared",
+  "title": "What If the Moon Suddenly Disappeared? #shorts",
+  "hook_text": "WHAT IF THE MOON VANISHED?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If the Moon Suddenly Disappeared? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if the Moon suddenly disappeared tonight?",
+      "image_prompt": "Earth at night seen from space with an empty dark sky where the Moon should be, a faint outline of the missing Moon"
+    },
+    {
+      "text": "At first, you'd barely notice. The sky would just be a little darker.",
+      "image_prompt": "a quiet city street at night, deep dark sky full of stars, no moon"
+    },
+    {
+      "text": "But the oceans would notice. Tides would shrink to about a third of their size, because only the Sun would be pulling on the water.",
+      "image_prompt": "a calm beach with flat still water and boats resting on the sand, low tide"
+    },
+    {
+      "text": "Coral reefs that time their mass spawning by moonlight would lose their signal.",
+      "image_prompt": "colorful coral reef underwater at night, tiny glowing particles drifting, moody blue light"
+    },
+    {
+      "text": "Nights would turn pitch black, changing how owls, moths and countless night hunters live.",
+      "image_prompt": "an owl on a branch in a pitch black forest, eyes glowing faintly"
+    },
+    {
+      "text": "And the worst part comes slowly. The Moon keeps Earth's tilt steady. Without it, our planet could wobble over millions of years,",
+      "image_prompt": "planet Earth tilted at a dramatic angle in space, motion arc showing it wobbling"
+    },
+    {
+      "text": "swinging between brutal ice ages and scorching heat.",
+      "image_prompt": "split image of a frozen icy landscape and a scorching desert under a harsh sun"
+    },
+    {
+      "text": "So next time you look up at the Moon, thank it. It's quietly holding our world together.",
+      "image_prompt": "a person on a hill silhouetted against a huge bright full moon"
+    }
+  ]
+}

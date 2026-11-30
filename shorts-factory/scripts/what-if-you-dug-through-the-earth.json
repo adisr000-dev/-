@@ -1,0 +1,50 @@
+{
+  "id": "what-if-you-dug-through-the-earth",
+  "title": "What If You Dug a Hole Through the Earth? #shorts",
+  "hook_text": "WHAT IF YOU DUG THROUGH THE EARTH?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If You Dug a Hole Through the Earth? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if you dug a hole straight through the Earth and jumped in?",
+      "image_prompt": "a cutaway of Earth with a straight tunnel through the center and a tiny person jumping in"
+    },
+    {
+      "text": "First problem: the deepest hole humans ever dug only reached about twelve kilometers. That's barely a scratch.",
+      "image_prompt": "a tiny drilling rig on a giant planet, showing how shallow the hole is"
+    },
+    {
+      "text": "Below the crust, the rock gets hot enough to flow. At the core, it's around five thousand degrees, as hot as the surface of the Sun.",
+      "image_prompt": "glowing molten layers of Earth's interior in cross section"
+    },
+    {
+      "text": "But imagine a perfect tunnel with no air. You'd fall faster and faster, reaching the center in about twenty minutes.",
+      "image_prompt": "a person falling through a glowing tunnel with speed lines"
+    },
+    {
+      "text": "At the center, you'd be weightless, flying through at incredible speed.",
+      "image_prompt": "a person floating weightless inside a glowing spherical chamber"
+    },
+    {
+      "text": "Then you'd slow down, and pop out on the other side of the planet about forty minutes after you jumped.",
+      "image_prompt": "a person popping out of a hole into a sunny landscape on the other side of the world"
+    },
+    {
+      "text": "Miss the edge, and you'd fall back again, bouncing between the two sides forever.",
+      "image_prompt": "a dotted line arc showing a person oscillating back and forth through Earth"
+    },
+    {
+      "text": "Where would your tunnel come out?",
+      "image_prompt": "a globe with a glowing pin on the opposite side"
+    }
+  ]
+}

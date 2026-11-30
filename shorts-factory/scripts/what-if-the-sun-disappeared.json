@@ -1,0 +1,50 @@
+{
+  "id": "what-if-the-sun-disappeared",
+  "title": "What If the Sun Disappeared? #shorts",
+  "hook_text": "WHAT IF THE SUN DISAPPEARED?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If the Sun Disappeared? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if the Sun suddenly disappeared?",
+      "image_prompt": "solar system with an empty dark spot where the Sun should be, planets glowing faintly"
+    },
+    {
+      "text": "For eight minutes, nothing would change. That's how long sunlight takes to reach us.",
+      "image_prompt": "a beam of light traveling from a fading sun toward Earth with a timer reading 8:20"
+    },
+    {
+      "text": "Then, darkness. Gravity's pull would vanish too, and Earth would drift off into space in a straight line.",
+      "image_prompt": "Earth drifting alone in deep space with a dotted straight path"
+    },
+    {
+      "text": "Within a week, average temperatures would drop below freezing.",
+      "image_prompt": "a frozen city with snow covering cars and dark sky"
+    },
+    {
+      "text": "Within a year, it would be colder than minus seventy degrees.",
+      "image_prompt": "an icy blue frozen landscape with frost covering everything"
+    },
+    {
+      "text": "But oceans would freeze from the top down, and that layer of ice would trap heat below.",
+      "image_prompt": "cross-section of an ocean with a thick ice layer on top and dark liquid water beneath"
+    },
+    {
+      "text": "Deep down, near volcanic vents, life could keep going for millions of years without the Sun at all.",
+      "image_prompt": "glowing hydrothermal vents on the dark ocean floor with tube worms and shrimp"
+    },
+    {
+      "text": "Who do you think would survive the longest?",
+      "image_prompt": "a tiny glowing creature on a dark ocean floor looking up"
+    }
+  ]
+}

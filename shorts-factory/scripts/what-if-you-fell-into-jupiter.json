@@ -1,0 +1,50 @@
+{
+  "id": "what-if-you-fell-into-jupiter",
+  "title": "What If You Fell Into Jupiter? #shorts",
+  "hook_text": "WHAT IF YOU FELL INTO JUPITER?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If You Fell Into Jupiter? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if you tried to land on Jupiter?",
+      "image_prompt": "an astronaut falling toward the giant striped clouds of Jupiter"
+    },
+    {
+      "text": "Bad news: there's nowhere to land. Jupiter is mostly gas, with no solid surface.",
+      "image_prompt": "an astronaut looking down into endless swirling cloud layers"
+    },
+    {
+      "text": "You'd fall through colorful clouds of ammonia, with gravity pulling more than twice as hard as on Earth.",
+      "image_prompt": "an astronaut plunging through orange and white cloud bands"
+    },
+    {
+      "text": "Storms here are bigger than our whole planet. The Great Red Spot could swallow Earth.",
+      "image_prompt": "the Great Red Spot storm with Earth shown to scale inside it"
+    },
+    {
+      "text": "The deeper you go, the darker, hotter and denser it gets.",
+      "image_prompt": "a dark heavy atmosphere glowing dull red at the bottom"
+    },
+    {
+      "text": "Pressure would crush any spacecraft we've ever built.",
+      "image_prompt": "a probe crumpling under immense pressure, sparks"
+    },
+    {
+      "text": "Deeper still, hydrogen is squeezed so hard it starts behaving like a liquid metal.",
+      "image_prompt": "a shimmering ocean of liquid metal inside a giant planet"
+    },
+    {
+      "text": "Would you still take a trip to Jupiter?",
+      "image_prompt": "a futuristic tourist ticket to Jupiter floating in space"
+    }
+  ]
+}

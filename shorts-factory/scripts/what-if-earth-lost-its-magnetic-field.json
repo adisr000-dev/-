@@ -1,0 +1,50 @@
+{
+  "id": "what-if-earth-lost-its-magnetic-field",
+  "title": "What If Earth Lost Its Magnetic Field? #shorts",
+  "hook_text": "WHAT IF EARTH LOST ITS SHIELD?",
+  "voice": "am_michael",
+  "speed": 1.08,
+  "description": "What If Earth Lost Its Magnetic Field? A quick science what-if in under a minute.\n\nNew what-if every day - subscribe!\n\n#whatif #science #space #facts #shorts",
+  "tags": [
+    "what if",
+    "science",
+    "space",
+    "facts",
+    "shorts",
+    "educational"
+  ],
+  "scenes": [
+    {
+      "text": "What if Earth lost its magnetic field?",
+      "image_prompt": "Earth surrounded by a glowing invisible shield that is shattering"
+    },
+    {
+      "text": "Right now, an invisible shield protects us from the solar wind, a stream of charged particles from the Sun.",
+      "image_prompt": "a stream of glowing particles from the Sun bending around Earth's magnetic field"
+    },
+    {
+      "text": "Without it, compasses would just spin. Many birds, turtles and whales that navigate by it could get lost.",
+      "image_prompt": "a confused sea turtle swimming with a spinning compass above it"
+    },
+    {
+      "text": "Big solar storms could knock out satellites and power grids much more easily.",
+      "image_prompt": "a city blackout with sparks on power lines and auroras overhead"
+    },
+    {
+      "text": "Auroras could appear much farther from the poles.",
+      "image_prompt": "bright green and purple auroras over a tropical city"
+    },
+    {
+      "text": "And over a very long time, the solar wind could slowly strip away parts of our atmosphere.",
+      "image_prompt": "Earth with its blue atmosphere slowly being blown away like smoke"
+    },
+    {
+      "text": "That's one idea for what happened to Mars, which lost its global magnetic field long ago.",
+      "image_prompt": "a red dusty Mars with thin atmosphere drifting away"
+    },
+    {
+      "text": "Would you rather lose the Moon or the magnetic field?",
+      "image_prompt": "two buttons floating in space, one labeled with a moon icon, one with a magnet icon"
+    }
+  ]
+}
