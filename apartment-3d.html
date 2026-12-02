@@ -37,6 +37,8 @@ body.walk #joy{display:block}
 #knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--acc);opacity:.88;pointer-events:none}
 #cross{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.35);display:none;pointer-events:none}
 body.walk #cross{display:block}
+#zoom{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+#zoom button{width:48px;height:48px;padding:0;font-size:24px;font-weight:700}
 .panel{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;width:min(460px,calc(100vw - 20px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
 body.walk .panel{bottom:166px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -75,6 +77,7 @@ body.walk .panel{bottom:166px}
     </div>
   </header>
   <div id="hint"></div>
+  <div id="zoom" role="group" aria-label="זום"><button id="zIn" aria-label="זום אין">+</button><button id="zOut" aria-label="זום אאוט">−</button></div>
   <div id="joy" aria-label="ג׳ויסטיק תנועה"><div id="knob"></div></div>
   <section id="sel" class="panel" hidden>
     <div class="row"><div><b id="sName"></b><small id="sDim"></small></div><button id="sClose" class="x" aria-label="סגירה">✕</button></div>
@@ -330,9 +333,9 @@ const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),CUT);
 function applyCut(){const on=mode==='over'&&cut;renderer.clippingPlanes=on?[clip]:[];caps.visible=on}
 const touch=matchMedia('(pointer:coarse)').matches;
 function hint(){$('hint').textContent=mode==='over'
-  ?'גוררים רהיט כדי להזיז אותו, וגוררים את הרקע כדי לסובב את המבט. גלגלת או צביטה לזום. השינויים נשמרים בדפדפן הזה.'
-  :touch?'הג׳ויסטיק משמאל מזיז אתכם. גוררים על המסך כדי להסתכל, וגוררים רהיט כדי להזיז אותו.'
-  :'W A S D לתנועה, החצים ימינה ושמאלה לסיבוב. גוררים את הרקע כדי להסתכל, וגוררים רהיט כדי להזיז אותו.'}
+  ?'לוחצים על רהיט כדי לבחור אותו, ואז גוררים כדי להזיז. גרירת הרקע מסובבת את המבט; זום בגלגלת, בצביטה או בכפתורי + ו־−. השינויים נשמרים בדפדפן הזה.'
+  :touch?'הג׳ויסטיק משמאל מזיז אתכם, וגרירה על המסך מסובבת את המבט. זום בצביטה או בכפתורי + ו־−. כדי להזיז רהיט לוחצים עליו ואז גוררים.'
+  :'W A S D לתנועה, החצים ימינה ושמאלה לסיבוב, וגרירה כדי להסתכל. זום בגלגלת או בכפתורי + ו־−. כדי להזיז רהיט לוחצים עליו ואז גוררים.'}
 function setMode(m){if(m===mode)return;mode=m;document.body.classList.toggle('walk',m==='walk');
   $('mOver').classList.toggle('on',m==='over');$('mWalk').classList.toggle('on',m==='walk');
   if(m==='walk'){savedCam.p.copy(cam.position);savedCam.t.copy(controls.target);controls.enabled=false;cam.fov=72}
@@ -348,20 +351,34 @@ function pick(e){setRay(e);for(const h of ray.intersectObjects(items.children,tr
 function floorHit(e){setRay(e);return ray.ray.intersectPlane(floorPlane,tmp)?tmp.clone():null}
 const snap=v=>Math.round(v/.05)*.05;
 let drag=null,look=null,down=null;
-app.addEventListener('pointerdown',e=>{if(e.target!==canvas||!e.isPrimary)return;
-  const o=pick(e);down={x:e.clientX,y:e.clientY,hit:!!o};
-  if(o){e.stopPropagation();select(o);const p=floorHit(e);
+// tap an item to select it; only a selected item can be dragged
+const touches=new Map();let pinch=0;
+function setFov(f){cam.fov=Math.max(28,Math.min(90,f));cam.updateProjectionMatrix()}
+function zoom(k){if(mode==='walk')setFov(cam.fov*k);else{const v=cam.position.clone().sub(controls.target).multiplyScalar(k),l=v.length();
+  v.setLength(Math.max(controls.minDistance,Math.min(controls.maxDistance,l)));cam.position.copy(controls.target).add(v)}}
+app.addEventListener('pointerdown',e=>{if(e.target!==canvas)return;
+  if(mode==='walk'){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size===2){const [a,b]=[...touches.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);look=null;down=null;
+      if(drag){if(drag.moved)commit(drag.before);drag=null}return}}
+  if(!e.isPrimary)return;
+  const o=pick(e);down={x:e.clientX,y:e.clientY,pick:o};
+  if(o&&o===selected){e.stopPropagation();const p=floorHit(e);
     drag={o,id:e.pointerId,off:p?new THREE.Vector3().subVectors(o.position,p):new THREE.Vector3(),before:snapshot(),moved:false};
     canvas.setPointerCapture(e.pointerId);return}
   if(mode==='walk'){look={x:e.clientX,y:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId)}},true);
 addEventListener('pointermove',e=>{
+  if(touches.has(e.pointerId)){touches.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(touches.size===2&&pinch){const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);setFov(cam.fov*pinch/d);pinch=d;return}}
   if(drag&&e.pointerId===drag.id){const p=floorHit(e);if(!p)return;const o=drag.o,it=o.userData.item;
     o.position.x=it.x=+snap(p.x+drag.off.x).toFixed(2);o.position.z=it.z=+snap(p.z+drag.off.z).toFixed(2);drag.moved=true}
   else if(look&&e.pointerId===look.id){yaw-=(e.clientX-look.x)*.0045;pitch=Math.max(-1.2,Math.min(1.2,pitch-(e.clientY-look.y)*.0045));look.x=e.clientX;look.y=e.clientY}});
-function up(e){if(drag&&e.pointerId===drag.id){if(drag.moved)commit(drag.before);drag=null}
+function up(e){touches.delete(e.pointerId);if(touches.size<2)pinch=0;
+  if(drag&&e.pointerId===drag.id){if(drag.moved)commit(drag.before);drag=null}
   if(look&&e.pointerId===look.id)look=null;
-  if(down&&e.isPrimary&&!down.hit&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6)select(null);down=null}
+  if(down&&e.isPrimary&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&down.pick!==selected)select(down.pick);down=null}
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{if(mode!=='walk')return;e.preventDefault();setFov(cam.fov*(e.deltaY>0?1.08:1/1.08))},{passive:false});
+$('zIn').onclick=()=>zoom(1/1.2);$('zOut').onclick=()=>zoom(1.2);
 
 // ---------- joystick & keys ----------
 const joy={x:0,y:0},joyEl=$('joy'),knob=$('knob');let joyId=null;
