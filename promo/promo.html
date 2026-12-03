@@ -97,6 +97,23 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 /* cursor */
 #cursor{position:absolute;width:64px;height:64px;z-index:70;opacity:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
 #ripple{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:5px solid #fff;z-index:69;opacity:0}
+
+/* tour */
+#tchat{left:60px;top:400px;width:960px;background:#f5f1ea;color:#2b2622;padding:0 0 30px}
+#tchat .bar{background:#ece6dc;color:#6d645a;font-size:26px;font-weight:700}
+#tprompt{margin:28px 32px 0;background:#fff;border:2px solid #e3dbcf;border-radius:26px;padding:24px 28px;font-size:38px;line-height:1.4;min-height:150px;font-weight:500}
+#tchips{margin:6px 32px 0}
+#phone{left:180px;top:350px;width:720px;height:1340px;border-radius:84px;background:#111;padding:22px;box-shadow:0 60px 140px rgba(0,0,0,.7),0 0 0 3px #333}
+#pscreen{position:absolute;inset:22px;border-radius:64px;overflow:hidden;background:#ddd}
+#tcv{position:absolute;inset:0;width:676px;height:1296px}
+#tbar{position:absolute;top:0;left:0;right:0;padding:56px 30px 18px;background:linear-gradient(rgba(0,0,0,.55),transparent);display:flex;align-items:center;gap:12px;font-size:28px;font-weight:800}
+#tbar span{margin-right:auto;background:rgba(255,255,255,.2);border-radius:999px;padding:6px 18px;font-size:22px}
+#mmap{position:absolute;top:140px;left:24px;width:230px;height:200px;border-radius:20px;overflow:hidden;border:3px solid rgba(255,255,255,.8);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#joy{position:absolute;left:50px;bottom:60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.22);border:3px solid rgba(255,255,255,.6);backdrop-filter:blur(6px)}
+#knob{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+#lookhint{position:absolute;right:40px;bottom:90px;font-size:26px;font-weight:700;background:rgba(0,0,0,.45);padding:10px 18px;border-radius:14px}
+#finger{position:absolute;width:90px;height:90px;margin:-45px;border-radius:50%;background:rgba(255,255,255,.45);border:4px solid #fff;opacity:0}
+#roomtag{position:absolute;left:50%;top:360px;transform:translateX(-50%);background:rgba(15,12,25,.6);padding:10px 30px;border-radius:999px;font-size:36px;font-weight:800;white-space:nowrap}
 #prog{position:absolute;left:0;bottom:0;height:8px;background:linear-gradient(90deg,#ffd36e,#ff3d9a);z-index:80}
 </style>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
@@ -125,7 +142,7 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
   <div class="scene" id="s-chat">
     <div class="win" id="chatwin">
       <div class="bar"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>
-        <div style="margin-left:24px">✳ Claude</div><div style="margin-left:auto;font-size:22px;opacity:.7">Higgsfield · Blender connected ●</div></div>
+        <div style="margin-left:24px;display:flex;align-items:center;gap:10px"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg> Claude</div><div style="margin-left:auto;font-size:22px;opacity:.7">Higgsfield · Blender connected ●</div></div>
       <div id="msgs">
         <div class="bubble" id="ububble" style="top:0;opacity:0"></div>
         <div class="ai" id="aibox" style="top:300px;opacity:0">
@@ -144,9 +161,9 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 
   <!-- LINK -->
   <div class="scene" id="s-link">
-    <div class="node" id="n1" style="left:415px;top:520px;background:#f5f1ea;color:#d97757">✳<br><span style="font-size:36px;color:#2b2622">Claude</span></div>
+    <div class="node" id="n1" style="left:415px;top:520px;background:#f5f1ea;color:#2b2622;align-content:center;gap:8px"><svg viewBox="0 0 24 24" style="width:120px;height:120px"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg><span style="font-size:38px">Claude</span></div>
     <div class="node" id="n2" style="left:415px;top:880px;background:linear-gradient(135deg,#1d1d1d,#3a3a3a);color:#fff;font-size:34px">Higgsfield<br><span style="font-size:26px;opacity:.7">MCP plugin</span></div>
-    <div class="node" id="n3" style="left:415px;top:1240px;background:linear-gradient(135deg,#f5792a,#e05a10);color:#fff;font-size:44px">Blender</div>
+    <div class="node" id="n3" style="left:415px;top:1240px;background:#232323;color:#fff;align-content:center;gap:8px"><svg viewBox="0 0 24 24" style="width:130px;height:130px"><circle cx="15.75" cy="13.36" r="4.6" fill="#fff"/><path fill="#EA7600" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152M7.35 14.831c.006.314.106.922.256 1.398a7.372 7.372 0 0 0 1.593 2.757 8.227 8.227 0 0 0 2.787 2.001 8.947 8.947 0 0 0 3.66.76 8.964 8.964 0 0 0 3.657-.772 8.285 8.285 0 0 0 2.785-2.01 7.428 7.428 0 0 0 1.592-2.762 6.964 6.964 0 0 0 .25-3.074 7.123 7.123 0 0 0-1.016-2.779 7.764 7.764 0 0 0-1.852-2.043h.002L13.566 2.55l-.02-.015c-.492-.378-1.319-.376-1.86.002-.547.382-.609 1.015-.123 1.415l-.001.001 3.126 2.543-9.53.01h-.013c-.788.001-1.545.518-1.695 1.172-.154.665.38 1.217 1.2 1.22V8.9l4.83-.01-8.62 6.617-.034.025c-.813.622-1.075 1.658-.563 2.313.52.667 1.625.668 2.447.004L7.414 14s-.069.52-.063.831zm12.09 1.741c-.97.988-2.326 1.548-3.795 1.55-1.47.004-2.827-.552-3.797-1.538a4.51 4.51 0 0 1-1.036-1.622 4.282 4.282 0 0 1 .282-3.519 4.702 4.702 0 0 1 1.153-1.371c.942-.768 2.141-1.183 3.396-1.185 1.256-.002 2.455.41 3.398 1.175.48.391.87.854 1.152 1.367a4.28 4.28 0 0 1 .522 1.706 4.236 4.236 0 0 1-.239 1.811 4.54 4.54 0 0 1-1.035 1.626"/><path fill="#265787" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152"/></svg><span style="font-size:38px">Blender</span></div>
     <svg id="wires" class="abs" style="inset:0;width:1080px;height:1920px;overflow:visible"></svg>
   </div>
 
@@ -154,7 +171,7 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
   <div class="scene" id="s-blender">
     <div class="win" id="bwin">
       <div class="bar"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>
-        <b style="color:#f5792a;margin-left:14px">Blender</b><span>File</span><span>Edit</span><span>Render</span><span>Window</span>
+        <b style="color:#eee;margin-left:14px;display:flex;align-items:center;gap:8px"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><circle cx="15.75" cy="13.36" r="4.6" fill="#fff"/><path fill="#EA7600" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152M7.35 14.831c.006.314.106.922.256 1.398a7.372 7.372 0 0 0 1.593 2.757 8.227 8.227 0 0 0 2.787 2.001 8.947 8.947 0 0 0 3.66.76 8.964 8.964 0 0 0 3.657-.772 8.285 8.285 0 0 0 2.785-2.01 7.428 7.428 0 0 0 1.592-2.762 6.964 6.964 0 0 0 .25-3.074 7.123 7.123 0 0 0-1.016-2.779 7.764 7.764 0 0 0-1.852-2.043h.002L13.566 2.55l-.02-.015c-.492-.378-1.319-.376-1.86.002-.547.382-.609 1.015-.123 1.415l-.001.001 3.126 2.543-9.53.01h-.013c-.788.001-1.545.518-1.695 1.172-.154.665.38 1.217 1.2 1.22V8.9l4.83-.01-8.62 6.617-.034.025c-.813.622-1.075 1.658-.563 2.313.52.667 1.625.668 2.447.004L7.414 14s-.069.52-.063.831zm12.09 1.741c-.97.988-2.326 1.548-3.795 1.55-1.47.004-2.827-.552-3.797-1.538a4.51 4.51 0 0 1-1.036-1.622 4.282 4.282 0 0 1 .282-3.519 4.702 4.702 0 0 1 1.153-1.371c.942-.768 2.141-1.183 3.396-1.185 1.256-.002 2.455.41 3.398 1.175.48.391.87.854 1.152 1.367a4.28 4.28 0 0 1 .522 1.706 4.236 4.236 0 0 1-.239 1.811 4.54 4.54 0 0 1-1.035 1.626"/><path fill="#265787" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152"/></svg> Blender</b><span>File</span><span>Edit</span><span>Render</span><span>Window</span>
         <span style="margin-left:auto;background:#3b3b3b;padding:4px 14px;border-radius:6px">Layout</span></div>
       <div id="vp"><canvas id="bcv" width="1020" height="800"></canvas>
         <div id="vphead"><span>Object Mode</span><span>View</span><span>Add</span><span style="margin-left:auto">Material Preview</span></div>
@@ -189,6 +206,25 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
     <div class="tagr" id="rtag"></div>
   </div>
 
+
+  <!-- TOUR -->
+  <div class="scene" id="s-tour">
+    <div class="win" id="tchat">
+      <div class="bar"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>
+        <div style="margin-left:24px;display:flex;align-items:center;gap:10px"><svg viewBox="0 0 24 24" style="width:30px;height:30px"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg> Claude</div></div>
+      <div id="tprompt"></div>
+      <div id="tchips"></div>
+    </div>
+    <div class="abs" id="phone"><div id="pscreen">
+      <canvas id="tcv" width="676" height="1296"></canvas>
+      <div id="tbar">🏠 הדירה שלי · סיור<span>🚶 מצב הליכה</span></div>
+      <div id="mmap" class="paper" style="border-radius:20px;background-size:8px 8px"><svg class="mini" id="mmsvg" viewBox="30 -40 1130 990"></svg></div>
+      <div id="roomtag"></div>
+      <div id="joy"><div id="knob"></div></div>
+      <div id="lookhint">👆 גררו כדי להסתכל</div>
+      <div id="finger"></div>
+    </div></div>
+  </div>
   <!-- CTA -->
   <div class="scene" id="s-cta">
     <div id="ctabg"></div>
@@ -213,7 +249,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-const DUR = 32.5;
+const DUR = 40.5;
 const $ = id => document.getElementById(id);
 const cl = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const seg = (t,a,b)=>cl((t-a)/(b-a));
@@ -257,6 +293,10 @@ const T_CHIP0=12.6, CHIP_DT=0.42;
 $('chips').innerHTML=CHIPS.map(([a,b])=>`<div class="chip" style="opacity:0"><i>✓</i><span>${a}</span><span class="tool">${b}</span></div>`).join('');
 const chipEls=[...$('chips').children];
 
+const TPROMPT=Array.from('עכשיו תהפוך את הדירה לסיור וירטואלי שאפשר ללכת בתוכו מהטלפון 🚶');
+const TCHIPS=[['מייצא את המודל מבלנדר','export_glb'],['בונה סיור תלת-מימדי בדפדפן','three.js'],['מצב הליכה + ג׳ויסטיק','walk_mode'],['🔗 קישור מוכן לשיתוף','publish']];
+$('tchips').innerHTML=TCHIPS.map(([a,b])=>`<div class="chip" style="opacity:0"><i>✓</i><span>${a}</span><span class="tool">${b}</span></div>`).join('');
+const tchipEls=[...$('tchips').children];
 /* ---------------- outliner ---------------- */
 const OROWS=['▦ ARCH_floor_wood','▦ ARCH_walls','▦ ARCH_window_frames','▦ ARCH_entrance_door','▣ FIX_kitchen','▣ FIX_bathroom','◆ FUR_sofa','◆ FUR_dining_set','◆ FUR_bed_master','◆ FUR_desk','◆ FUR_plant','✦ Sun · Area lights','◉ CAM_living'];
 $('orows').innerHTML=OROWS.map(r=>`<div class="row" style="opacity:0">${r.replace(/^(\S+)/,'<em>$1</em>')}</div>`).join('');
@@ -275,7 +315,7 @@ sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-8,righ
 scene.add(sun, new THREE.HemisphereLight(0xffffff,0x555555,0.5));
 const grid=new THREE.GridHelper(40,80,0x555555,0x484848); grid.position.y=-0.03; scene.add(grid);
 const cam=new THREE.PerspectiveCamera(40,1020/800,0.1,200);
-let walls=null, frames=[], floors=[], furn=[], fixt=[];
+let ceiling=null, walls=null, frames=[], floors=[], furn=[], fixt=[];
 const ready=new Promise(res=>{
   new GLTFLoader().load('assets/apartment.json',g=>{
     const root=g.scene; scene.add(root);
@@ -283,7 +323,7 @@ const ready=new Promise(res=>{
       const m=o.material; if(m && m.name==='MAT_glass'){m.transparent=true;m.opacity=.25;m.transmission=0;} });
     for(const n of root.children){
       const nm=n.name;
-      if(nm==='ARCH_ceiling'){n.visible=false;continue;}
+      if(nm==='ARCH_ceiling'){ceiling=n;n.visible=false;n.traverse(c=>{c.castShadow=false; if(c.isMesh){c.material.emissive=new THREE.Color(0xb8b2aa);}});continue;}
       if(nm==='ARCH_walls') walls=n;
       else if(nm.startsWith('ARCH_floor')) floors.push(n);
       else if(nm.startsWith('ARCH_window')||nm==='ARCH_entrance_door') frames.push(n);
@@ -314,6 +354,36 @@ function render3D(t){
   $('vpinfo').textContent=`Objects ${Math.round(lerp(0,30,seg(lt,0,4)))}/30  ·  Verts ${Math.round(lerp(0,48210,seg(lt,0,4))).toLocaleString('en')}`;
 }
 
+
+/* ---------------- virtual tour (first person) ---------------- */
+const tcv=$('tcv');
+const r2=new THREE.WebGLRenderer({canvas:tcv,antialias:true,preserveDrawingBuffer:true});
+r2.setSize(676,1296,false); r2.toneMapping=THREE.ACESFilmicToneMapping; r2.toneMappingExposure=1.45;
+r2.shadowMap.enabled=true; r2.shadowMap.type=THREE.PCFSoftShadowMap;
+const tcam=new THREE.PerspectiveCamera(72,676/1296,0.05,100);
+const indoor=new THREE.PointLight(0xfff0dc,14,12,1.2); indoor.position.set(-1.5,2.3,-1.2);
+const PX=x=>(x-595)/109.5, PZ=y=>(y-457)/109.5;
+// [time, px, py, lookX, lookY, room]
+const TP=[[32.4,717,665,650,440,'כניסה'],[33.5,650,500,520,330,'מסדרון'],[34.6,530,360,316,195,'סלון'],[35.5,520,420,330,610,'סלון'],[36.3,485,515,265,745,'פינת אוכל ומטבח'],[37.2,470,540,260,760,'פינת אוכל ומטבח']];
+function tourPose(t){
+  if(t<=TP[0][0]) return TP[0];
+  for(let i=0;i<TP.length-1;i++){ const a=TP[i],b=TP[i+1]; if(t<=b[0]){ const k=eio((t-a[0])/(b[0]-a[0]));
+    return [t,lerp(a[1],b[1],k),lerp(a[2],b[2],k),lerp(a[3],b[3],k),lerp(a[4],b[4],k),k<.5?a[5]:b[5],Math.hypot(b[1]-a[1],b[2]-a[2])/(b[0]-a[0])]; } }
+  return TP[TP.length-1];
+}
+function setBuilt(){
+  if(walls) walls.scale.y=1;
+  [...floors,...frames,...fixt,...furn].forEach(f=>{f.visible=true; f.position.y=f.userData.y0; setOpacity(f,1);});
+}
+function renderTour(t){
+  setBuilt(); if(ceiling) ceiling.visible=true; grid.visible=false; scene.add(indoor);
+  scene.background=new THREE.Color(0xdcd6cc); scene.environmentIntensity=1.7;
+  const p=tourPose(t); indoor.position.set(PX(p[1]),2.4,PZ(p[2]));
+  tcam.position.set(PX(p[1]),1.6,PZ(p[2])); tcam.lookAt(PX(p[3]),1.45,PZ(p[4]));
+  r2.render(scene,tcam);
+  if(ceiling) ceiling.visible=false; grid.visible=true; scene.remove(indoor); scene.background=new THREE.Color(0x3d3d3d); scene.environmentIntensity=1;
+  return p;
+}
 /* ---------------- cursor path ---------------- */
 // [time, x, y, click?]
 const CUR=[[3.4,980,1700],[5.9,720,1050],[6.6,700,1080],[7.4,190,1440],[7.8,300,1520],[11.0,320,1500],[11.45,140,1550,1],[12.0,300,1480],
@@ -329,12 +399,12 @@ function cursorAt(t){
 }
 
 /* ---------------- captions ---------------- */
-const CAPS=[[2.9,6.5,'1','מצלמים את התוכנית'],[6.6,14.0,'2','פרומפט אחד ל-Claude'],[14.1,22.4,'3','Claude בונה הכול בבלנדר'],[22.6,27.4,'4','Nano Banana הופך לריאליסטי ✨']];
+const CAPS=[[2.9,6.5,'1','מצלמים את התוכנית'],[6.6,14.0,'2','פרומפט אחד ל-Claude'],[14.1,22.4,'3','Claude בונה הכול בבלנדר'],[22.6,27.4,'4','Nano Banana הופך לריאליסטי ✨'],[29.3,37.0,'5','הופכים לסיור וירטואלי 🚶']];
 
 /* ---------------- SFX timeline (read by the capture script) ---------------- */
 window.SFX=(()=>{
   const ev=[];
-  [2.8,6.4,14.0,15.6,22.5,29.0].forEach(t=>ev.push([t-0.15,'whoosh']));
+  [2.8,6.4,14.0,15.6,22.5,29.2,32.0,37.0].forEach(t=>ev.push([t-0.15,'whoosh']));
   [0.15,0.95,1.55].forEach(t=>ev.push([t,'pop']));
   for(let i=0;i<PROMPT.length;i++){ const t=T_TYPE[0]+(T_TYPE[1]-T_TYPE[0])*i/PROMPT.length; if(PROMPT[i]!==' ') ev.push([t,'key']); }
   CLICKS.forEach(t=>ev.push([t,'click']));
@@ -342,9 +412,12 @@ window.SFX=(()=>{
   [16.1,17.8].forEach(t=>ev.push([t,'rise']));
   [22.5,23.75,25.0,26.25,27.5].forEach(t=>ev.push([t,'shutter']));
   [22.8,24.05,25.3,26.55].forEach(t=>ev.push([t,'sparkle']));
-  [30.0,31.0].forEach(t=>ev.push([t,'pop']));
-  ev.push([30.9,'ding']);
-  for(let i=0;i<5;i++) ev.push([29.6+i*0.16,'key']);
+  [38.0,39.0].forEach(t=>ev.push([t,'pop']));
+  ev.push([38.9,'ding']);
+  for(let i=0;i<5;i++) ev.push([37.6+i*0.16,'key']);
+  for(let i=0;i<TPROMPT.length;i++) if(TPROMPT[i]!==' ') ev.push([29.6+1.2*i/TPROMPT.length,'key']);
+  for(let i=0;i<4;i++) ev.push([30.95+i*0.3,'pop']);
+  for(let x=32.5;x<37.1;x+=0.48) if(!(x>34.6&&x<35.5)) ev.push([x,'step']);
   return ev.sort((a,b)=>a[0]-b[0]);
 })();
 window.DUR=DUR;
@@ -457,18 +530,41 @@ window.seek=async function(t){
   const fl=Math.max(...[22.5,23.75,25.0,26.25,27.5].map(a=>t>=a?Math.max(0,1-(t-a)/0.18):0));
   S('flash').opacity=fl*0.7;
 
-  // CTA 29.0–32.5
-  const ct=seg(t,29.0,29.35);
+  // TOUR 29.2–37.2
+  const to=win(t,29.2,37.3,.3,.3);
+  S('s-tour').opacity=to;
+  const tci=eo(seg(t,29.2,29.6)), tco=eio(seg(t,31.9,32.4));
+  S('tchat').transform=`translateY(${(1-tci)*200 - tco*500}px) scale(${1-0.15*tco})`; S('tchat').opacity=1-tco;
+  const nT=Math.round(TPROMPT.length*seg(t,29.6,30.8));
+  $('tprompt').innerHTML=(nT?TPROMPT.slice(0,nT).join(''):'<span style="color:#a2968a">הודעה ל-Claude…</span>')+((t<30.8&&(Math.floor(t*2.4)%2===0||t>29.6))?'<span class="caret"></span>':'');
+  tchipEls.forEach((c,i)=>{const a=30.95+i*0.3, k=eo(seg(t,a,a+0.25)); c.style.opacity=k; c.style.transform=`translateX(${(1-k)*-40}px)`;});
+  const phk=back(seg(t,32.0,32.6));
+  S('phone').transform=`translateY(${(1-phk)*1700}px) rotate(${(1-phk)*6}deg)`; S('phone').opacity=t>31.95?1:0;
+  if(to>0 && t>31.95){ const p=renderTour(t);
+    $('roomtag').textContent=p[5]; S('roomtag').opacity = t>32.5?1:0;
+    const sp=p[6]||0; const turning = t>34.6&&t<35.5;
+    $('knob').style.transform=`translate(${turning?0:Math.sin(t*3)*6}px,${-Math.min(55,sp*0.45)}px)`;
+    const fk=seg(t,34.65,35.45); S('finger').opacity = turning ? Math.min(1,Math.sin(Math.PI*fk)*3) : 0;
+    S('finger').left=lerp(560,330,eio(fk))+'px'; S('finger').top='760px';
+    const ang=Math.atan2(p[4]-p[2],p[3]-p[1]);
+    let me=$('mmsvg').querySelector('#me'); if(!me){me=document.createElementNS('http://www.w3.org/2000/svg','g');me.id='me';$('mmsvg').appendChild(me);}
+    me.innerHTML=`<path d="M${p[1]},${p[2]} L${p[1]+Math.cos(ang-0.5)*170},${p[2]+Math.sin(ang-0.5)*170} L${p[1]+Math.cos(ang+0.5)*170},${p[2]+Math.sin(ang+0.5)*170} Z" fill="#ff3d7f" opacity=".35"/>
+      <circle cx="${p[1]}" cy="${p[2]}" r="30" fill="#ff3d7f" stroke="#fff" stroke-width="10"/>`;
+  }
+
+  // CTA 37.0–40.5
+  const tc=t-8.0;
+  const ct=seg(tc,29.0,29.35);
   S('s-cta').opacity=ct;
-  S('ctabg').transform=`scale(${1.1+0.05*seg(t,29,32.5)})`;
-  [['c1',29.15],['c2',29.45]].forEach(([id,a])=>{const k=back(seg(t,a,a+0.4)); S(id).opacity=cl(seg(t,a,a+0.15)); S(id).transform=`scale(${lerp(.5,1,k)})`;});
-  const cb=back(seg(t,29.4,29.8)); S('cbar').transform=`translateY(${(1-cb)*300}px)`; S('cbar').opacity=cl(seg(t,29.4,29.6));
-  const nc=Math.round(5*seg(t,29.6,30.4));
-  $('ctext').innerHTML=(nc?'מדריך'.slice(0,nc):'<span style="color:#999">הוסף תגובה…</span>')+(t<30.9&&Math.floor(t*2.4)%2===0?'<span class="caret" style="background:#0095f6"></span>':'');
+  S('ctabg').transform=`scale(${1.1+0.05*seg(tc,29,32.5)})`;
+  [['c1',29.15],['c2',29.45]].forEach(([id,a])=>{const k=back(seg(tc,a,a+0.4)); S(id).opacity=cl(seg(tc,a,a+0.15)); S(id).transform=`scale(${lerp(.5,1,k)})`;});
+  const cb=back(seg(tc,29.4,29.8)); S('cbar').transform=`translateY(${(1-cb)*300}px)`; S('cbar').opacity=cl(seg(tc,29.4,29.6));
+  const nc=Math.round(5*seg(tc,29.6,30.4));
+  $('ctext').innerHTML=(nc?'מדריך'.slice(0,nc):'<span style="color:#999">הוסף תגובה…</span>')+(tc<30.9&&Math.floor(tc*2.4)%2===0?'<span class="caret" style="background:#0095f6"></span>':'');
   S('cpost').opacity = nc>=5 ? 1 : .3;
-  S('cbar').boxShadow = t>30.9 ? '0 0 0 8px rgba(0,149,246,.45),0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(0,0,0,.5)';
-  [['hrt1',31.0],['hrt2',31.15],['hrt3',31.3]].forEach(([id,a])=>{const k=seg(t,a,a+1.2);
-    S(id).opacity= k>0? (k<.15?k/.15:1-seg(k,.6,1)) :0; S(id).transform=`translateY(${-k*260}px) scale(${back(seg(t,a,a+.35))})`;});
+  S('cbar').boxShadow = tc>30.9 ? '0 0 0 8px rgba(0,149,246,.45),0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(0,0,0,.5)';
+  [['hrt1',31.0],['hrt2',31.15],['hrt3',31.3]].forEach(([id,a])=>{const k=seg(tc,a,a+1.2);
+    S(id).opacity= k>0? (k<.15?k/.15:1-seg(k,.6,1)) :0; S(id).transform=`translateY(${-k*260}px) scale(${back(seg(tc,a,a+.35))})`;});
 
   // caption pill
   let cap=null; for(const c of CAPS) if(t>=c[0]&&t<c[1]) cap=c;

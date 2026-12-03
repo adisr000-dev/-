@@ -35,6 +35,7 @@ for i,(t,k) in enumerate(sfx):
     elif k=='shutter': add(shutter(),t,.55)
     elif k=='rise': add(rise(),t,.5)
     elif k=='ding': add(ding,t,.4)
+    elif k=='step': add(lp(noise(.09),.08)*env(int(.09*SR),.004,.03)*3,t,.5)
     elif k=='sparkle':
         for j,f in enumerate([1568,2093,2637,3136]): add(tone(f,.5,.002,.12),t+j*.045,.12)
 # music bed: 100 bpm, Am–F–C–G pad + kick + hats, hook hit at 0
@@ -55,7 +56,7 @@ b=0.0; i=0
 def kick(): n=int(.25*SR); x=np.arange(n)/SR; f=45+110*np.exp(-x*30); return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-x*12)
 K=kick(); H=lp(noise(.04),.9)-lp(lp(noise(.04),.9),.2); H*=env(len(H),.001,.012)
 while b<dur:
-    if not (b>28.9 and b<29.4): add(K,b,.55)
+    if not (b>28.9 and b<29.4) and not (b>36.9 and b<37.4): add(K,b,.55)
     add(H,b+beat/2,.12,.25)
     b+=beat; i+=1
 mix=np.tanh(mix*1.2)*.9
