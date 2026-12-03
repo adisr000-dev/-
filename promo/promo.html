@@ -170,6 +170,9 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
     <svg id="wires" class="abs" style="inset:0;width:1080px;height:1920px;overflow:visible"></svg>
   </div>
 
+  <!-- BUILD (top-down) -->
+  <div class="scene" id="s-build"><canvas id="bcv2" width="1080" height="1920" style="position:absolute;inset:0;width:1080px;height:1920px"></canvas>
+    <div id="bchip" style="position:absolute;left:50%;bottom:330px;transform:translateX(-50%);background:rgba(18,14,32,.82);color:#fff;border-radius:999px;padding:14px 34px;font-size:40px;font-weight:800;white-space:nowrap"></div></div>
   <!-- BLENDER -->
   <div class="scene" id="s-blender">
     <div class="win" id="bwin">
@@ -340,14 +343,54 @@ const ready=new Promise(res=>{
 });
 function setOpacity(o,a){ o.visible=a>0.01; o.traverse(c=>{ if(c.isMesh){ const m=c.material; if(m.userData.op===undefined){m.userData.op=m.opacity;m.userData.tr=m.transparent;}
   m.transparent = a<0.999 || m.userData.tr; m.opacity = m.userData.op*a; } }); }
+function buildState(lt){
+  const wr=eio(seg(lt,0.5,1.7));            // walls rising out of the sketch
+  if(walls){ walls.scale.y=Math.max(0.001,wr); }
+  floors.forEach(f=>setOpacity(f,eo(seg(lt,1.0,1.6))));
+  frames.forEach(f=>{f.visible=wr>0.98;});
+  fixt.forEach((f,i)=>{const k=eo(seg(lt,1.6+i*.12,2.0+i*.12)); f.position.y=f.userData.y0+(1-k)*1.5; setOpacity(f,k);});
+  furn.forEach((f,i)=>{const k=back(seg(lt,1.8+i*0.06,2.3+i*0.06)); f.position.y=f.userData.y0+(1-k)*2.2; setOpacity(f,cl(seg(lt,1.8+i*0.06,2.05+i*0.06)));});
+  if(sketch){ sketch.visible=true; sketch.material.opacity=1-seg(lt,1.1,1.7); sketch.visible=sketch.material.opacity>0.01; }
+}
+/* full-screen top-down build (renderer #3) */
+const r3=new THREE.WebGLRenderer({canvas:$('bcv2'),antialias:true,preserveDrawingBuffer:true});
+r3.setSize(1080,1920,false); r3.toneMapping=THREE.ACESFilmicToneMapping; r3.toneMappingExposure=1.1;
+r3.shadowMap.enabled=true; r3.shadowMap.type=THREE.PCFSoftShadowMap;
+const cam3=new THREE.PerspectiveCamera(38,1080/1920,0.1,200);
+let sketch=null;
+function makeSketch(){
+  const c=document.createElement('canvas'); c.width=2260; c.height=2000; const g=c.getContext('2d');
+  const sx=x=>(x-30)*2, sy=y=>(y+60)*2;
+  g.fillStyle='#fbf9f4'; g.fillRect(0,0,c.width,c.height);
+  g.strokeStyle='rgba(70,120,200,.16)'; g.lineWidth=3;
+  for(let x=0;x<c.width;x+=72){g.beginPath();g.moveTo(x,0);g.lineTo(x,c.height);g.stroke();}
+  for(let y=0;y<c.height;y+=72){g.beginPath();g.moveTo(0,y);g.lineTo(c.width,y);g.stroke();}
+  g.fillStyle='#2d2a33'; WALLS.forEach(w=>g.fillRect(sx(w[0]),sy(w[1]),(w[2]-w[0])*2,(w[3]-w[1])*2));
+  g.fillStyle='#3a5fb0'; g.font='700 92px Heebo'; g.textAlign='center'; g.direction='rtl';
+  LABELS.forEach(([x,y,t])=>g.fillText(t,sx(x),sy(y)));
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
+  const m=new THREE.MeshBasicMaterial({map:tex,transparent:true,toneMapped:false,depthWrite:false});
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(1130/109.5,1000/109.5),m);
+  pl.rotation.x=-Math.PI/2; pl.position.set((595-595)/109.5,0.012,(440-457)/109.5); pl.renderOrder=2;
+  scene.add(pl); return pl;
+}
+function renderBuild(t){
+  const lt=t-15.6;
+  if(!sketch) sketch=makeSketch();
+  buildState(lt);
+  grid.visible=false;
+  scene.background=new THREE.Color().lerpColors(new THREE.Color(0xfbf9f4),new THREE.Color(0xe4e0d8),seg(lt,1.0,1.8));
+  // straight top-down (exactly like the sketch) → tilting bird's-eye, slowly orbiting
+  const k=eio(seg(lt,0.6,3.2)), pol=lerp(0.015,0.78,k), az=lerp(0,0.55,eio(seg(lt,0.6,4.0)));
+  const rad=lerp(30,25.5,k);
+  cam3.position.set(Math.sin(pol)*Math.sin(az)*rad, Math.cos(pol)*rad, Math.sin(pol)*Math.cos(az)*rad+0.0);
+  cam3.lookAt(0,0,-0.15+0.6*k);
+  r3.render(scene,cam3);
+  if(sketch) sketch.visible=false; grid.visible=true; scene.background=new THREE.Color(0x3d3d3d);
+}
 function render3D(t){
   const lt=t-15.6;
-  const wr=eio(seg(lt,0.5,2.2));            // walls rising
-  if(walls){ walls.scale.y=Math.max(0.001,wr); }
-  floors.forEach(f=>setOpacity(f,eo(seg(lt,0.1,0.6))));
-  frames.forEach(f=>{f.visible=wr>0.98;});
-  fixt.forEach((f,i)=>{const k=eo(seg(lt,2.0+i*.15,2.5+i*.15)); f.position.y=f.userData.y0+(1-k)*1.5; setOpacity(f,k);});
-  furn.forEach((f,i)=>{const k=back(seg(lt,2.2+i*0.09,2.75+i*0.09)); f.position.y=f.userData.y0+(1-k)*2.2; setOpacity(f,cl(seg(lt,2.2+i*0.09,2.5+i*0.09)));});
+  buildState(lt); if(sketch) sketch.visible=false;
   // camera: top-down (like the plan) → orbiting 3/4 view
   const k=eio(seg(lt,0.3,3.6)), orb=lt*0.11;
   const rad=lerp(0.3,11.5,k), h=lerp(17,8.2,k), ang=Math.PI/2+0.6*k+orb*k;
@@ -412,7 +455,7 @@ window.SFX=(()=>{
   for(let i=0;i<PROMPT.length;i++){ const t=T_TYPE[0]+(T_TYPE[1]-T_TYPE[0])*i/PROMPT.length; if(PROMPT[i]!==' ') ev.push([t,'key']); }
   CLICKS.forEach(t=>ev.push([t,'click']));
   CHIPS.forEach((_,i)=>ev.push([T_CHIP0+i*CHIP_DT,'pop']));
-  [16.1,17.8].forEach(t=>ev.push([t,'rise']));
+  [16.1,17.4].forEach(t=>ev.push([t,'rise'])); ev.push([19.25,'whoosh']);
   [22.5,23.75,25.0,26.25,27.5].forEach(t=>ev.push([t,'shutter']));
   [22.8,24.05,25.3,26.55].forEach(t=>ev.push([t,'sparkle']));
   [39.2,40.2].forEach(t=>ev.push([t,'pop']));
@@ -497,13 +540,18 @@ window.seek=async function(t){
   $('wires').innerHTML=w;
 
   // BLENDER 15.6–22.6
-  const bl=win(t,15.6,22.7,.3,.3);
+  const bd=win(t,15.6,19.7,.25,.3);
+  S('s-build').opacity=bd;
+  if(bd>0){ renderBuild(t); const lt=t-15.6;
+    $('bchip').textContent = lt<0.5 ? '✏️ הסקיצה…' : lt<1.8 ? '🧱 הקירות עולים…' : lt<3.3 ? '🛋️ הרהיטים נכנסים…' : '✅ הדירה בתלת-מימד';
+    S('bchip').opacity=cl(seg(lt,0.15,0.4)); }
+  const bl=win(t,19.4,22.7,.3,.3);
   S('s-blender').opacity=bl;
-  S('bwin').transform=`scale(${lerp(0.9,1,eo(seg(t,15.6,16.1)))})`;
+  S('bwin').transform=`scale(${lerp(0.9,1,eo(seg(t,19.4,19.8)))})`;
   if(bl>0) render3D(t);
-  orowEls.forEach((r,i)=>{r.style.opacity=eo(seg(t,16.0+i*0.28,16.25+i*0.28));});
-  $('hp1').style.width=(100*seg(t,15.8,19.6))+'%';
-  $('hstat').textContent = t<19.6 ? 'Claude is building the scene…' : '✓ Scene built · 30 objects';
+  orowEls.forEach((r,i)=>{r.style.opacity=eo(seg(t,19.5+i*0.06,19.7+i*0.06));});
+  $('hp1').style.width=(100*seg(t,19.4,19.9))+'%';
+  $('hstat').textContent = t<19.9 ? 'Claude is building the scene…' : '✓ Scene built · 30 objects';
   S('renderbtn').background = t>20.3&&t<20.5 ? '#5d8ad0' : '#4772b3';
   const rp=seg(t,20.35,22.3);
   $('hp2').style.width=(100*rp)+'%';
