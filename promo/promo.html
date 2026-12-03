@@ -172,7 +172,7 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 
   <!-- BUILD (top-down) -->
   <div class="scene" id="s-build"><canvas id="bcv2" width="1080" height="1920" style="position:absolute;inset:0;width:1080px;height:1920px"></canvas>
-    <div id="bchip" style="position:absolute;left:50%;bottom:330px;transform:translateX(-50%);background:rgba(18,14,32,.82);color:#fff;border-radius:999px;padding:14px 34px;font-size:40px;font-weight:800;white-space:nowrap"></div></div>
+    <div id="bchip" style="position:absolute;left:50%;top:360px;transform:translateX(-50%);background:rgba(18,14,32,.82);color:#fff;border-radius:999px;padding:14px 34px;font-size:40px;font-weight:800;white-space:nowrap"></div></div>
   <!-- BLENDER -->
   <div class="scene" id="s-blender">
     <div class="win" id="bwin">
@@ -249,6 +249,7 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
  <div id="ripple"></div>
  <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 9.2-6.6 1.4 3.9 7.6-3 1.5-3.9-7.7L4 18.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
  <div id="wm" style="position:absolute;left:50%;transform:translateX(-50%);top:150px;z-index:75;display:flex;align-items:center;gap:10px;background:rgba(10,8,20,.55);border:1.5px solid rgba(255,255,255,.25);padding:6px 18px 8px;border-radius:999px;font:800 26px HeeboL,Heebo,sans-serif;color:#fff;direction:ltr;opacity:.85">@ai_trend10</div>
+ <div id="sub" style="position:absolute;left:40px;right:40px;top:1548px;z-index:78;text-align:center;opacity:0"><span id="subt" style="display:inline-block;background:rgba(10,8,20,.86);color:#fff;border-radius:22px;padding:10px 30px 16px;font:800 46px/1.25 HeeboL,Heebo,sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.4)"></span></div>
  <div id="prog"></div>
 </div>
 
@@ -469,6 +470,7 @@ window.SFX=(()=>{
   return ev.sort((a,b)=>a[0]-b[0]);
 })();
 window.DUR=DUR;
+const SUBS=[[3.1, 4.47, "שלב ראשון: מצלמים את הסקיצה."], [4.32, 6.37, "לא צריך אדריכל, רק דף ועט."], [7.0, 9.01, "שולחים ל־Claude פרומפט אחד:"], [8.86, 11.11, "תבנה לי את הדירה בבלנדר,"], [10.96, 12.88, "בסגנון מודרני נקי, ותרנדר לי כל חדר."], [14.1, 16.42, "Claude מתחבר לבלנדר דרך Higgsfield…"], [16.27, 18.65, "ותראו: הקירות עולים מתוך הסקיצה,"], [18.5, 19.53, "והרהיטים נכנסים לבד."], [19.6, 22.71, "לוחצים רנדר, ומקבלים תמונה מכל חדר."], [23.0, 24.63, "ועכשיו הקסם: Nano Banana"], [24.48, 26.43, "הופך כל רינדור לצילום ריאליסטי."], [26.28, 28.08, "ותראו את הלפני… מול האחרי."], [29.4, 31.65, "ובסוף ביקשתי מ־Claude"], [31.5, 32.65, "להפוך את הדירה לסיור וירטואלי…"], [32.5, 35.57, "ועכשיו אפשר ממש ללכת בתוך הדירה, מהטלפון."]];
 
 /* ---------------- master seek ---------------- */
 window.seek=async function(t){
@@ -642,6 +644,9 @@ window.seek=async function(t){
   let rp2=0; CLICKS.forEach(a=>{ if(t>=a&&t<a+0.45) rp2=seg(t,a,a+0.45); });
   Object.assign(S('ripple'),{left:(c.x+8)+'px',top:(c.y+8)+'px',opacity:rp2>0?(1-rp2)*c.vis:0,transform:`scale(${0.3+rp2})`});
   S('prog').width=(100*t/DUR)+'%';
+  { let cur=null; for(const x of SUBS) if(t>=x[0]&&t<x[1]) cur=x;
+    if(cur){ $('subt').textContent=cur[2]; const k=Math.min(seg(t,cur[0],cur[0]+0.12),1-seg(t,cur[1]-0.1,cur[1])); S('sub').opacity=k; S('sub').transform=`scale(${lerp(.92,1,eo(seg(t,cur[0],cur[0]+0.15)))})`; }
+    else S('sub').opacity=0; }
   S('wm').opacity=(0.85*(1-seg(t,38.2,38.5))).toFixed(3);
   return true;
 };

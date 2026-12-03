@@ -5,10 +5,11 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 d=json.load(open(os.path.join(HERE,'_sfx.json'))); dur=d['dur']; sfx=d['sfx']; vid=os.path.join(HERE,'_video.mp4')
 # ---------------- audio ----------------
 SR=44100; L=int(dur*SR); rng=np.random.default_rng(3)
-mix=np.zeros((L,2))
-def add(sig,t,g=1.0,pan=0.0):
+mix=np.zeros((L,2)); music=np.zeros((L,2))
+def add(sig,t,g=1.0,pan=0.0,buf=None):
+    buf=mix if buf is None else buf
     i=int(t*SR); j=min(L,i+len(sig)); s=sig[:j-i]*g
-    mix[i:j,0]+=s*(1-pan)*.5*2**.5/1.4142; mix[i:j,1]+=s*(1+pan)*.5
+    buf[i:j,0]+=s*(1-pan)*.5*2**.5/1.4142; buf[i:j,1]+=s*(1+pan)*.5
 def env(n,a,d): x=np.arange(n)/SR; return np.minimum(1,x/max(a,1e-4))*np.exp(-x/d)
 def tone(f,dur,a=.005,d=.2): n=int(dur*SR); x=np.arange(n)/SR; return np.sin(2*np.pi*f*x)*env(n,a,d)
 def noise(dur): return rng.standard_normal(int(dur*SR))
@@ -49,22 +50,39 @@ while t<dur:
     for f in chords[ci%4]:
         for det in (-.6,.6): pad+=np.sin(2*np.pi*(f+det)*x)+.25*np.sin(2*np.pi*2*(f+det)*x)
     pad*=np.minimum(1,x/.25)*np.minimum(1,(bar-x)/.3)*.035
-    add(pad,t,1.0)
-    add(tone(55*2**(([0,-4,3,-2])[ci%4]/12),bar,.01,1.2)*.5,t,.5)
+    add(pad,t,1.0,buf=music)
+    add(tone(55*2**(([0,-4,3,-2])[ci%4]/12),bar,.01,1.2)*.5,t,.5,buf=music)
     t+=bar; ci+=1
 b=0.0; i=0
 def kick(): n=int(.25*SR); x=np.arange(n)/SR; f=45+110*np.exp(-x*30); return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-x*12)
 K=kick(); H=lp(noise(.04),.9)-lp(lp(noise(.04),.9),.2); H*=env(len(H),.001,.012)
 while b<dur:
-    if not (b>28.9 and b<29.4) and not (b>38.1 and b<38.6): add(K,b,.55)
-    add(H,b+beat/2,.12,.25)
+    if not (b>28.9 and b<29.4) and not (b>38.1 and b<38.6): add(K,b,.55,buf=music)
+    add(H,b+beat/2,.12,.25,buf=music)
     b+=beat; i+=1
-mix=np.tanh(mix*1.2)*.9
+# ---- voiceover (vo/vo.json + vo/vo_clean.wav) with ducking ----
+vj=os.path.join(HERE,'vo','vo.json')
+if os.path.exists(vj):
+    import wave as _w
+    segs=json.load(open(vj))['seg']
+    w=_w.open(os.path.join(HERE,'vo','vo_clean.wav')); vsr=w.getframerate()
+    vx=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(float)/32768
+    vo=np.zeros(L)
+    for s0,s1,at in segs:
+        a=vx[int(s0*vsr):int(s1*vsr)].copy(); f=int(.03*SR); a[:f]*=np.linspace(0,1,f); a[-f:]*=np.linspace(1,0,f)
+        i=int(at*SR); j=min(L,i+len(a)); vo[i:j]+=a[:j-i]
+    e=np.abs(vo); k=int(.25*SR); e=np.convolve(e,np.ones(k)/k,'same'); act=np.clip(e/0.02,0,1)
+    k2=int(.3*SR); act=np.convolve(act,np.ones(k2)/k2,'same')
+    music*= (1-0.72*act)[:,None]; mix*= (1-0.45*act)[:,None]
+    mix+=music; mix[:,0]+=vo*0.8; mix[:,1]+=vo*0.8
+else:
+    mix+=music
+mix=np.tanh(mix*1.1)*.92
 fade=int(.8*SR); mix[-fade:]*=np.linspace(1,0,fade)[:,None]
 wav=os.path.join(HERE,'_audio.wav')
 with wave.open(wav,'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix*32767).astype('<i2').tobytes())
 out=os.path.join(HERE,'promo_reel.mp4')
-subprocess.run(['ffmpeg','-y','-loglevel','error','-i',vid,'-i',wav,'-c:v','copy','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',out],check=True)
+subprocess.run(['ffmpeg','-y','-loglevel','error','-i',vid,'-i',wav,'-c:v','copy','-af','loudnorm=I=-14:TP=-1.2:LRA=9','-ar','48000','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',out],check=True)
 os.remove(vid); os.remove(wav); os.remove(os.path.join(HERE,'_sfx.json'))
 print('saved',out)
