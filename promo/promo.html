@@ -238,8 +238,9 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
     <div class="hookline" id="c2" style="top:720px;font-size:66px;font-weight:700;line-height:1.3">תגיבו <span class="grad" style="font-weight:900;font-size:96px">״מדריך״</span><br>ואשלח לכם בפרטי 📩</div>
     <div id="cbar"><div class="av"></div><div id="ctext"></div><div id="cpost">Post</div></div>
     <div class="heart" id="hrt1" style="left:820px;top:1050px">❤️</div>
-    <div class="heart" id="hrt2" style="left:180px;top:1000px">💬</div>
-    <div class="heart" id="hrt3" style="left:500px;top:1400px">🔥</div>
+    <div class="heart" id="hrt2" style="left:110px;top:1300px">💬</div>
+    <div class="heart" id="hrt3" style="left:820px;top:1480px">🔥</div>
+    <div class="hookline" id="c3" style="top:1360px;font-size:54px;font-weight:800;direction:ltr">📲 <span class="grad">@ai_trend10</span></div>
   </div>
 
  </div>
@@ -247,6 +248,7 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
  <div id="flash"></div>
  <div id="ripple"></div>
  <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 9.2-6.6 1.4 3.9 7.6-3 1.5-3.9-7.7L4 18.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+ <div id="wm" style="position:absolute;left:50%;transform:translateX(-50%);top:150px;z-index:75;display:flex;align-items:center;gap:10px;background:rgba(10,8,20,.55);border:1.5px solid rgba(255,255,255,.25);padding:6px 18px 8px;border-radius:999px;font:800 26px HeeboL,Heebo,sans-serif;color:#fff;direction:ltr;opacity:.85">@ai_trend10</div>
  <div id="prog"></div>
 </div>
 
@@ -617,7 +619,7 @@ window.seek=async function(t){
   const ct=seg(tc,29.0,29.35);
   S('s-cta').opacity=ct;
   S('ctabg').transform=`scale(${1.1+0.05*seg(tc,29,32.5)})`;
-  [['c1',29.15],['c2',29.45]].forEach(([id,a])=>{const k=back(seg(tc,a,a+0.4)); S(id).opacity=cl(seg(tc,a,a+0.15)); S(id).transform=`scale(${lerp(.5,1,k)})`;});
+  [['c1',29.15],['c2',29.45],['c3',29.9]].forEach(([id,a])=>{const k=back(seg(tc,a,a+0.4)); S(id).opacity=cl(seg(tc,a,a+0.15)); S(id).transform=`scale(${lerp(.5,1,k)})`;});
   const cb=back(seg(tc,29.4,29.8)); S('cbar').transform=`translateY(${(1-cb)*300}px)`; S('cbar').opacity=cl(seg(tc,29.4,29.6));
   const nc=Math.round(5*seg(tc,29.6,30.4));
   $('ctext').innerHTML=(nc?'מדריך'.slice(0,nc):'<span style="color:#999">הוסף תגובה…</span>')+(tc<30.9&&Math.floor(tc*2.4)%2===0?'<span class="caret" style="background:#0095f6"></span>':'');
@@ -640,6 +642,7 @@ window.seek=async function(t){
   let rp2=0; CLICKS.forEach(a=>{ if(t>=a&&t<a+0.45) rp2=seg(t,a,a+0.45); });
   Object.assign(S('ripple'),{left:(c.x+8)+'px',top:(c.y+8)+'px',opacity:rp2>0?(1-rp2)*c.vis:0,transform:`scale(${0.3+rp2})`});
   S('prog').width=(100*t/DUR)+'%';
+  S('wm').opacity=(0.85*(1-seg(t,38.2,38.5))).toFixed(3);
   return true;
 };
 window.seek(0);
