@@ -28,7 +28,7 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 #cap b{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;
   background:linear-gradient(135deg,#ff8a3d,#ff3d7f);font-size:38px;font-weight:900}
 /* hook */
-#hookbg{position:absolute;inset:-60px;background:url(assets/living.png) center/cover;filter:blur(3px) brightness(.45)}
+#hookbg{position:absolute;inset:-60px;background:url(assets/real_living.jpg) center/cover;filter:blur(3px) brightness(.45)}
 .hookline{position:absolute;left:0;right:0;text-align:center;font-weight:900;line-height:1.05;text-shadow:0 8px 40px rgba(0,0,0,.6)}
 .grad{background:linear-gradient(90deg,#ffd36e,#ff7a59,#ff3d9a);-webkit-background-clip:text;color:transparent}
 /* paper */
@@ -82,10 +82,12 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 .shot{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0}
 .room{position:absolute;bottom:430px;left:50%;transform:translateX(-50%);background:rgba(15,12,25,.6);backdrop-filter:blur(12px);
   border:1.5px solid rgba(255,255,255,.25);padding:14px 44px;border-radius:999px;font-size:52px;font-weight:800;white-space:nowrap}
+.real{position:absolute;inset:0;background-size:cover;background-position:center;clip-path:inset(0 100% 0 0)}
+.wipe{position:absolute;top:0;bottom:0;width:10px;margin-left:-5px;background:#fff;box-shadow:0 0 40px 12px rgba(255,220,160,.9);opacity:0}
 .tagr{position:absolute;top:360px;right:60px;background:rgba(0,0,0,.45);border-radius:14px;padding:10px 20px;font-size:26px;direction:ltr;font-weight:700}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:60}
 /* cta */
-#ctabg{position:absolute;inset:-60px;background:url(assets/master.png) center/cover;filter:blur(18px) brightness(.35)}
+#ctabg{position:absolute;inset:-60px;background:url(assets/real_master.jpg) center/cover;filter:blur(18px) brightness(.35)}
 #cbar{position:absolute;left:60px;right:60px;top:1180px;height:130px;border-radius:65px;background:rgba(255,255,255,.95);color:#111;
   display:flex;align-items:center;padding:0 26px;gap:22px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 #cbar .av{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#feda75,#d62976,#4f5bd5);flex:none}
@@ -173,18 +175,18 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 
   <!-- RESULTS -->
   <div class="scene" id="s-results">
-    <div class="shot" id="r0" style="background-image:url(assets/living.png)"><div class="room">🛋️ סלון</div></div>
-    <div class="shot" id="r1" style="background-image:url(assets/kitchen.png)"><div class="room">🍽️ מטבח ופינת אוכל</div></div>
-    <div class="shot" id="r2" style="background-image:url(assets/master.png)"><div class="room">🛏️ חדר הורים</div></div>
-    <div class="shot" id="r3" style="background-image:url(assets/bedroom.png)"><div class="room">💻 חדר עבודה</div></div>
+    <div class="shot" id="r0" style="background-image:url(assets/living.png)"><div class="real" style="background-image:url(assets/real_living.jpg)"></div><div class="wipe"></div><div class="room">🛋️ סלון</div></div>
+    <div class="shot" id="r1" style="background-image:url(assets/kitchen.png)"><div class="real" style="background-image:url(assets/real_kitchen.jpg)"></div><div class="wipe"></div><div class="room">🍽️ מטבח ופינת אוכל</div></div>
+    <div class="shot" id="r2" style="background-image:url(assets/master.png)"><div class="real" style="background-image:url(assets/real_master.jpg)"></div><div class="wipe"></div><div class="room">🛏️ חדר הורים</div></div>
+    <div class="shot" id="r3" style="background-image:url(assets/bedroom.png)"><div class="real" style="background-image:url(assets/real_bedroom.jpg)"></div><div class="wipe"></div><div class="room">💻 חדר עבודה</div></div>
     <div class="shot" id="r4" style="background:#0d0b1a">
       <div class="paper" style="left:0;right:0;top:0;height:960px;border-radius:0"><svg class="mini" viewBox="30 -40 1130 990"></svg></div>
-      <div id="after" style="position:absolute;left:0;right:0;top:960px;height:960px;background:url(assets/living.png) center 60%/cover"></div>
+      <div id="after" style="position:absolute;left:0;right:0;top:960px;height:960px;background:url(assets/real_living.jpg) center 62%/cover"></div>
       <div id="divline" style="position:absolute;left:0;right:0;top:952px;height:16px;background:linear-gradient(90deg,#ffd36e,#ff3d9a)"></div>
       <div class="room" style="bottom:auto;top:780px;font-size:58px">לפני ✏️</div>
       <div class="room" style="bottom:auto;top:1010px;font-size:58px">אחרי ✨</div>
     </div>
-    <div class="tagr" id="rtag">Rendered in Blender · Cycles</div>
+    <div class="tagr" id="rtag"></div>
   </div>
 
   <!-- CTA -->
@@ -327,7 +329,7 @@ function cursorAt(t){
 }
 
 /* ---------------- captions ---------------- */
-const CAPS=[[2.9,6.5,'1','מצלמים את התוכנית'],[6.6,14.0,'2','פרומפט אחד ל-Claude'],[14.1,22.4,'3','Claude בונה הכול בבלנדר'],[22.6,27.4,'4','התוצאה 🔥']];
+const CAPS=[[2.9,6.5,'1','מצלמים את התוכנית'],[6.6,14.0,'2','פרומפט אחד ל-Claude'],[14.1,22.4,'3','Claude בונה הכול בבלנדר'],[22.6,27.4,'4','Nano Banana הופך לריאליסטי ✨']];
 
 /* ---------------- SFX timeline (read by the capture script) ---------------- */
 window.SFX=(()=>{
@@ -339,6 +341,7 @@ window.SFX=(()=>{
   CHIPS.forEach((_,i)=>ev.push([T_CHIP0+i*CHIP_DT,'pop']));
   [16.1,17.8].forEach(t=>ev.push([t,'rise']));
   [22.5,23.75,25.0,26.25,27.5].forEach(t=>ev.push([t,'shutter']));
+  [22.8,24.05,25.3,26.55].forEach(t=>ev.push([t,'sparkle']));
   [30.0,31.0].forEach(t=>ev.push([t,'pop']));
   ev.push([30.9,'ding']);
   for(let i=0;i<5;i++) ev.push([29.6+i*0.16,'key']);
@@ -441,7 +444,13 @@ window.seek=async function(t){
     const e=$('r'+i).style; e.opacity = on ? cl(seg(t,a,a+0.12)) : 0;
     const k=seg(t,a,b+0.2); if(i<4){ e.transform=`scale(${lerp(1.15,1.03,eo(k))})`;
       e.backgroundPosition=`${lerp(i%2?30:70,i%2?70:30,k)}% 50%`;
-      const rm=e && $('r'+i).firstChild.style; const kk=back(seg(t,a+0.15,a+0.5)); rm.transform=`translateX(-50%) scale(${kk})`; } }
+      const el=$('r'+i), real=el.querySelector('.real'), wp=el.querySelector('.wipe'), rm=el.querySelector('.room').style;
+      const w=eio(seg(t,a+0.3,a+0.7));
+      real.style.clipPath=`inset(0 ${100-100*w}% 0 0)`;
+      wp.style.left=(100*w)+'%'; wp.style.opacity=(w>0&&w<1)?1:0;
+      const kk=back(seg(t,a+0.7,a+1.0)); rm.transform=`translateX(-50%) scale(${kk})`; rm.opacity=cl(seg(t,a+0.7,a+0.8)); } }
+  { let tg=''; for(let i=0;i<4;i++){ const a=RT[i]; if(t>=a&&t<RT[i+1]) tg = t<a+0.5 ? 'Blender render' : '✨ Nano Banana · photoreal'; }
+    $('rtag').textContent=tg; }
   $('after').style.clipPath=`inset(0 ${100-100*eio(seg(t,27.6,28.3))}% 0 0)`;
   S('rtag').opacity = t>22.6&&t<27.5 ? 1:0;
   // flash on each cut

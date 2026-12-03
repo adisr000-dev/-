@@ -35,6 +35,8 @@ for i,(t,k) in enumerate(sfx):
     elif k=='shutter': add(shutter(),t,.55)
     elif k=='rise': add(rise(),t,.5)
     elif k=='ding': add(ding,t,.4)
+    elif k=='sparkle':
+        for j,f in enumerate([1568,2093,2637,3136]): add(tone(f,.5,.002,.12),t+j*.045,.12)
 # music bed: 100 bpm, Am–F–C–G pad + kick + hats, hook hit at 0
 bpm=104; beat=60/bpm
 chords=[[220,261.6,329.6],[174.6,220,261.6],[196*1.3348,261.6*1.0,329.6],[196,246.9,293.7]]
