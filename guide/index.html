@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדריך: סקיצה לדירה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday how-to, warm and practical, like an architect's handout
+   IDEA a drafting sheet: pencil sketch on grid paper that turns into the finished home
+   PICTURE before/after slider: the real floor-plan sketch vs the photoreal living room
+   COLOUR white paper ground, graphite ink, drafting blue #2450d6 for steps/links, oak #c98a4b for the result
+   TYPE Heebo 800 for titles + Heebo for text
+   LAYOUT laptop: title band, then slider beside "what you get"; phone: title, slider, list, steps in one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131416);--ink:light-dark(#17181b,#eceae6);--mut:light-dark(#5d6068,#a3a6ad);--line:light-dark(#e3e4e8,#2a2c31);--card:light-dark(#f6f6f8,#1b1d21);--blue:light-dark(#2450d6,#7d9dff);--oak:light-dark(#b8783c,#e0a86f);--paper:#fbf9f4;--grid:rgba(70,120,200,.14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Heebo,Arial,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:var(--blue)}
+h1,h2,h3{font-weight:800;line-height:1.1;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.6vw,52px)}
+h2{font-size:clamp(26px,3.4vw,34px)}
+h3{font-size:20px}
+p{margin:.5em 0}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin-inline:auto}
+.top{background:var(--paper);color:#17181b;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;border-bottom:1px solid #e6e1d6}
+.top .lede{font-size:19px;max-width:38em;color:#3d3f45}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:26px}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:stretch}}
+.ba{position:relative;aspect-ratio:9/12;max-height:78svh;width:100%;border-radius:22px;overflow:hidden;background:var(--paper);box-shadow:0 1px 0 #e3ddd0,0 24px 60px -30px rgba(40,30,10,.45);touch-action:pan-y}
+.ba svg.plan{position:absolute;left:5%;top:50%;transform:translateY(-50%);width:90%;height:auto}
+.ba .real{position:absolute;inset:0;background:url(img/real_living.jpg) center 60%/cover;clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.ba .knob{position:absolute;top:0;bottom:0;left:var(--x,50%);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.ba .knob::after{content:"⟷";position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff;color:#17181b;display:grid;place-items:center;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ba .tag{position:absolute;bottom:14px;padding:6px 14px;border-radius:999px;background:rgba(20,18,30,.72);color:#fff;font-weight:700;font-size:15px}
+.got{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.got figure{margin:0;position:relative;border-radius:16px;overflow:hidden;aspect-ratio:3/4;background:#ddd}
+.got img{width:100%;height:100%;object-fit:cover}
+.got figcaption{position:absolute;inset:auto 0 0;padding:22px 12px 9px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font-weight:700;font-size:15px}
+.got .note{grid-column:1/-1;color:#3d3f45;font-size:16px;margin:4px 0 0}
+.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.toc .scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);scrollbar-width:none;max-width:1180px;margin:auto}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px;padding:8px 14px;border-radius:999px;background:var(--card)}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:20px}
+.tool{background:var(--card);border-radius:18px;padding:18px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:start}
+.tool .ic{grid-row:span 2;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--bg)}
+.tool .ic svg,.tool .ic img{width:34px;height:34px}
+.tool b{font-size:18px}
+.tool span{color:var(--mut);font-size:15px}
+.step{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding-block:34px;border-top:1px solid var(--line)}
+@media(min-width:860px){.step{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:start}}
+.num{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;font-size:20px;margin-left:12px;vertical-align:middle}
+.step h3{font-size:24px;display:flex;align-items:center;margin-bottom:10px}
+.step ul{margin:.4em 0;padding-inline-start:1.2em}
+.step li{margin:.25em 0}
+.pr{position:relative;margin:14px 0;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
+.pr .bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;color:var(--mut);font-weight:500}
+.pr pre{margin:0;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.6 Heebo,Arial,sans-serif;color:var(--ink)}
+.pr pre[dir=ltr]{font-size:15px;text-align:left}
+.cp{margin-inline-start:auto;min-height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--blue);color:#fff;font:700 15px Heebo,Arial,sans-serif;cursor:pointer}
+.cp:focus-visible,.toc a:focus-visible{outline:3px solid var(--oak);outline-offset:2px}
+.cp.ok{background:#1f9d57}
+.side img{border-radius:16px;width:100%}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair figure{margin:0}.pair figcaption{font-size:14px;color:var(--mut);margin-top:6px;text-align:center}
+.tip{border-inline-start:4px solid var(--oak);padding:10px 16px;background:color-mix(in srgb,var(--oak) 9%,transparent);border-radius:0 12px 12px 0;margin:14px 0;font-size:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tabs button{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px Heebo,Arial,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cost{width:100%;border-collapse:collapse;margin-top:14px}
+.cost td,.cost th{text-align:start;padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.cost th{font-size:15px;color:var(--mut);font-weight:500}
+.end{background:var(--ink);color:var(--bg)}
+.end a{color:var(--bg)}
+@media(max-width:600px){body{font-size:16px}.cost{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:flex;gap:12px}.stack td::before{content:attr(data-l);flex:none;width:6.5em;color:var(--mut)}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap">
+  <h1>מסקיצה על דף לדירה בתלת־מימד</h1>
+  <p class="lede">המדריך המלא: מצלמים את התוכנית, כותבים פרומפט אחד ל־Claude, והוא בונה את הדירה בבלנדר דרך Higgsfield. משם הופכים אותה לתמונות ריאליסטיות ולסיור וירטואלי שאפשר ללכת בו מהטלפון. בלי לדעת בלנדר.</p>
+  <div class="hero">
+   <div class="ba" id="ba" style="--x:50%">
+    <svg class="plan" viewBox="30 -60 1130 1000" aria-label="סקיצת תוכנית הדירה" role="img"><path d="M222.7,3.1 L1128.3,6.1 L1131.6,25.2 L225.4,25.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M224.9,25.4 L243.3,25.7 L245.4,372.5 L226.5,369.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M59.6,374.2 L223.6,371.6 L227.5,385.5 L57.9,386.1 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M60.3,388.7 L76.2,387.4 L73.1,613.5 L57.9,616.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M222.1,388.1 L247.3,389.3 L246.5,617.3 L224.4,612.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M75.2,598.1 L219.9,602.0 L223.5,614.4 L74.7,616.3 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M105.5,616.8 L130.8,614.3 L128.2,860.3 L104.1,858.3 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M130.8,836.3 L477.2,837.2 L473.1,860.9 L131.1,859.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M455.0,706.2 L472.6,703.1 L475.7,832.9 L454.9,837.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M475.4,703.2 L786.6,705.0 L783.6,720.2 L473.6,719.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M765.1,723.9 L787.4,719.6 L786.1,911.2 L765.2,908.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M786.7,896.6 L1048.4,894.5 L1052.3,910.7 L787.4,911.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M1031.8,630.5 L1048.4,627.9 L1052.3,895.6 L1031.3,895.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M1032.4,606.6 L1131.7,607.5 L1130.5,631.1 L1030.3,628.8 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M1111.6,25.0 L1129.3,25.6 L1131.1,605.8 L1110.4,604.7 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M577.6,23.0 L588.4,25.3 L587.6,328.6 L579.7,327.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M590.4,232.8 L749.8,234.8 L750.0,247.5 L590.7,245.4 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M750.9,176.9 L778.2,179.3 L781.0,242.7 L750.9,244.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M770.5,246.7 L782.5,243.8 L781.3,289.0 L769.2,291.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M772.4,291.5 L1109.8,290.4 L1112.4,300.0 L769.5,300.7 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M767.6,301.8 L778.2,297.6 L782.1,385.5 L769.7,385.7 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M690.9,377.9 L781.3,378.1 L778.4,388.4 L691.3,387.8 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M690.5,389.5 L700.9,387.6 L700.3,596.1 L691.6,595.1 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M698.1,585.7 L873.8,585.3 L876.6,596.7 L698.4,595.2 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M872.2,594.4 L878.7,594.6 L881.5,606.3 L872.4,604.0 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M869.1,603.3 L1030.7,607.3 L1029.6,612.9 L868.9,617.3 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M767.8,596.7 L784.4,593.6 L786.4,704.2 L772.4,703.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><text x="410" y="300" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">סלון</text><text x="860" y="120" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">חדר עבודה</text><text x="945" y="450" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">חדר הורים</text><text x="290" y="740" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">מטבח</text><text x="905" y="760" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">אמבטיה</text><text x="148" y="495" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">שירות</text><path d="M240 -25 L1120 -25 M240 -37 L240 -13 M1120 -37 L1120 -13" stroke="#c0392b" stroke-width="4"/><text x="680" y="-36" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="34" fill="#c0392b" direction="rtl">9.8 מ׳</text><text x="640" y="560" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="38" fill="#c0392b">תקרה 2.67 מ׳</text></svg>
+    <div class="real"></div>
+    <span class="tag" style="right:14px">לפני ✏️</span>
+    <span class="tag" style="left:14px">אחרי ✨</span>
+    <div class="knob"></div>
+    <input type="range" dir="ltr" id="bax" min="0" max="100" value="50" aria-label="השוואת לפני ואחרי">
+   </div>
+   <div class="got">
+    <figure><img src="img/real_living.jpg" alt="סלון" loading="lazy"><figcaption>סלון</figcaption></figure>
+    <figure><img src="img/real_kitchen.jpg" alt="מטבח ופינת אוכל" loading="lazy"><figcaption>מטבח ופינת אוכל</figcaption></figure>
+    <figure><img src="img/real_master.jpg" alt="חדר הורים" loading="lazy"><figcaption>חדר הורים</figcaption></figure>
+    <figure><img src="img/real_bedroom.jpg" alt="חדר עבודה" loading="lazy"><figcaption>חדר עבודה</figcaption></figure>
+    <p class="note">אלה התוצאות מהדירה שבסרטון: אותה סקיצה, ארבעה חדרים, סגנון מודרני נקי. גררו את הקו בתמונה כדי להשוות לסקיצה.</p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<nav class="toc" aria-label="ניווט במדריך"><div class="scroll">
+ <a href="#need">מה צריך</a><a href="#s1">1 · סקיצה</a><a href="#s2">2 · חיבורים</a><a href="#s3">3 · בנייה</a><a href="#s4">4 · רינדור</a><a href="#s5">5 · ריאליסטי</a><a href="#s6">6 · סיור</a><a href="#cost">עלויות</a>
+</div></nav>
+
+<main>
+<section class="band" id="need"><div class="wrap">
+ <h2>מה צריך</h2>
+ <div class="tools">
+  <div class="tool"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg></div><b>Claude</b><span>העוזר שבונה הכול. מקבל את הסקיצה ואת הפרומפט ומפעיל את בלנדר.</span></div>
+  <div class="tool"><div class="ic"><img src="img/higgsfield.png" alt=""></div><b>Higgsfield</b><span>החיבור בין Claude לבלנדר: מחבר (Connector) ב־Claude ותוסף בתוך בלנדר.</span></div>
+  <div class="tool"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.75" cy="13.36" r="4.6" fill="#fff"/><path fill="#EA7600" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152M7.35 14.831c.006.314.106.922.256 1.398a7.372 7.372 0 0 0 1.593 2.757 8.227 8.227 0 0 0 2.787 2.001 8.947 8.947 0 0 0 3.66.76 8.964 8.964 0 0 0 3.657-.772 8.285 8.285 0 0 0 2.785-2.01 7.428 7.428 0 0 0 1.592-2.762 6.964 6.964 0 0 0 .25-3.074 7.123 7.123 0 0 0-1.016-2.779 7.764 7.764 0 0 0-1.852-2.043h.002L13.566 2.55l-.02-.015c-.492-.378-1.319-.376-1.86.002-.547.382-.609 1.015-.123 1.415l-.001.001 3.126 2.543-9.53.01h-.013c-.788.001-1.545.518-1.695 1.172-.154.665.38 1.217 1.2 1.22V8.9l4.83-.01-8.62 6.617-.034.025c-.813.622-1.075 1.658-.563 2.313.52.667 1.625.668 2.447.004L7.414 14s-.069.52-.063.831zm12.09 1.741c-.97.988-2.326 1.548-3.795 1.55-1.47.004-2.827-.552-3.797-1.538a4.51 4.51 0 0 1-1.036-1.622 4.282 4.282 0 0 1 .282-3.519 4.702 4.702 0 0 1 1.153-1.371c.942-.768 2.141-1.183 3.396-1.185 1.256-.002 2.455.41 3.398 1.175.48.391.87.854 1.152 1.367a4.28 4.28 0 0 1 .522 1.706 4.236 4.236 0 0 1-.239 1.811 4.54 4.54 0 0 1-1.035 1.626"/><path fill="#265787" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152"/></svg></div><b>Blender</b><span>תוכנת תלת־מימד חינמית. מורידים מ־blender.org.</span></div>
+  <div class="tool"><div class="ic" style="font-weight:800;color:var(--blue);font-size:20px">G</div><b>Gemini</b><span>אפליקציה חינמית. Nano Banana שבתוכה הופך את הרינדור לצילום ריאליסטי.</span></div>
+ </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+
+ <article class="step" id="s1">
+  <div>
+   <h3><span class="num">1</span>מצלמים את הסקיצה</h3>
+   <p>לא צריך שרטוט של אדריכל. מספיקה סקיצה ביד על דף, אם היא ברורה.</p>
+   <ul>
+    <li>מסמנים קירות, דלתות וחלונות, וכותבים בכל חדר את השם שלו.</li>
+    <li>כותבים לפחות <b>מידה אמיתית אחת</b>, למשל אורך של קיר. ממנה Claude מחשב את כל השאר.</li>
+    <li>כותבים את <b>גובה התקרה</b>.</li>
+    <li>מצלמים מלמעלה, באור טוב, כשהדף ישר וממלא את התמונה.</li>
+   </ul>
+  </div>
+  <div class="side"><div class="ba" style="aspect-ratio:1.15;max-height:none;--x:100%"><svg class="plan" viewBox="30 -60 1130 1000" aria-label="סקיצת תוכנית הדירה" role="img"><path d="M222.7,3.1 L1128.3,6.1 L1131.6,25.2 L225.4,25.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M224.9,25.4 L243.3,25.7 L245.4,372.5 L226.5,369.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M59.6,374.2 L223.6,371.6 L227.5,385.5 L57.9,386.1 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M60.3,388.7 L76.2,387.4 L73.1,613.5 L57.9,616.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M222.1,388.1 L247.3,389.3 L246.5,617.3 L224.4,612.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M75.2,598.1 L219.9,602.0 L223.5,614.4 L74.7,616.3 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M105.5,616.8 L130.8,614.3 L128.2,860.3 L104.1,858.3 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M130.8,836.3 L477.2,837.2 L473.1,860.9 L131.1,859.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M455.0,706.2 L472.6,703.1 L475.7,832.9 L454.9,837.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M475.4,703.2 L786.6,705.0 L783.6,720.2 L473.6,719.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M765.1,723.9 L787.4,719.6 L786.1,911.2 L765.2,908.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M786.7,896.6 L1048.4,894.5 L1052.3,910.7 L787.4,911.6 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M1031.8,630.5 L1048.4,627.9 L1052.3,895.6 L1031.3,895.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M1032.4,606.6 L1131.7,607.5 L1130.5,631.1 L1030.3,628.8 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M1111.6,25.0 L1129.3,25.6 L1131.1,605.8 L1110.4,604.7 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M577.6,23.0 L588.4,25.3 L587.6,328.6 L579.7,327.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M590.4,232.8 L749.8,234.8 L750.0,247.5 L590.7,245.4 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M750.9,176.9 L778.2,179.3 L781.0,242.7 L750.9,244.9 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M770.5,246.7 L782.5,243.8 L781.3,289.0 L769.2,291.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M772.4,291.5 L1109.8,290.4 L1112.4,300.0 L769.5,300.7 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M767.6,301.8 L778.2,297.6 L782.1,385.5 L769.7,385.7 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M690.9,377.9 L781.3,378.1 L778.4,388.4 L691.3,387.8 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M690.5,389.5 L700.9,387.6 L700.3,596.1 L691.6,595.1 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M698.1,585.7 L873.8,585.3 L876.6,596.7 L698.4,595.2 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M872.2,594.4 L878.7,594.6 L881.5,606.3 L872.4,604.0 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M869.1,603.3 L1030.7,607.3 L1029.6,612.9 L868.9,617.3 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><path d="M767.8,596.7 L784.4,593.6 L786.4,704.2 L772.4,703.5 Z" fill="#2d2a33" stroke="#25222b" stroke-width="4"/><text x="410" y="300" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">סלון</text><text x="860" y="120" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">חדר עבודה</text><text x="945" y="450" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">חדר הורים</text><text x="290" y="740" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">מטבח</text><text x="905" y="760" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">אמבטיה</text><text x="148" y="495" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="44" fill="#2450d6">שירות</text><path d="M240 -25 L1120 -25 M240 -37 L240 -13 M1120 -37 L1120 -13" stroke="#c0392b" stroke-width="4"/><text x="680" y="-36" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="34" fill="#c0392b" direction="rtl">9.8 מ׳</text><text x="640" y="560" text-anchor="middle" font-family="Heebo,Arial" font-weight="700" font-size="38" fill="#c0392b">תקרה 2.67 מ׳</text></svg></div></div>
+ </article>
+
+ <article class="step" id="s2">
+  <div>
+   <h3><span class="num">2</span>מחברים את Claude לבלנדר</h3>
+   <p>זה הצעד שעושים פעם אחת בלבד.</p>
+   <ul>
+    <li><b>מתקינים את Blender</b> מ־blender.org.</li>
+    <li><b>מתקינים את התוסף של Higgsfield לבלנדר</b> לפי ההוראות באתר של Higgsfield, ופותחים את חשבון Higgsfield אם עוד אין לכם.</li>
+    <li>בתוך בלנדר פותחים את <b>הפאנל של Higgsfield</b> ולוחצים <b>Connect</b>. בלנדר צריך להישאר פתוח כל זמן העבודה.</li>
+    <li>ב־Claude נכנסים להגדרות, תחת <b>Connectors</b>, מוסיפים את <b>Higgsfield</b> ומתחברים לחשבון.</li>
+   </ul>
+   <p>כדי לבדוק שהכול מחובר, כותבים ל־Claude:</p>
+   <div class="pr"><div class="bar">פרומפט בדיקה<button class="cp">העתקה</button></div><pre>תבדוק שאתה מחובר לבלנדר דרך Higgsfield ותגיד לי מה יש עכשיו בסצנה.</pre></div>
+  </div>
+  <div class="side"><div class="tip">אם Claude עונה שבלנדר לא מחובר, חוזרים לפאנל של Higgsfield בבלנדר ולוחצים שוב Connect.</div></div>
+ </article>
+
+ <article class="step" id="s3">
+  <div>
+   <h3><span class="num">3</span>פרומפט אחד, והדירה נבנית</h3>
+   <p>מצרפים לצ'אט את התמונה של הסקיצה ומדביקים את הפרומפט. משנים את המספרים לאלה של הדירה שלכם.</p>
+   <div class="pr"><div class="bar">פרומפט בנייה<button class="cp">העתקה</button></div><pre>מצורפת סקיצה של תוכנית הדירה שלי. תבנה אותה בתלת־מימד בבלנדר דרך Higgsfield:
+- גובה תקרה: 2.67 מ׳
+- קנה מידה: הקיר העליון באורך 9.8 מ׳
+- קירות, דלתות וחלונות בדיוק לפי הסקיצה
+- ריהוט מלא לכל חדר בסגנון מודרני נקי: עץ אלון בהיר, קירות לבנים, טקסטיל בגווני בז׳ ואפור
+- תאורה טבעית מהחלונות
+לפני שאתה מתחיל, תכתוב לי איך הבנת את החדרים ואת המידות, ורק אחרי שאאשר תבנה.</pre></div>
+   <p>Claude בונה את הקירות, החלונות והדלתות, מוסיף רהיטים, ומגדיר תאורה. אפשר לראות את זה קורה בבלנדר בזמן אמת.</p>
+   <p><b>תיקונים</b> עושים באותו צ'אט, במילים פשוטות:</p>
+   <div class="pr"><div class="bar">דוגמאות לתיקונים<button class="cp">העתקה</button></div><pre>תזיז את הספה לקיר של החלון.
+תחליף את הרצפה בסלון לפרקט אלון כהה יותר.
+תוסיף צמח גדול בפינה של הסלון ומנורת רצפה ליד הכורסה.</pre></div>
+  </div>
+  <div class="side"><img src="img/render_living.jpg" alt="הסלון כפי שנבנה בבלנדר" loading="lazy"></div>
+ </article>
+
+ <article class="step" id="s4">
+  <div>
+   <h3><span class="num">4</span>רינדור לכל חדר</h3>
+   <p>כשהדירה נראית כמו שרציתם, מבקשים תמונה מכל חדר.</p>
+   <div class="pr"><div class="bar">פרומפט רינדור<button class="cp">העתקה</button></div><pre>תמקם מצלמה בגובה עיניים (1.6 מ׳) בכל חדר, עם עדשה רחבה, ותרנדר לכל חדר תמונה אנכית ברזולוציה 1080×1920. תשמור את כל התמונות ותשלח לי אותן.</pre></div>
+   <div class="tip">כדאי לבקש תמונה אנכית (9:16). ככה היא תמלא את כל המסך ברילס.</div>
+  </div>
+  <div class="side pair">
+   <figure><img src="img/render_kitchen.jpg" alt="רינדור מטבח" loading="lazy"><figcaption>מטבח</figcaption></figure>
+   <figure><img src="img/render_master.jpg" alt="רינדור חדר הורים" loading="lazy"><figcaption>חדר הורים</figcaption></figure>
+  </div>
+ </article>
+
+ <article class="step" id="s5">
+  <div>
+   <h3><span class="num">5</span>הופכים לריאליסטי עם Nano Banana</h3>
+   <p>פותחים את Gemini, מעלים רינדור אחד ומדביקים את הפרומפט של החדר. מתחילים צ'אט חדש לכל תמונה.</p>
+   <div class="tabs" role="tablist" id="tabs"></div>
+   <div class="pr"><div class="bar"><span id="tabname"></span><button class="cp">העתקה</button></div><pre dir="ltr" id="gprompt"></pre></div>
+   <div class="tip">אם Gemini מזיז קירות או רהיטים, כותבים לו: <span dir="ltr">Keep the layout exactly like the original image, only make it photorealistic</span></div>
+  </div>
+  <div class="side pair" id="cmp">
+   <figure><img id="cmpA" src="img/render_living.jpg" alt="רינדור מבלנדר" loading="lazy"><figcaption>בלנדר</figcaption></figure>
+   <figure><img id="cmpB" src="img/real_living.jpg" alt="אחרי Nano Banana" loading="lazy"><figcaption>אחרי Nano Banana</figcaption></figure>
+  </div>
+ </article>
+
+ <article class="step" id="s6">
+  <div>
+   <h3><span class="num">6</span>סיור וירטואלי שאפשר ללכת בו</h3>
+   <p>חוזרים לצ'אט עם Claude. מאותו מודל בבלנדר הוא בונה עמוד ווב שבו מסתובבים בדירה בגובה העיניים.</p>
+   <div class="pr"><div class="bar">פרומפט סיור<button class="cp">העתקה</button></div><pre>עכשיו תייצא את הדירה מבלנדר ותהפוך אותה לסיור וירטואלי בדפדפן:
+- מצב הליכה בגובה עיניים, עם ג׳ויסטיק בטלפון וגרירה כדי להסתכל לצדדים
+- מבט־על של כל הדירה, עם מעבר חלק בין המצבים
+- מפה קטנה שמראה איפה אני נמצא
+תפרסם את זה כקישור שאפשר לשלוח.</pre></div>
+   <p>מקבלים קישור. פותחים אותו בטלפון, הולכים עם הג'ויסטיק ומסתכלים לצדדים עם האצבע. אפשר לשלוח אותו לבני הזוג, לקבלן או למעצבת.</p>
+  </div>
+  <div class="side"><img src="img/real_kitchen.jpg" alt="מבט מתוך הסיור" loading="lazy" style="aspect-ratio:4/5;object-fit:cover"></div>
+ </article>
+
+</div></section>
+
+<section class="band" id="cost" style="background:var(--card)"><div class="wrap">
+ <h2>כמה זה עולה</h2>
+ <table class="cost stack">
+  <thead><tr><th>כלי</th><th>מחיר</th><th>הערה</th></tr></thead>
+  <tbody>
+   <tr><td data-l="כלי"><b>Blender</b></td><td data-l="מחיר">חינם</td><td data-l="הערה">קוד פתוח</td></tr>
+   <tr><td data-l="כלי"><b>Gemini</b> (Nano Banana)</td><td data-l="מחיר">חינם</td><td data-l="הערה">יש מגבלה יומית על מספר התמונות</td></tr>
+   <tr><td data-l="כלי"><b>Claude</b></td><td data-l="מחיר">לפי המנוי</td><td data-l="הערה">צריך מנוי שאפשר להוסיף בו מחברים (Connectors)</td></tr>
+   <tr><td data-l="כלי"><b>Higgsfield</b></td><td data-l="מחיר">חשבון</td><td data-l="הערה">רק יצירה עם AI בתוך Higgsfield צורכת קרדיטים. התמונות הריאליסטיות במדריך נעשו ב־Gemini בחינם.</td></tr>
+  </tbody>
+ </table>
+</div></section>
+</main>
+
+<footer class="band end"><div class="wrap">
+ <h2>נתקעתם באחד השלבים?</h2>
+ <p>כתבו לי בפרטי באינסטגרם באיזה שלב, ומה Claude ענה.</p>
+</div></footer>
+
+<script>
+{
+const G=[
+ ['סלון','living',"Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, walls, windows and furniture positions. Modern clean style: warm white walls with subtle texture, natural light oak plank flooring with real wood grain, light grey linen sofa with soft cushions and a throw blanket, round oak coffee table with a ceramic vase and coffee-table books, cream wool rug, tall white wardrobe with matte finish, real lush green plant in a ceramic pot, slim black floor lamp. Soft natural daylight streaming through the windows with gentle shadows, sheer white curtains. Shot on a full-frame camera, 24mm lens, eye level, high dynamic range, architectural digest style, photorealistic materials, no CGI look. Vertical 9:16 format."],
+ ['מטבח','kitchen',"Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, kitchen cabinets, window and furniture positions. Modern clean style: handleless matte white kitchen cabinets, light stone countertop with subtle veining, built-in black oven, brushed steel faucet, white tile floor in the kitchen and natural light oak floor in the dining area. Round solid oak dining table with oak chairs, matte black cone pendant lamp glowing warmly above the table, a small bowl of fruit and a ceramic jug on the table. Soft natural daylight from the window, realistic reflections and shadows. Shot on a full-frame camera, 24mm lens, eye level, architectural digest style, photorealistic, no CGI look. Vertical 9:16 format."],
+ ['חדר הורים','master',"Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, bed position, window and nightstands. Modern clean style: queen bed with light oak frame and upholstered beige headboard, crisp white linen bedding with natural wrinkles, sand-colored throw blanket at the foot of the bed, plush pillows, two oak nightstands with white globe table lamps glowing softly, cream textured rug, warm white walls. Soft morning daylight through the window with sheer curtains, cozy calm atmosphere. Shot on a full-frame camera, 24mm lens, eye level, architectural digest style, photorealistic textures, no CGI look. Vertical 9:16 format."],
+ ['חדר עבודה','bedroom',"Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, windows, bed and desk positions. Modern clean style: compact home office and guest room, light oak single bed with white and sand bedding, minimalist oak desk with a monitor, a small plant and a desk lamp, black ergonomic office chair, natural light oak plank floor, warm white walls. Bright natural daylight through the two windows with sheer curtains, realistic soft shadows. Shot on a full-frame camera, 24mm lens, eye level, architectural digest style, photorealistic, no CGI look. Vertical 9:16 format."]
+];
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=G.map((g,i)=>`<button role="tab" id="tab${i}" aria-selected="${i===0}">${g[0]}</button>`).join('');
+const pick=i=>{
+  [...tabs.children].forEach((b,j)=>b.setAttribute('aria-selected',String(i===j)));
+  document.getElementById('gprompt').textContent=G[i][2];
+  document.getElementById('tabname').textContent='פרומפט ל־Gemini · '+G[i][0];
+  document.getElementById('cmpA').src='img/render_'+G[i][1]+'.jpg';
+  document.getElementById('cmpB').src='img/real_'+G[i][1]+'.jpg';
+};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick([...tabs.children].indexOf(b));});
+pick(0);
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('.cp'); if(!b) return;
+  const t=b.closest('.pr').querySelector('pre').textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='הועתק ✓';}
+  catch{const r=document.createRange();r.selectNodeContents(b.closest('.pr').querySelector('pre'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='סמנו והעתיקו';}
+  b.classList.add('ok');setTimeout(()=>{b.textContent='העתקה';b.classList.remove('ok');},1800);
+});
+const ba=document.getElementById('ba'),bx=document.getElementById('bax');
+const setX=()=>ba.style.setProperty('--x',bx.value+'%');
+bx.addEventListener('input',setX);
+let t0=null;
+const intro=ts=>{ if(t0===null)t0=ts; const k=Math.min(1,(ts-t0)/1600); const v=50+28*Math.sin(k*Math.PI*2)*(1-k); bx.value=v; setX(); if(k<1)requestAnimationFrame(intro); };
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(intro);
+}
+</script>
+</body>
+</html>
