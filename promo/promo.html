@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Promo – sketch to 3D apartment</title>
+<style>
+@font-face{font-family:Heebo;font-weight:400;src:url(node_modules/@fontsource/heebo/files/heebo-hebrew-400-normal.woff2)}
+@font-face{font-family:Heebo;font-weight:700;src:url(node_modules/@fontsource/heebo/files/heebo-hebrew-700-normal.woff2)}
+@font-face{font-family:Heebo;font-weight:800;src:url(node_modules/@fontsource/heebo/files/heebo-hebrew-800-normal.woff2)}
+@font-face{font-family:Heebo;font-weight:900;src:url(node_modules/@fontsource/heebo/files/heebo-hebrew-900-normal.woff2)}
+@font-face{font-family:HeeboL;font-weight:400;src:url(node_modules/@fontsource/heebo/files/heebo-latin-400-normal.woff2)}
+@font-face{font-family:HeeboL;font-weight:700;src:url(node_modules/@fontsource/heebo/files/heebo-latin-700-normal.woff2)}
+@font-face{font-family:HeeboL;font-weight:800;src:url(node_modules/@fontsource/heebo/files/heebo-latin-800-normal.woff2)}
+@font-face{font-family:HeeboL;font-weight:900;src:url(node_modules/@fontsource/heebo/files/heebo-latin-900-normal.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0b0b14}
+body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
+.abs{position:absolute}
+#root{position:absolute;inset:0;overflow:hidden;
+  background:radial-gradient(1200px 1100px at 80% 10%,#3b2a7a 0%,transparent 60%),
+             radial-gradient(1000px 1000px at 10% 95%,#7a2453 0%,transparent 60%),#0d0b1a}
+#screen{position:absolute;inset:0;transform-origin:0 0}
+.scene{position:absolute;inset:0;opacity:0}
+/* caption */
+#cap{position:absolute;top:235px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;
+  background:rgba(18,14,32,.82);backdrop-filter:blur(14px);border:1.5px solid rgba(255,255,255,.25);
+  padding:16px 34px 16px 22px;border-radius:999px;font-weight:800;font-size:44px;white-space:nowrap;z-index:50;opacity:0}
+#cap b{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;
+  background:linear-gradient(135deg,#ff8a3d,#ff3d7f);font-size:38px;font-weight:900}
+/* hook */
+#hookbg{position:absolute;inset:-60px;background:url(assets/living.png) center/cover;filter:blur(3px) brightness(.45)}
+.hookline{position:absolute;left:0;right:0;text-align:center;font-weight:900;line-height:1.05;text-shadow:0 8px 40px rgba(0,0,0,.6)}
+.grad{background:linear-gradient(90deg,#ffd36e,#ff7a59,#ff3d9a);-webkit-background-clip:text;color:transparent}
+/* paper */
+.paper{position:absolute;background:#fbf8f1;border-radius:18px;box-shadow:0 40px 100px rgba(0,0,0,.55);overflow:hidden;
+  background-image:linear-gradient(rgba(70,120,200,.13) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(70,120,200,.13) 1.5px,transparent 1.5px);
+  background-size:36px 36px}
+.paper svg{position:absolute;inset:0;width:100%;height:100%}
+/* windows */
+.win{position:absolute;border-radius:28px;overflow:hidden;box-shadow:0 50px 120px rgba(0,0,0,.6),0 0 0 1.5px rgba(255,255,255,.08)}
+.bar{height:64px;display:flex;align-items:center;gap:12px;padding:0 24px;direction:ltr}
+.dot{width:18px;height:18px;border-radius:50%}
+/* chat */
+#chatwin{left:40px;top:330px;width:1000px;height:1330px;background:#f5f1ea;color:#2b2622}
+#chatwin .bar{background:#ece6dc;color:#6d645a;font-size:26px;font-weight:700}
+#msgs{position:absolute;top:90px;left:40px;right:40px;bottom:330px}
+.bubble{position:absolute;right:0;max-width:820px;background:#e6ded1;border-radius:30px;padding:26px 32px;font-size:36px;line-height:1.4;font-weight:500}
+.ai{position:absolute;left:0;right:0;font-size:36px;line-height:1.45}
+.chip{display:flex;align-items:center;gap:16px;background:#fff;border:1.5px solid #e2d9cb;border-radius:20px;padding:16px 24px;margin-top:16px;
+  font-size:31px;font-weight:600;color:#3b342d;box-shadow:0 6px 18px rgba(60,40,20,.06)}
+.chip i{font-style:normal;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#2fb36b;color:#fff;font-size:26px;flex:none}
+.chip i.spin{background:#d9773b}
+.chip .tool{direction:ltr;font-family:monospace;font-size:24px;color:#9a8c7a;margin-right:auto}
+#inputbox{position:absolute;left:40px;right:40px;bottom:40px;height:270px;background:#fff;border-radius:30px;border:2px solid #e3dbcf;
+  box-shadow:0 10px 30px rgba(60,40,20,.08)}
+#ptext{position:absolute;top:28px;right:32px;left:200px;font-size:35px;line-height:1.38;color:#2b2622;font-weight:500}
+#attach{position:absolute;top:26px;left:28px;width:150px;height:118px;border-radius:16px;overflow:hidden;border:2px solid #e3dbcf;opacity:0}
+#send{position:absolute;left:28px;bottom:24px;width:76px;height:76px;border-radius:22px;background:#d97757;display:grid;place-items:center;font-size:40px;color:#fff}
+.caret{display:inline-block;width:3px;height:40px;background:#d97757;vertical-align:-7px;margin-right:2px}
+#tagline{position:absolute;right:32px;bottom:34px;font-size:24px;color:#a2968a;direction:ltr}
+/* link */
+.node{position:absolute;width:250px;height:250px;border-radius:60px;display:grid;place-items:center;text-align:center;font-weight:900;font-size:40px;
+  box-shadow:0 30px 80px rgba(0,0,0,.5)}
+/* blender */
+#bwin{left:30px;top:330px;width:1020px;height:1330px;background:#303030;color:#ddd;direction:ltr;font-family:HeeboL,sans-serif}
+#bwin .bar{background:#232323;color:#bbb;font-size:23px;gap:26px}
+#bwin .bar span{opacity:.85}
+#vp{position:absolute;top:64px;left:0;width:1020px;height:800px;background:#3d3d3d}
+#vp canvas{position:absolute;inset:0}
+#vphead{position:absolute;top:14px;left:16px;right:16px;display:flex;gap:12px;font-size:20px;color:#ccc}
+#vphead span{background:rgba(0,0,0,.35);padding:6px 14px;border-radius:8px}
+#outl{position:absolute;top:874px;left:10px;width:490px;bottom:10px;background:#282828;border-radius:10px;padding:16px 18px;font-size:22px;overflow:hidden}
+#outl .row{display:flex;gap:10px;align-items:center;height:36px;color:#cfcfcf;white-space:nowrap}
+#outl .row em{font-style:normal;color:#e8a33d;font-size:18px}
+#hpanel{position:absolute;top:874px;left:510px;right:10px;bottom:10px;background:#282828;border-radius:10px;padding:18px 20px;font-size:23px}
+.pbar{height:16px;background:#1c1c1c;border-radius:8px;overflow:hidden;margin-top:10px}
+.pbar div{height:100%;background:linear-gradient(90deg,#ff8a3d,#ff3d7f);width:0}
+#renderbtn{margin-top:22px;height:64px;border-radius:12px;background:#4772b3;display:grid;place-items:center;font-weight:800;font-size:26px;color:#fff}
+#thumbs{display:flex;gap:10px;margin-top:16px}
+#thumbs div{flex:1;aspect-ratio:4/5;border-radius:8px;background-size:cover;background-position:center;opacity:0}
+/* results */
+.shot{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0}
+.room{position:absolute;bottom:430px;left:50%;transform:translateX(-50%);background:rgba(15,12,25,.6);backdrop-filter:blur(12px);
+  border:1.5px solid rgba(255,255,255,.25);padding:14px 44px;border-radius:999px;font-size:52px;font-weight:800;white-space:nowrap}
+.tagr{position:absolute;top:360px;right:60px;background:rgba(0,0,0,.45);border-radius:14px;padding:10px 20px;font-size:26px;direction:ltr;font-weight:700}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:60}
+/* cta */
+#ctabg{position:absolute;inset:-60px;background:url(assets/master.png) center/cover;filter:blur(18px) brightness(.35)}
+#cbar{position:absolute;left:60px;right:60px;top:1180px;height:130px;border-radius:65px;background:rgba(255,255,255,.95);color:#111;
+  display:flex;align-items:center;padding:0 26px;gap:22px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#cbar .av{width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#feda75,#d62976,#4f5bd5);flex:none}
+#ctext{font-size:46px;font-weight:700;flex:1}
+#cpost{font-size:36px;font-weight:800;color:#0095f6;opacity:.3}
+.heart{position:absolute;font-size:90px;opacity:0}
+/* cursor */
+#cursor{position:absolute;width:64px;height:64px;z-index:70;opacity:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+#ripple{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;border:5px solid #fff;z-index:69;opacity:0}
+#prog{position:absolute;left:0;bottom:0;height:8px;background:linear-gradient(90deg,#ffd36e,#ff3d9a);z-index:80}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="root">
+ <div id="screen">
+
+  <!-- HOOK -->
+  <div class="scene" id="s-hook">
+    <div id="hookbg"></div>
+    <div class="hookline" id="h1" style="top:640px;font-size:118px">מסקיצה על דף ✏️</div>
+    <div class="hookline" id="h2" style="top:800px;font-size:90px;opacity:.9">⬇</div>
+    <div class="hookline grad" id="h3" style="top:920px;font-size:132px">לדירה בתלת-מימד</div>
+    <div class="hookline" id="h4" style="top:1120px;font-size:58px;font-weight:700">בלי לדעת בלנדר · רק עם פרומפט 🤯</div>
+  </div>
+
+  <!-- SKETCH -->
+  <div class="scene" id="s-sketch">
+    <div class="paper" id="paper" style="left:70px;top:520px;width:940px;height:820px">
+      <svg id="plan" viewBox="30 -40 1130 990"></svg>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="scene" id="s-chat">
+    <div class="win" id="chatwin">
+      <div class="bar"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>
+        <div style="margin-left:24px">✳ Claude</div><div style="margin-left:auto;font-size:22px;opacity:.7">Higgsfield · Blender connected ●</div></div>
+      <div id="msgs">
+        <div class="bubble" id="ububble" style="top:0;opacity:0"></div>
+        <div class="ai" id="aibox" style="top:300px;opacity:0">
+          <div id="aitext" style="font-weight:500"></div>
+          <div id="chips"></div>
+        </div>
+      </div>
+      <div id="inputbox">
+        <div id="attach"><div class="paper" style="inset:0;border-radius:0;background-size:10px 10px"><svg class="mini" viewBox="30 -40 1130 990"></svg></div></div>
+        <div id="ptext"></div>
+        <div id="send">↑</div>
+        <div id="tagline">+ Higgsfield MCP</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LINK -->
+  <div class="scene" id="s-link">
+    <div class="node" id="n1" style="left:415px;top:520px;background:#f5f1ea;color:#d97757">✳<br><span style="font-size:36px;color:#2b2622">Claude</span></div>
+    <div class="node" id="n2" style="left:415px;top:880px;background:linear-gradient(135deg,#1d1d1d,#3a3a3a);color:#fff;font-size:34px">Higgsfield<br><span style="font-size:26px;opacity:.7">MCP plugin</span></div>
+    <div class="node" id="n3" style="left:415px;top:1240px;background:linear-gradient(135deg,#f5792a,#e05a10);color:#fff;font-size:44px">Blender</div>
+    <svg id="wires" class="abs" style="inset:0;width:1080px;height:1920px;overflow:visible"></svg>
+  </div>
+
+  <!-- BLENDER -->
+  <div class="scene" id="s-blender">
+    <div class="win" id="bwin">
+      <div class="bar"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div>
+        <b style="color:#f5792a;margin-left:14px">Blender</b><span>File</span><span>Edit</span><span>Render</span><span>Window</span>
+        <span style="margin-left:auto;background:#3b3b3b;padding:4px 14px;border-radius:6px">Layout</span></div>
+      <div id="vp"><canvas id="bcv" width="1020" height="800"></canvas>
+        <div id="vphead"><span>Object Mode</span><span>View</span><span>Add</span><span style="margin-left:auto">Material Preview</span></div>
+        <div id="vpinfo" style="position:absolute;bottom:16px;left:18px;font-size:20px;color:#ddd;font-family:monospace"></div>
+      </div>
+      <div id="outl"><div style="color:#999;margin-bottom:8px">Scene Collection</div><div id="orows"></div></div>
+      <div id="hpanel">
+        <div style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:26px">Higgsfield <span style="margin-left:auto;color:#3ed07a;font-size:20px">● Connected</span></div>
+        <div style="margin-top:14px;color:#aaa;font-size:21px" id="hstat">Claude is building the scene…</div>
+        <div class="pbar"><div id="hp1"></div></div>
+        <div id="renderbtn">▶ Render all rooms</div>
+        <div style="margin-top:14px;color:#aaa;font-size:21px" id="rstat">&nbsp;</div>
+        <div class="pbar"><div id="hp2"></div></div>
+        <div id="thumbs"><div style="background-image:url(assets/living.png)"></div><div style="background-image:url(assets/kitchen.png)"></div><div style="background-image:url(assets/master.png)"></div><div style="background-image:url(assets/bedroom.png)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="scene" id="s-results">
+    <div class="shot" id="r0" style="background-image:url(assets/living.png)"><div class="room">🛋️ סלון</div></div>
+    <div class="shot" id="r1" style="background-image:url(assets/kitchen.png)"><div class="room">🍽️ מטבח ופינת אוכל</div></div>
+    <div class="shot" id="r2" style="background-image:url(assets/master.png)"><div class="room">🛏️ חדר הורים</div></div>
+    <div class="shot" id="r3" style="background-image:url(assets/bedroom.png)"><div class="room">💻 חדר עבודה</div></div>
+    <div class="shot" id="r4" style="background:#0d0b1a">
+      <div class="paper" style="left:0;right:0;top:0;height:960px;border-radius:0"><svg class="mini" viewBox="30 -40 1130 990"></svg></div>
+      <div id="after" style="position:absolute;left:0;right:0;top:960px;height:960px;background:url(assets/living.png) center 60%/cover"></div>
+      <div id="divline" style="position:absolute;left:0;right:0;top:952px;height:16px;background:linear-gradient(90deg,#ffd36e,#ff3d9a)"></div>
+      <div class="room" style="bottom:auto;top:780px;font-size:58px">לפני ✏️</div>
+      <div class="room" style="bottom:auto;top:1010px;font-size:58px">אחרי ✨</div>
+    </div>
+    <div class="tagr" id="rtag">Rendered in Blender · Cycles</div>
+  </div>
+
+  <!-- CTA -->
+  <div class="scene" id="s-cta">
+    <div id="ctabg"></div>
+    <div class="hookline" id="c1" style="top:560px;font-size:100px">רוצים מדריך מלא? 🎁</div>
+    <div class="hookline" id="c2" style="top:720px;font-size:66px;font-weight:700;line-height:1.3">תגיבו <span class="grad" style="font-weight:900;font-size:96px">״מדריך״</span><br>ואשלח לכם בפרטי 📩</div>
+    <div id="cbar"><div class="av"></div><div id="ctext"></div><div id="cpost">Post</div></div>
+    <div class="heart" id="hrt1" style="left:820px;top:1050px">❤️</div>
+    <div class="heart" id="hrt2" style="left:180px;top:1000px">💬</div>
+    <div class="heart" id="hrt3" style="left:500px;top:1400px">🔥</div>
+  </div>
+
+ </div>
+ <div id="cap"><b id="capn">1</b><span id="capt"></span></div>
+ <div id="flash"></div>
+ <div id="ripple"></div>
+ <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 9.2-6.6 1.4 3.9 7.6-3 1.5-3.9-7.7L4 18.5z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+ <div id="prog"></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const DUR = 32.5;
+const $ = id => document.getElementById(id);
+const cl = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg = (t,a,b)=>cl((t-a)/(b-a));
+const eo = x=>1-Math.pow(1-cl(x),3);
+const eio = x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const back = x=>{x=cl(x);const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const lerp=(a,b,x)=>a+(b-a)*x;
+const win=(t,a,b,fi=.3,fo=.3)=>Math.min(seg(t,a,a+fi), 1-seg(t,b-fo,b));
+
+/* ---------------- floor-plan sketch (real wall list from build_apartment.py) ---------------- */
+const WALLS=[[225,5,1130,25],[225,25,245,372],[60,372,225,387],[60,387,75,615],[222,387,245,615],[75,600,222,615],[105,615,130,860],[130,835,475,860],[455,705,475,835],[475,705,785,722],[765,722,785,910],[785,895,1050,910],[1030,630,1050,895],[1030,605,1130,630],[1110,25,1130,605],[578,25,590,330],[590,235,750,245],[750,178,780,245],[770,245,780,290],[770,290,1110,300],[770,300,780,385],[690,380,780,390],[690,390,700,595],[700,585,875,595],[870,595,880,605],[870,605,1030,615],[770,595,785,705]];
+const LABELS=[[410,300,'סלון'],[860,120,'חדר עבודה'],[945,450,'חדר הורים'],[290,740,'מטבח'],[905,760,'אמבטיה'],[148,495,'שירות']];
+function wobble(x1,y1,x2,y2,seed){ // hand-drawn rectangle outline
+  const r=n=>{const s=Math.sin(seed*99.1+n*12.7)*43758.5;return (s-Math.floor(s)-.5)*5};
+  return `M${x1+r(1)},${y1+r(2)} L${x2+r(3)},${y1+r(4)} L${x2+r(5)},${y2+r(6)} L${x1+r(7)},${y2+r(8)} Z`;
+}
+function planSVG(full){
+  let s='';
+  WALLS.forEach((w,i)=>{ s+=`<path class="wf" d="${wobble(...w,i)}" fill="#2d2a33" fill-opacity="0" stroke="none"/>`; });
+  WALLS.forEach((w,i)=>{ s+=`<path class="ws" pathLength="1" d="${wobble(...w,i+50)}" fill="none" stroke="#25222b" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 1" stroke-dashoffset="1"/>`; });
+  LABELS.forEach(([x,y,t])=>{ s+=`<text class="lb" x="${x}" y="${y}" text-anchor="middle" font-family="Heebo" font-weight="700" font-size="46" fill="#3a5fb0" opacity="0">${t}</text>`; });
+  s+=`<g class="dim" opacity="0"><path d="M240 -15 L1120 -15" stroke="#c0392b" stroke-width="4" fill="none"/><path d="M240 -27 L240 -3 M1120 -27 L1120 -3" stroke="#c0392b" stroke-width="4"/>
+      <text x="680" y="-24" text-anchor="middle" font-family="HeeboL" font-weight="700" font-size="34" fill="#c0392b">9.8 m</text>
+      <text x="640" y="560" text-anchor="middle" font-family="Heebo" font-weight="700" font-size="40" fill="#c0392b">תקרה 2.67 מ׳</text></g>`;
+  return s;
+}
+$('plan').innerHTML=planSVG();
+document.querySelectorAll('svg.mini').forEach(m=>{m.innerHTML=planSVG();
+  m.querySelectorAll('.wf').forEach(e=>e.setAttribute('fill-opacity','1'));
+  m.querySelectorAll('.ws').forEach(e=>e.setAttribute('stroke-dashoffset','0'));
+  m.querySelectorAll('.lb,.dim').forEach(e=>e.setAttribute('opacity','1'));});
+const planWS=[...$('plan').querySelectorAll('.ws')], planWF=[...$('plan').querySelectorAll('.wf')];
+const planLB=[...$('plan').querySelectorAll('.lb')], planDim=$('plan').querySelector('.dim');
+
+/* ---------------- chat content ---------------- */
+const PROMPT='תבנה לי את הדירה מהתוכנית בתלת-מימד בבלנדר דרך Higgsfield. סגנון מודרני נקי, תקרה 2.67 מ׳, ותרנדר תמונה ריאליסטית לכל חדר 📸';
+const T_TYPE=[7.7,11.2];
+const AITEXT='מעולה! בונה את הדירה שלך עכשיו 🏗️';
+const CHIPS=[['מתחבר ל-Blender דרך Higgsfield','get_host_status'],['קורא את התוכנית · 27 קירות, 6 חדרים','bl_get_skill'],['בונה קירות, חלונות ודלתות','bl_execute'],['מוסיף רהיטים · מודרני נקי','bl_execute'],['תאורה, מצלמות ורנדר','bl_render']];
+const T_CHIP0=12.6, CHIP_DT=0.42;
+$('chips').innerHTML=CHIPS.map(([a,b])=>`<div class="chip" style="opacity:0"><i>✓</i><span>${a}</span><span class="tool">${b}</span></div>`).join('');
+const chipEls=[...$('chips').children];
+
+/* ---------------- outliner ---------------- */
+const OROWS=['▦ ARCH_floor_wood','▦ ARCH_walls','▦ ARCH_window_frames','▦ ARCH_entrance_door','▣ FIX_kitchen','▣ FIX_bathroom','◆ FUR_sofa','◆ FUR_dining_set','◆ FUR_bed_master','◆ FUR_desk','◆ FUR_plant','✦ Sun · Area lights','◉ CAM_living'];
+$('orows').innerHTML=OROWS.map(r=>`<div class="row" style="opacity:0">${r.replace(/^(\S+)/,'<em>$1</em>')}</div>`).join('');
+const orowEls=[...$('orows').children];
+
+/* ---------------- three.js viewport ---------------- */
+const canvas=$('bcv');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(1020,800,false);
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x3d3d3d);
+const pm=new THREE.PMREMGenerator(renderer); scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const sun=new THREE.DirectionalLight(0xfff1dd,2.2); sun.position.set(6,12,4); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8}); sun.shadow.bias=-0.0006;
+scene.add(sun, new THREE.HemisphereLight(0xffffff,0x555555,0.5));
+const grid=new THREE.GridHelper(40,80,0x555555,0x484848); grid.position.y=-0.03; scene.add(grid);
+const cam=new THREE.PerspectiveCamera(40,1020/800,0.1,200);
+let walls=null, frames=[], floors=[], furn=[], fixt=[];
+const ready=new Promise(res=>{
+  new GLTFLoader().load('assets/apartment.json',g=>{
+    const root=g.scene; scene.add(root);
+    root.traverse(o=>{ if(!o.isMesh) return; o.castShadow=true; o.receiveShadow=true; o.material=o.material.clone();
+      const m=o.material; if(m && m.name==='MAT_glass'){m.transparent=true;m.opacity=.25;m.transmission=0;} });
+    for(const n of root.children){
+      const nm=n.name;
+      if(nm==='ARCH_ceiling'){n.visible=false;continue;}
+      if(nm==='ARCH_walls') walls=n;
+      else if(nm.startsWith('ARCH_floor')) floors.push(n);
+      else if(nm.startsWith('ARCH_window')||nm==='ARCH_entrance_door') frames.push(n);
+      else if(nm.startsWith('FIX_')) fixt.push(n);
+      else if(nm.startsWith('FUR_')) furn.push(n);
+      n.userData.y0=n.position.y;
+    }
+    furn.sort((a,b)=>a.position.x-b.position.x);
+    res();
+  });
+});
+function setOpacity(o,a){ o.visible=a>0.01; o.traverse(c=>{ if(c.isMesh){ const m=c.material; if(m.userData.op===undefined){m.userData.op=m.opacity;m.userData.tr=m.transparent;}
+  m.transparent = a<0.999 || m.userData.tr; m.opacity = m.userData.op*a; } }); }
+function render3D(t){
+  const lt=t-15.6;
+  const wr=eio(seg(lt,0.5,2.2));            // walls rising
+  if(walls){ walls.scale.y=Math.max(0.001,wr); }
+  floors.forEach(f=>setOpacity(f,eo(seg(lt,0.1,0.6))));
+  frames.forEach(f=>{f.visible=wr>0.98;});
+  fixt.forEach((f,i)=>{const k=eo(seg(lt,2.0+i*.15,2.5+i*.15)); f.position.y=f.userData.y0+(1-k)*1.5; setOpacity(f,k);});
+  furn.forEach((f,i)=>{const k=back(seg(lt,2.2+i*0.09,2.75+i*0.09)); f.position.y=f.userData.y0+(1-k)*2.2; setOpacity(f,cl(seg(lt,2.2+i*0.09,2.5+i*0.09)));});
+  // camera: top-down (like the plan) → orbiting 3/4 view
+  const k=eio(seg(lt,0.3,3.6)), orb=lt*0.11;
+  const rad=lerp(0.3,11.5,k), h=lerp(17,8.2,k), ang=Math.PI/2+0.6*k+orb*k;
+  cam.position.set(Math.cos(ang)*rad, h, Math.sin(ang)*rad);
+  cam.lookAt(0,lerp(0,0.6,k),0);
+  renderer.render(scene,cam);
+  $('vpinfo').textContent=`Objects ${Math.round(lerp(0,30,seg(lt,0,4)))}/30  ·  Verts ${Math.round(lerp(0,48210,seg(lt,0,4))).toLocaleString('en')}`;
+}
+
+/* ---------------- cursor path ---------------- */
+// [time, x, y, click?]
+const CUR=[[3.4,980,1700],[5.9,720,1050],[6.6,700,1080],[7.4,190,1440],[7.8,300,1520],[11.0,320,1500],[11.45,140,1550,1],[12.0,300,1480],
+           [19.4,820,1500],[19.9,800,1380],[20.3,792,1356,1],[21.0,880,1500]];
+const CLICKS=CUR.filter(c=>c[3]).map(c=>c[0]);
+function cursorAt(t){
+  let vis = (t>3.4&&t<12.2)||(t>19.4&&t<21.2) ? 1:0;
+  let p=CUR[0];
+  for(let i=0;i<CUR.length-1;i++){ const a=CUR[i],b=CUR[i+1];
+    if(t>=a[0]&&t<=b[0]){ const k=eio((t-a[0])/(b[0]-a[0])); p=[0,lerp(a[1],b[1],k),lerp(a[2],b[2],k)]; break;}
+    if(t>b[0]) p=b; }
+  return {x:p[1],y:p[2],vis};
+}
+
+/* ---------------- captions ---------------- */
+const CAPS=[[2.9,6.5,'1','מצלמים את התוכנית'],[6.6,14.0,'2','פרומפט אחד ל-Claude'],[14.1,22.4,'3','Claude בונה הכול בבלנדר'],[22.6,27.4,'4','התוצאה 🔥']];
+
+/* ---------------- SFX timeline (read by the capture script) ---------------- */
+window.SFX=(()=>{
+  const ev=[];
+  [2.8,6.4,14.0,15.6,22.5,29.0].forEach(t=>ev.push([t-0.15,'whoosh']));
+  [0.15,0.95,1.55].forEach(t=>ev.push([t,'pop']));
+  for(let i=0;i<PROMPT.length;i++){ const t=T_TYPE[0]+(T_TYPE[1]-T_TYPE[0])*i/PROMPT.length; if(PROMPT[i]!==' ') ev.push([t,'key']); }
+  CLICKS.forEach(t=>ev.push([t,'click']));
+  CHIPS.forEach((_,i)=>ev.push([T_CHIP0+i*CHIP_DT,'pop']));
+  [16.1,17.8].forEach(t=>ev.push([t,'rise']));
+  [22.5,23.75,25.0,26.25,27.5].forEach(t=>ev.push([t,'shutter']));
+  [30.0,31.0].forEach(t=>ev.push([t,'pop']));
+  ev.push([30.9,'ding']);
+  for(let i=0;i<5;i++) ev.push([29.6+i*0.16,'key']);
+  return ev.sort((a,b)=>a[0]-b[0]);
+})();
+window.DUR=DUR;
+
+/* ---------------- master seek ---------------- */
+window.seek=async function(t){
+  await ready; await document.fonts.ready;
+  const S=id=>$(id).style;
+
+  // HOOK 0–2.8
+  S('s-hook').opacity=1-seg(t,2.55,2.85);
+  S('hookbg').transform=`scale(${1.05+t*0.04})`;
+  [['h1',0.1],['h2',0.6],['h3',0.9],['h4',1.5]].forEach(([id,a])=>{const k=back(seg(t,a,a+0.35));
+    S(id).opacity=cl(seg(t,a,a+0.15)); S(id).transform=`scale(${lerp(.4,1,k)})`;});
+  S('s-hook').filter=`blur(${seg(t,2.5,2.85)*18}px)`;
+
+  // SKETCH 2.8–6.6
+  const sk=win(t,2.8,7.2,.35,.05);
+  S('s-sketch').opacity=sk;
+  const pin=eo(seg(t,2.8,3.3));
+  const fly=eio(seg(t,6.4,7.25));          // paper flies into chat attachment
+  const px=lerp(70,40+40+28,fly), py=lerp(520+(1-pin)*300,330+(1330-40-270)+26,fly);
+  const pw=lerp(940,150,fly), ph=lerp(820,118,fly);
+  Object.assign(S('paper'),{left:px+'px',top:py+'px',width:pw+'px',height:ph+'px',
+    transform:`rotate(${lerp(-2.5,0,fly)}deg)`,opacity:t>7.25?0:1,backgroundSize:`${lerp(36,6,fly)}px ${lerp(36,6,fly)}px`});
+  planWS.forEach((e,i)=>{const a=3.2+i*0.07; e.setAttribute('stroke-dashoffset',1-eo(seg(t,a,a+0.4)));});
+  planWF.forEach((e,i)=>{const a=3.5+i*0.07; e.setAttribute('fill-opacity',eo(seg(t,a,a+0.4)));});
+  planLB.forEach((e,i)=>{const a=5.2+i*0.12; e.setAttribute('opacity',eo(seg(t,a,a+0.25)));});
+  planDim.setAttribute('opacity',eo(seg(t,5.6,6.0)));
+
+  // CHAT 6.4–14.2
+  const ch=win(t,6.3,14.25,.35,.3);
+  S('s-chat').opacity=ch;
+  S('chatwin').transform=`translateY(${(1-eo(seg(t,6.3,6.9)))*200}px) scale(${1-0.08*seg(t,13.9,14.25)})`;
+  S('attach').opacity=t>=7.25 && t<11.5 ? 1:0;
+  const PCH=Array.from(PROMPT); const nType=Math.round(PCH.length*seg(t,T_TYPE[0],T_TYPE[1]));
+  const sent=t>=11.5;
+  const caretOn = (Math.floor(t*2.4)%2===0)||(t>T_TYPE[0]&&t<T_TYPE[1]);
+  $('ptext').innerHTML = sent ? '<span style="color:#a2968a">הודעה ל-Claude…</span>'
+     : (nType===0? '<span style="color:#a2968a">הודעה ל-Claude…</span>' : PCH.slice(0,nType).join('')) + (caretOn?'<span class="caret"></span>':'');
+  S('send').transform=`scale(${1-0.15*Math.max(0,1-Math.abs(t-11.47)/0.12)})`;
+  S('send').opacity = nType>0 ? 1 : .4;
+  // user bubble
+  const ub=eo(seg(t,11.5,11.85));
+  S('ububble').opacity=ub; S('ububble').transform=`translateY(${(1-ub)*60}px)`;
+  if(!$('ububble').dataset.done){ $('ububble').innerHTML=`<div class="paper" style="position:relative;width:180px;height:140px;border-radius:14px;background-size:10px 10px;margin-bottom:16px"><svg class="mini2" viewBox="30 -40 1130 990"></svg></div>${PROMPT}`;
+    const m=$('ububble').querySelector('svg'); m.innerHTML=document.querySelector('svg.mini').innerHTML; $('ububble').dataset.done=1; }
+  const ai=seg(t,11.95,12.2);
+  S('aibox').opacity=ai; S('aibox').top='395px';
+  $('aitext').textContent=AITEXT.slice(0,Math.round(AITEXT.length*seg(t,12.0,12.5)));
+  chipEls.forEach((c,i)=>{const a=T_CHIP0+i*CHIP_DT, k=eo(seg(t,a,a+0.25));
+    c.style.opacity=k; c.style.transform=`translateX(${(1-k)*-40}px)`;
+    const done=t>a+0.38; c.firstChild.textContent=done?'✓':'⟳'; c.firstChild.className=done?'':'spin';});
+  // screen-studio style zoom on the input while typing
+  const zIn=eio(seg(t,7.45,8.0)), zOut=eio(seg(t,10.95,11.35));
+  const z=1+0.45*zIn*(1-zOut);
+  const fx=780, fy=1480;
+  S('screen').transform=`translate(${fx}px,${fy}px) scale(${z}) translate(${-fx}px,${-fy}px)`;
+
+  // LINK 14.0–15.8
+  const lk=win(t,14.0,15.9,.25,.3);
+  S('s-link').opacity=lk;
+  ['n1','n2','n3'].forEach((id,i)=>{const k=back(seg(t,14.05+i*0.15,14.45+i*0.15)); S(id).transform=`scale(${k})`;});
+  const wl=seg(t,14.4,15.1);
+  let w=`<defs><linearGradient id="gw" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd36e"/><stop offset="1" stop-color="#ff3d9a"/></linearGradient></defs>`;
+  [[770,880],[1130,1240]].forEach(([a,b],i)=>{
+    const k=eo(seg(wl,i*0.4,i*0.4+0.6)); const y2=lerp(a,b,k);
+    w+=`<line x1="540" y1="${a}" x2="540" y2="${y2}" stroke="url(#gw)" stroke-width="12" stroke-linecap="round"/>`;
+    for(let p=0;p<3;p++){ const pp=((t*1.6+p/3)%1); if(k>=1) w+=`<circle cx="540" cy="${lerp(a,b,pp)}" r="13" fill="#fff" opacity="${.9-pp*.6}"/>`; }
+  });
+  $('wires').innerHTML=w;
+
+  // BLENDER 15.6–22.6
+  const bl=win(t,15.6,22.7,.3,.3);
+  S('s-blender').opacity=bl;
+  S('bwin').transform=`scale(${lerp(0.9,1,eo(seg(t,15.6,16.1)))})`;
+  if(bl>0) render3D(t);
+  orowEls.forEach((r,i)=>{r.style.opacity=eo(seg(t,16.0+i*0.28,16.25+i*0.28));});
+  $('hp1').style.width=(100*seg(t,15.8,19.6))+'%';
+  $('hstat').textContent = t<19.6 ? 'Claude is building the scene…' : '✓ Scene built · 30 objects';
+  S('renderbtn').background = t>20.3&&t<20.5 ? '#5d8ad0' : '#4772b3';
+  const rp=seg(t,20.35,22.3);
+  $('hp2').style.width=(100*rp)+'%';
+  $('rstat').textContent = t<20.35 ? ' ' : (rp<1?`Rendering… ${Math.round(rp*100)}%  ·  4 cameras`:'✓ 4 renders ready');
+  [...$('thumbs').children].forEach((d,i)=>{d.style.opacity=eo(seg(rp,(i+1)/4-0.08,(i+1)/4));});
+  // zoom: viewport first, then panel
+  if(bl>0){ const zv=eio(seg(t,16.0,16.6))*(1-eio(seg(t,18.9,19.4)));
+    const zp=eio(seg(t,19.5,19.9))*(1-eio(seg(t,21.9,22.4)));
+    const zz=1+0.0*zv+0.3*zp; const ox=lerp(540,800,zp/(zp+zv+1e-6)), oy=lerp(760,1430,zp/(zp+zv+1e-6));
+    S('screen').transform=`translate(${ox}px,${oy}px) scale(${zz}) translate(${-ox}px,${-oy}px)`; }
+
+  // RESULTS 22.5–29.2
+  const rs=win(t,22.45,29.2,.15,.3);
+  S('s-results').opacity=rs;
+  const RT=[22.5,23.75,25.0,26.25,27.5,29.2];
+  for(let i=0;i<5;i++){ const a=RT[i], b=RT[i+1]; const on=t>=a && t<b+0.2;
+    const e=$('r'+i).style; e.opacity = on ? cl(seg(t,a,a+0.12)) : 0;
+    const k=seg(t,a,b+0.2); if(i<4){ e.transform=`scale(${lerp(1.15,1.03,eo(k))})`;
+      e.backgroundPosition=`${lerp(i%2?30:70,i%2?70:30,k)}% 50%`;
+      const rm=e && $('r'+i).firstChild.style; const kk=back(seg(t,a+0.15,a+0.5)); rm.transform=`translateX(-50%) scale(${kk})`; } }
+  $('after').style.clipPath=`inset(0 ${100-100*eio(seg(t,27.6,28.3))}% 0 0)`;
+  S('rtag').opacity = t>22.6&&t<27.5 ? 1:0;
+  // flash on each cut
+  const fl=Math.max(...[22.5,23.75,25.0,26.25,27.5].map(a=>t>=a?Math.max(0,1-(t-a)/0.18):0));
+  S('flash').opacity=fl*0.7;
+
+  // CTA 29.0–32.5
+  const ct=seg(t,29.0,29.35);
+  S('s-cta').opacity=ct;
+  S('ctabg').transform=`scale(${1.1+0.05*seg(t,29,32.5)})`;
+  [['c1',29.15],['c2',29.45]].forEach(([id,a])=>{const k=back(seg(t,a,a+0.4)); S(id).opacity=cl(seg(t,a,a+0.15)); S(id).transform=`scale(${lerp(.5,1,k)})`;});
+  const cb=back(seg(t,29.4,29.8)); S('cbar').transform=`translateY(${(1-cb)*300}px)`; S('cbar').opacity=cl(seg(t,29.4,29.6));
+  const nc=Math.round(5*seg(t,29.6,30.4));
+  $('ctext').innerHTML=(nc?'מדריך'.slice(0,nc):'<span style="color:#999">הוסף תגובה…</span>')+(t<30.9&&Math.floor(t*2.4)%2===0?'<span class="caret" style="background:#0095f6"></span>':'');
+  S('cpost').opacity = nc>=5 ? 1 : .3;
+  S('cbar').boxShadow = t>30.9 ? '0 0 0 8px rgba(0,149,246,.45),0 30px 80px rgba(0,0,0,.5)' : '0 30px 80px rgba(0,0,0,.5)';
+  [['hrt1',31.0],['hrt2',31.15],['hrt3',31.3]].forEach(([id,a])=>{const k=seg(t,a,a+1.2);
+    S(id).opacity= k>0? (k<.15?k/.15:1-seg(k,.6,1)) :0; S(id).transform=`translateY(${-k*260}px) scale(${back(seg(t,a,a+.35))})`;});
+
+  // caption pill
+  let cap=null; for(const c of CAPS) if(t>=c[0]&&t<c[1]) cap=c;
+  if(cap){ $('capn').textContent=cap[2]; $('capt').textContent=cap[3];
+    const k=Math.min(back(seg(t,cap[0],cap[0]+0.35)), 1-seg(t,cap[1]-0.2,cap[1]));
+    S('cap').opacity=cl(k*3); S('cap').transform=`translateX(-50%) scale(${lerp(.6,1,cl(k))})`; }
+  else S('cap').opacity=0;
+  if(!(t>6.3&&t<14.3) && !(bl>0)) S('screen').transform='none';
+
+  // cursor + click ripple
+  const c=cursorAt(t);
+  Object.assign(S('cursor'),{left:c.x+'px',top:c.y+'px',opacity:c.vis});
+  let rp2=0; CLICKS.forEach(a=>{ if(t>=a&&t<a+0.45) rp2=seg(t,a,a+0.45); });
+  Object.assign(S('ripple'),{left:(c.x+8)+'px',top:(c.y+8)+'px',opacity:rp2>0?(1-rp2)*c.vis:0,transform:`scale(${0.3+rp2})`});
+  S('prog').width=(100*t/DUR)+'%';
+  return true;
+};
+window.seek(0);
+</script>
+</body>
+</html>
