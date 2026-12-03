@@ -56,7 +56,7 @@ b=0.0; i=0
 def kick(): n=int(.25*SR); x=np.arange(n)/SR; f=45+110*np.exp(-x*30); return np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-x*12)
 K=kick(); H=lp(noise(.04),.9)-lp(lp(noise(.04),.9),.2); H*=env(len(H),.001,.012)
 while b<dur:
-    if not (b>28.9 and b<29.4) and not (b>36.9 and b<37.4): add(K,b,.55)
+    if not (b>28.9 and b<29.4) and not (b>38.1 and b<38.6): add(K,b,.55)
     add(H,b+beat/2,.12,.25)
     b+=beat; i+=1
 mix=np.tanh(mix*1.2)*.9

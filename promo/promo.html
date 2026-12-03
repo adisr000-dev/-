@@ -28,7 +28,8 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 #cap b{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:50%;
   background:linear-gradient(135deg,#ff8a3d,#ff3d7f);font-size:38px;font-weight:900}
 /* hook */
-#hookbg{position:absolute;inset:-60px;background:url(assets/real_living.jpg) center/cover;filter:blur(3px) brightness(.45)}
+#hookbg{position:absolute;inset:0;background:url(assets/real_living.jpg) center 55%/cover}
+.hpill{display:inline-block;background:rgba(12,10,24,.78);padding:6px 40px 14px;border-radius:30px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 .hookline{position:absolute;left:0;right:0;text-align:center;font-weight:900;line-height:1.05;text-shadow:0 8px 40px rgba(0,0,0,.6)}
 .grad{background:linear-gradient(90deg,#ffd36e,#ff7a59,#ff3d9a);-webkit-background-clip:text;color:transparent}
 /* paper */
@@ -124,11 +125,13 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
 
   <!-- HOOK -->
   <div class="scene" id="s-hook">
-    <div id="hookbg"></div>
-    <div class="hookline" id="h1" style="top:640px;font-size:118px">מסקיצה על דף ✏️</div>
-    <div class="hookline" id="h2" style="top:800px;font-size:90px;opacity:.9">⬇</div>
-    <div class="hookline grad" id="h3" style="top:920px;font-size:132px">לדירה בתלת-מימד</div>
-    <div class="hookline" id="h4" style="top:1120px;font-size:58px;font-weight:700">בלי לדעת בלנדר · רק עם פרומפט 🤯</div>
+    <div id="htop" class="paper" style="left:0;right:0;top:0;height:960px;border-radius:0"><svg class="mini" viewBox="30 -40 1130 990" style="top:245px;height:520px;bottom:auto"></svg></div>
+    <div id="hbot" style="position:absolute;left:0;right:0;top:960px;height:960px;overflow:hidden"><div id="hookbg"></div></div>
+    <div id="hdiv" style="position:absolute;left:0;right:0;top:952px;height:16px;background:linear-gradient(90deg,#ffd36e,#ff3d9a);box-shadow:0 0 40px rgba(255,120,120,.8)"></div>
+    <div class="hookline" id="h1" style="top:782px"><span class="hpill" style="font-size:78px">מסקיצה על דף ✏️</span></div>
+    <div class="hookline" id="h2" style="top:905px"><span style="display:inline-grid;place-items:center;width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,#ffd36e,#ff3d9a);font-size:60px">⬇</span></div>
+    <div class="hookline" id="h3" style="top:1045px"><span class="hpill" style="font-size:96px"><span class="grad">לדירה אמיתית</span> 🤯</span></div>
+    <div class="hookline" id="h4" style="top:1450px"><span class="hpill" style="font-size:50px;font-weight:700">תוך דקות · בלי לדעת בלנדר</span></div>
   </div>
 
   <!-- SKETCH -->
@@ -216,7 +219,7 @@ body{font-family:HeeboL,Heebo,"Noto Color Emoji",sans-serif;color:#fff}
       <div id="tchips"></div>
     </div>
     <div class="abs" id="phone"><div id="pscreen">
-      <canvas id="tcv" width="676" height="1296"></canvas>
+      <canvas id="tcv" width="676" height="1296" style="display:none"></canvas><div id="tview" style="position:absolute;inset:0;overflow:hidden;background:#000"><div class="timg" style="position:absolute;inset:-40px;background:url(assets/real_living.jpg) center/cover;opacity:0"></div><div class="timg" style="position:absolute;inset:-40px;background:url(assets/real_kitchen.jpg) center/cover;opacity:0"></div><div class="timg" style="position:absolute;inset:-40px;background:url(assets/real_master.jpg) center/cover;opacity:0"></div><div class="timg" style="position:absolute;inset:-40px;background:url(assets/real_bedroom.jpg) center/cover;opacity:0"></div></div>
       <div id="tbar">🏠 הדירה שלי · סיור<span>🚶 מצב הליכה</span></div>
       <div id="mmap" class="paper" style="border-radius:20px;background-size:8px 8px"><svg class="mini" id="mmsvg" viewBox="30 -40 1130 990"></svg></div>
       <div id="roomtag"></div>
@@ -249,7 +252,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-const DUR = 40.5;
+const DUR = 41.7;
 const $ = id => document.getElementById(id);
 const cl = (x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const seg = (t,a,b)=>cl((t-a)/(b-a));
@@ -364,7 +367,7 @@ const tcam=new THREE.PerspectiveCamera(72,676/1296,0.05,100);
 const indoor=new THREE.PointLight(0xfff0dc,14,12,1.2); indoor.position.set(-1.5,2.3,-1.2);
 const PX=x=>(x-595)/109.5, PZ=y=>(y-457)/109.5;
 // [time, px, py, lookX, lookY, room]
-const TP=[[32.4,717,665,650,440,'כניסה'],[33.5,650,500,520,330,'מסדרון'],[34.6,530,360,316,195,'סלון'],[35.5,520,420,330,610,'סלון'],[36.3,485,515,265,745,'פינת אוכל ומטבח'],[37.2,470,540,260,760,'פינת אוכל ומטבח']];
+const TP=[[32.4,640,470,316,195,'סלון'],[33.9,500,480,260,760,'מטבח ופינת אוכל'],[34.9,640,520,820,480,'מטבח ופינת אוכל'],[35.4,820,520,1050,420,'חדר הורים'],[36.9,720,150,1000,140,'חדר עבודה'],[38.4,800,140,1050,140,'חדר עבודה']];
 function tourPose(t){
   if(t<=TP[0][0]) return TP[0];
   for(let i=0;i<TP.length-1;i++){ const a=TP[i],b=TP[i+1]; if(t<=b[0]){ const k=eio((t-a[0])/(b[0]-a[0]));
@@ -399,25 +402,25 @@ function cursorAt(t){
 }
 
 /* ---------------- captions ---------------- */
-const CAPS=[[2.9,6.5,'1','מצלמים את התוכנית'],[6.6,14.0,'2','פרומפט אחד ל-Claude'],[14.1,22.4,'3','Claude בונה הכול בבלנדר'],[22.6,27.4,'4','Nano Banana הופך לריאליסטי ✨'],[29.3,37.0,'5','הופכים לסיור וירטואלי 🚶']];
+const CAPS=[[2.9,6.5,'1','מצלמים את התוכנית'],[6.6,14.0,'2','פרומפט אחד ל-Claude'],[14.1,22.4,'3','Claude בונה הכול בבלנדר'],[22.6,27.4,'4','Nano Banana הופך לריאליסטי ✨'],[29.3,38.2,'5','הופכים לסיור וירטואלי 🚶']];
 
 /* ---------------- SFX timeline (read by the capture script) ---------------- */
 window.SFX=(()=>{
   const ev=[];
-  [2.8,6.4,14.0,15.6,22.5,29.2,32.0,37.0].forEach(t=>ev.push([t-0.15,'whoosh']));
-  [0.15,0.95,1.55].forEach(t=>ev.push([t,'pop']));
+  [2.8,6.4,14.0,15.6,22.5,29.2,32.0,38.2].forEach(t=>ev.push([t-0.15,'whoosh']));
+  ev.push([0.0,'whoosh']); [0.45,1.0,1.55].forEach(t=>ev.push([t,'pop']));
   for(let i=0;i<PROMPT.length;i++){ const t=T_TYPE[0]+(T_TYPE[1]-T_TYPE[0])*i/PROMPT.length; if(PROMPT[i]!==' ') ev.push([t,'key']); }
   CLICKS.forEach(t=>ev.push([t,'click']));
   CHIPS.forEach((_,i)=>ev.push([T_CHIP0+i*CHIP_DT,'pop']));
   [16.1,17.8].forEach(t=>ev.push([t,'rise']));
   [22.5,23.75,25.0,26.25,27.5].forEach(t=>ev.push([t,'shutter']));
   [22.8,24.05,25.3,26.55].forEach(t=>ev.push([t,'sparkle']));
-  [38.0,39.0].forEach(t=>ev.push([t,'pop']));
-  ev.push([38.9,'ding']);
-  for(let i=0;i<5;i++) ev.push([37.6+i*0.16,'key']);
+  [39.2,40.2].forEach(t=>ev.push([t,'pop']));
+  ev.push([40.1,'ding']);
+  for(let i=0;i<5;i++) ev.push([38.8+i*0.16,'key']);
   for(let i=0;i<TPROMPT.length;i++) if(TPROMPT[i]!==' ') ev.push([29.6+1.2*i/TPROMPT.length,'key']);
   for(let i=0;i<4;i++) ev.push([30.95+i*0.3,'pop']);
-  for(let x=32.5;x<37.1;x+=0.48) if(!(x>34.6&&x<35.5)) ev.push([x,'step']);
+  for(let x=32.5;x<38.3;x+=0.48) if(!(x>32.6&&x<33.5)) ev.push([x,'step']);
   return ev.sort((a,b)=>a[0]-b[0]);
 })();
 window.DUR=DUR;
@@ -429,8 +432,11 @@ window.seek=async function(t){
 
   // HOOK 0–2.8
   S('s-hook').opacity=1-seg(t,2.55,2.85);
-  S('hookbg').transform=`scale(${1.05+t*0.04})`;
-  [['h1',0.1],['h2',0.6],['h3',0.9],['h4',1.5]].forEach(([id,a])=>{const k=back(seg(t,a,a+0.35));
+  S('hookbg').transform=`scale(${1.04+t*0.05})`;
+  S('htop').transform=`translateY(${-(1-eo(seg(t,0,0.4)))*960}px)`;
+  S('hbot').transform=`translateY(${(1-eo(seg(t,0,0.4)))*960}px)`;
+  S('hdiv').transform=`scaleX(${eo(seg(t,0.3,0.6))})`;
+  [['h1',0.4],['h2',0.7],['h3',0.95],['h4',1.5]].forEach(([id,a])=>{const k=back(seg(t,a,a+0.35));
     S(id).opacity=cl(seg(t,a,a+0.15)); S(id).transform=`scale(${lerp(.4,1,k)})`;});
   S('s-hook').filter=`blur(${seg(t,2.5,2.85)*18}px)`;
 
@@ -531,7 +537,7 @@ window.seek=async function(t){
   S('flash').opacity=fl*0.7;
 
   // TOUR 29.2–37.2
-  const to=win(t,29.2,37.3,.3,.3);
+  const to=win(t,29.2,38.5,.3,.3);
   S('s-tour').opacity=to;
   const tci=eo(seg(t,29.2,29.6)), tco=eio(seg(t,31.9,32.4));
   S('tchat').transform=`translateY(${(1-tci)*200 - tco*500}px) scale(${1-0.15*tco})`; S('tchat').opacity=1-tco;
@@ -540,11 +546,17 @@ window.seek=async function(t){
   tchipEls.forEach((c,i)=>{const a=30.95+i*0.3, k=eo(seg(t,a,a+0.25)); c.style.opacity=k; c.style.transform=`translateX(${(1-k)*-40}px)`;});
   const phk=back(seg(t,32.0,32.6));
   S('phone').transform=`translateY(${(1-phk)*1700}px) rotate(${(1-phk)*6}deg)`; S('phone').opacity=t>31.95?1:0;
-  if(to>0 && t>31.95){ const p=renderTour(t);
+  if(to>0 && t>31.95){ const p=tourPose(t);
+    [...document.querySelectorAll('.timg')].forEach((el,i)=>{ const a=32.4+1.5*i, b=a+1.5;
+      const fin=i===0?1:eo(seg(t,a-0.2,a+0.2)), fout=i===3?1:1-seg(t,b-0.15,b+0.2);
+      el.style.opacity=(t>a-0.25&&t<b+0.25)?Math.min(fin,fout):0;
+      const k=seg(t,a-0.2,b+0.2), out=seg(t,b-0.15,b+0.2);
+      const pan = i===0 ? lerp(70,-70,eio(seg(t,32.6,33.5))) : 0;
+      el.style.transform=`translate(${pan}px,${Math.sin(t*9)*5}px) scale(${1.04+0.22*k+0.35*out*out})`; });
     $('roomtag').textContent=p[5]; S('roomtag').opacity = t>32.5?1:0;
-    const sp=p[6]||0; const turning = t>34.6&&t<35.5;
-    $('knob').style.transform=`translate(${turning?0:Math.sin(t*3)*6}px,${-Math.min(55,sp*0.45)}px)`;
-    const fk=seg(t,34.65,35.45); S('finger').opacity = turning ? Math.min(1,Math.sin(Math.PI*fk)*3) : 0;
+    const sp=p[6]||0; const turning = t>32.6&&t<33.5;
+    $('knob').style.transform=`translate(${turning?0:Math.sin(t*3)*6}px,${turning?0:-50}px)`;
+    const fk=seg(t,32.65,33.45); S('finger').opacity = turning ? Math.min(1,Math.sin(Math.PI*fk)*3) : 0;
     S('finger').left=lerp(560,330,eio(fk))+'px'; S('finger').top='760px';
     const ang=Math.atan2(p[4]-p[2],p[3]-p[1]);
     let me=$('mmsvg').querySelector('#me'); if(!me){me=document.createElementNS('http://www.w3.org/2000/svg','g');me.id='me';$('mmsvg').appendChild(me);}
@@ -552,8 +564,8 @@ window.seek=async function(t){
       <circle cx="${p[1]}" cy="${p[2]}" r="30" fill="#ff3d7f" stroke="#fff" stroke-width="10"/>`;
   }
 
-  // CTA 37.0–40.5
-  const tc=t-8.0;
+  // CTA 38.2–41.7
+  const tc=t-9.2;
   const ct=seg(tc,29.0,29.35);
   S('s-cta').opacity=ct;
   S('ctabg').transform=`scale(${1.1+0.05*seg(tc,29,32.5)})`;
