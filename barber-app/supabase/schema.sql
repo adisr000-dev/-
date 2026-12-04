@@ -5,6 +5,15 @@
 
 create extension if not exists btree_gist;
 
+-- ---------- פרופילים: כל משתמש הוא לקוח או ספר ----------
+create table public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  role        text not null default 'customer' check (role in ('customer','barber')),
+  full_name   text,
+  phone       text,
+  created_at  timestamptz not null default now()
+);
+
 -- ---------- מספרות (כל ספר/מספרה = עסק אחד במערכת) ----------
 create table public.shops (
   id          uuid primary key default gen_random_uuid(),
@@ -45,6 +54,7 @@ create table public.appointments (
   shop_id         uuid not null references public.shops(id) on delete cascade,
   service_id      uuid references public.services(id) on delete set null,
   service_name    text not null,
+  customer_id     uuid references auth.users(id) on delete set null,
   customer_name   text not null check (char_length(customer_name) between 2 and 60),
   customer_phone  text not null check (customer_phone ~ '^[0-9+\- ]{9,15}$'),
   starts_at       timestamptz not null,
@@ -57,14 +67,33 @@ create table public.appointments (
     where (status = 'booked')
 );
 create index on public.appointments (shop_id, starts_at);
+create index on public.appointments (customer_id, starts_at);
+
+-- ---------- מספרות מועדפות של לקוח ----------
+create table public.favorites (
+  customer_id uuid not null references auth.users(id) on delete cascade,
+  shop_id     uuid not null references public.shops(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (customer_id, shop_id)
+);
 
 -- =========================================================
 -- הרשאות (RLS): כל ספר רואה ועורך רק את הנתונים שלו
 -- =========================================================
+alter table public.profiles      enable row level security;
+alter table public.favorites     enable row level security;
 alter table public.shops         enable row level security;
 alter table public.services      enable row level security;
 alter table public.working_hours enable row level security;
 alter table public.appointments  enable row level security;
+
+-- פרופיל: כל משתמש רואה ועורך רק את עצמו
+create policy "profiles self read"   on public.profiles for select using (id = auth.uid());
+create policy "profiles self update" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
+
+-- מועדפים: כל לקוח מנהל רק את שלו
+create policy "favorites self all" on public.favorites for all
+  using (customer_id = auth.uid()) with check (customer_id = auth.uid());
 
 -- מספרות: כולם יכולים לראות פרטים בסיסיים (לדף ההזמנה), רק הבעלים עורך
 create policy "shops public read"  on public.shops for select using (true);
@@ -83,7 +112,10 @@ create policy "hours owner write" on public.working_hours for all
   using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
   with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
 
--- תורים: רק הבעלים רואה ועורך (לקוחות קובעים דרך הפונקציה book_appointment)
+-- תורים: הספר רואה ועורך את התורים במספרה שלו; לקוח רואה רק את התורים שלו
+-- (לקוחות קובעים ומבטלים דרך הפונקציות book_appointment / cancel_my_appointment)
+create policy "appointments customer read" on public.appointments for select
+  using (customer_id = auth.uid());
 create policy "appointments owner all" on public.appointments for all
   using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
   with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
@@ -136,8 +168,8 @@ begin
   end if;
 
   begin
-    insert into appointments (shop_id, service_id, service_name, customer_name, customer_phone, starts_at, ends_at)
-    values (p_shop_id, v_service.id, v_service.name, trim(p_customer_name), trim(p_customer_phone), p_starts_at, v_end)
+    insert into appointments (shop_id, service_id, service_name, customer_id, customer_name, customer_phone, starts_at, ends_at)
+    values (p_shop_id, v_service.id, v_service.name, auth.uid(), trim(p_customer_name), trim(p_customer_phone), p_starts_at, v_end)
     returning id into v_id;
   exception when exclusion_violation then
     raise exception 'SLOT_TAKEN';
@@ -145,6 +177,32 @@ begin
   return v_id;
 end;
 $$;
+
+-- ביטול תור על ידי הלקוח שקבע אותו (רק תור עתידי)
+create or replace function public.cancel_my_appointment(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update appointments set status = 'cancelled'
+   where id = p_id and customer_id = auth.uid() and status = 'booked' and starts_at > now();
+  if not found then raise exception 'CANNOT_CANCEL'; end if;
+end;
+$$;
+
+-- התורים של הלקוח המחובר, כולל שם המספרה
+create or replace function public.my_appointments()
+returns table (id uuid, starts_at timestamptz, ends_at timestamptz, service_name text, status text,
+               shop_name text, shop_slug text, shop_address text, shop_phone text)
+language sql stable security definer set search_path = public as $$
+  select a.id, a.starts_at, a.ends_at, a.service_name, a.status, s.name, s.slug, s.address, s.phone
+  from appointments a join shops s on s.id = a.shop_id
+  where a.customer_id = auth.uid() and a.status = 'booked' and a.ends_at > now()
+  order by a.starts_at;
+$$;
+
+revoke all on function public.cancel_my_appointment(uuid) from public;
+revoke all on function public.my_appointments() from public;
+grant execute on function public.cancel_my_appointment(uuid) to authenticated;
+grant execute on function public.my_appointments() to authenticated;
 
 revoke all on function public.get_busy_slots(uuid, timestamptz, timestamptz) from public;
 revoke all on function public.book_appointment(uuid, uuid, timestamptz, text, text) from public;
@@ -175,3 +233,26 @@ $$;
 
 create trigger shops_seed_defaults after insert on public.shops
   for each row execute function public.seed_shop_defaults();
+
+-- =========================================================
+-- כשמשתמש נרשם: יוצרים לו פרופיל לפי מה שבחר (לקוח / ספר)
+-- =========================================================
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into profiles (id, role, full_name, phone) values (
+    new.id,
+    case when new.raw_user_meta_data->>'role' = 'barber' then 'barber' else 'customer' end,
+    nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
+    nullif(trim(new.raw_user_meta_data->>'phone'), '')
+  );
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- רק ספר יכול לפתוח מספרה
+create policy "shops only barbers" on public.shops as restrictive for insert
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'barber'));

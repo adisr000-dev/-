@@ -1,16 +1,18 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import {
   availableSlots, dayLabel, endOfDay, fmtDate, fmtTime, nextDays, startOfDay, type Range,
 } from '../../lib/slots';
+import { useAuth } from '../../lib/auth';
 import { friendlyError, supabase, type Service, type Shop, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 // דף ציבורי ללקוחות — עובד גם באפליקציה וגם כאתר (בלי הורדה)
 export default function Book() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { session, profile } = useAuth();
   const [shop, setShop] = useState<Shop | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [hours, setHours] = useState<WorkingHours[]>([]);
@@ -25,6 +27,14 @@ export default function Book() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+
+  // לקוח מחובר — ממלאים את הפרטים שלו אוטומטית
+  useEffect(() => {
+    if (profile?.role === 'customer') {
+      setName((n) => n || profile.full_name || '');
+      setPhone((p) => p || profile.phone || '');
+    }
+  }, [profile]);
 
   useEffect(() => {
     (async () => {
@@ -76,6 +86,9 @@ export default function Book() {
       if (day) loadBusy(day);
       return;
     }
+    if (session && profile?.role === 'customer') {
+      await supabase.from('favorites').upsert({ customer_id: session.user.id, shop_id: shop!.id });
+    }
     setDone(true);
   }
 
@@ -93,6 +106,14 @@ export default function Book() {
           {shop.address ? <Muted>{shop.address}</Muted> : null}
           {shop.phone ? <Muted>לשינוי או ביטול: {shop.phone}</Muted> : null}
         </Card>
+        {session && profile?.role === 'customer' ? (
+          <Button title="לתורים שלי" onPress={() => router.replace('/(customer)')} />
+        ) : (
+          <Card>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>רוצים לקבוע בפעם הבאה בלחיצה?</Text>
+            <Muted>הורידו את האפליקציה "תור לספר": כל התורים שלכם במקום אחד, וביטול בקליק.</Muted>
+          </Card>
+        )}
       </Screen>
     );
   }

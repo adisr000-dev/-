@@ -27,7 +27,7 @@ export default function Settings() {
         <Button title="תצוגה מקדימה" variant="outline" onPress={() => router.push(`/book/${shop.slug}`)} />
       </Card>
 
-      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/login'))} />
+      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/welcome'))} />
     </Screen>
   );
 }

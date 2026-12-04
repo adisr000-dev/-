@@ -1,46 +1,52 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { supabase, type Shop } from './supabase';
+import { supabase, type Profile, type Shop } from './supabase';
 
 type AuthState = {
   session: Session | null;
+  profile: Profile | null;
   shop: Shop | null;
   loading: boolean;
-  refreshShop: () => Promise<void>;
+  refresh: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState>({
-  session: null, shop: null, loading: true, refreshShop: async () => {},
+  session: null, profile: null, shop: null, loading: true, refresh: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadShop = useCallback(async (s: Session | null) => {
-    if (!s) { setShop(null); return; }
-    const { data } = await supabase.from('shops').select('*').eq('owner_id', s.user.id).maybeSingle();
-    setShop((data as Shop) ?? null);
+  const load = useCallback(async (s: Session | null) => {
+    if (!s) { setProfile(null); setShop(null); return; }
+    const [p, sh] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle(),
+      supabase.from('shops').select('*').eq('owner_id', s.user.id).maybeSingle(),
+    ]);
+    setProfile((p.data as Profile) ?? null);
+    setShop((sh.data as Shop) ?? null);
   }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session);
-      await loadShop(data.session);
+      await load(data.session);
       setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s);
-      loadShop(s);
+      load(s);
     });
     return () => sub.subscription.unsubscribe();
-  }, [loadShop]);
+  }, [load]);
 
-  const refreshShop = useCallback(() => loadShop(session), [loadShop, session]);
+  const refresh = useCallback(() => load(session), [load, session]);
 
   return (
-    <AuthContext.Provider value={{ session, shop, loading, refreshShop }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ session, profile, shop, loading, refresh }}>{children}</AuthContext.Provider>
   );
 }
 

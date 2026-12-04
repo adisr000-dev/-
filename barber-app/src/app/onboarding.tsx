@@ -9,7 +9,7 @@ const toSlug = (s: string) =>
   s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 
 export default function Onboarding() {
-  const { session, refreshShop } = useAuth();
+  const { session, refresh } = useAuth();
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [phone, setPhone] = useState('');
@@ -27,7 +27,7 @@ export default function Onboarding() {
         phone: phone.trim() || null, address: address.trim() || null,
       });
       if (error) throw error;
-      await refreshShop();
+      await refresh();
       router.replace('/(barber)');
     } catch (e) {
       Alert.alert('שגיאה', friendlyError(e));

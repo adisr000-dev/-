@@ -17,6 +17,24 @@ export const supabase = createClient(url || 'https://placeholder.supabase.co', a
   },
 });
 
+export type Profile = {
+  id: string;
+  role: 'customer' | 'barber';
+  full_name: string | null;
+  phone: string | null;
+};
+
+export type MyAppointment = {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  service_name: string;
+  shop_name: string;
+  shop_slug: string;
+  shop_address: string | null;
+  shop_phone: string | null;
+};
+
 export type Shop = {
   id: string;
   owner_id: string;
@@ -60,6 +78,7 @@ const ERRORS: Record<string, string> = {
   OUTSIDE_HOURS: 'השעה שנבחרה מחוץ לשעות הפעילות.',
   IN_THE_PAST: 'אי אפשר לקבוע תור לשעה שעברה.',
   TOO_FAR: 'אפשר לקבוע תור עד 60 יום קדימה.',
+  CANNOT_CANCEL: 'אי אפשר לבטל את התור הזה (אולי הוא כבר עבר).',
   SERVICE_NOT_FOUND: 'השירות לא נמצא.',
   'Invalid login credentials': 'אימייל או סיסמה שגויים.',
   'User already registered': 'המשתמש כבר קיים. נסו להתחבר.',

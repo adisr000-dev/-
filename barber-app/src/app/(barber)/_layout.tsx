@@ -10,9 +10,10 @@ const icon = (glyph: string) => ({ color }: { color: ColorValue }) => (
 );
 
 export default function BarberLayout() {
-  const { session, shop, loading } = useAuth();
+  const { session, profile, shop, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!session) return <Redirect href="/login" />;
+  if (!session) return <Redirect href="/welcome" />;
+  if (profile?.role === 'customer') return <Redirect href="/(customer)" />;
   if (!shop) return <Redirect href="/onboarding" />;
 
   return (
