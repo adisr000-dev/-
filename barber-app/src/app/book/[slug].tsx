@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import {
   availableSlots, dayLabel, endOfDay, fmtDate, fmtTime, nextDays, startOfDay, type Range,
@@ -86,11 +86,11 @@ export default function Book() {
       if (day) loadBusy(day);
       return;
     }
-    if (session && profile?.role === 'customer') {
-      await supabase.from('favorites').upsert({ customer_id: session.user.id, shop_id: shop!.id });
-    }
     setDone(true);
   }
+
+  // באפליקציה קובעים תור רק עם חשבון (כדי שהתור יופיע ב"התורים שלי"); באתר אפשר גם כאורח
+  const needsLogin = Platform.OS !== 'web' && !session;
 
   if (notFound) return <Screen><Title>המספרה לא נמצאה</Title><Muted>בדקו את הקישור.</Muted></Screen>;
   if (!shop) return <Loading />;
@@ -111,7 +111,7 @@ export default function Book() {
         ) : (
           <Card>
             <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>רוצים לקבוע בפעם הבאה בלחיצה?</Text>
-            <Muted>הורידו את האפליקציה "תור לספר": כל התורים שלכם במקום אחד, וביטול בקליק.</Muted>
+            <Muted>הורידו את האפליקציה של {shop.name}: כל התורים שלכם במקום אחד, וביטול בקליק.</Muted>
           </Card>
         )}
       </Screen>
@@ -168,9 +168,19 @@ export default function Book() {
 
       {slot && (
         <Section n={4} title="הפרטים שלכם">
-          <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
-          <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-          <Button title={`קביעת תור ל${dayLabel(slot)} ${fmtTime(slot)}`} onPress={confirm} loading={sending} />
+          {needsLogin ? (
+            <Muted>כדי לקבוע תור צריך להירשם פעם אחת. השעה שבחרתם תחכה לכם.</Muted>
+          ) : (
+            <>
+              <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
+              <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+            </>
+          )}
+          {needsLogin ? (
+            <Button title="להמשך — כניסה / הרשמה" onPress={() => router.push('/login')} />
+          ) : (
+            <Button title={`קביעת תור ל${dayLabel(slot)} ${fmtTime(slot)}`} onPress={confirm} loading={sending} />
+          )}
         </Section>
       )}
 

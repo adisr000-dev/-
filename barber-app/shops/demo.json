@@ -1,0 +1,11 @@
+{
+  "slug": "dani-barber",
+  "name": "המספרה של דני",
+  "appId": "com.barberbook.danibarber",
+  "primaryColor": "#111111",
+  "accentColor": "#C8A04A",
+  "backgroundColor": "#F6F4F0",
+  "icon": "./assets/icon.png",
+  "instagram": "",
+  "about": "מספרת גברים בלב תל אביב. תספורות, זקן ועיצוב."
+}

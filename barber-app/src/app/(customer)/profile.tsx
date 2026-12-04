@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import { Button, Field, Muted, Screen, Title } from '../../components/ui';
+import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { friendlyError, supabase } from '../../lib/supabase';
 
@@ -29,6 +29,18 @@ export default function Profile() {
     Alert.alert('נשמר ✓');
   }
 
+  if (!session) {
+    return (
+      <Screen>
+        <Card>
+          <Title>ברוכים הבאים</Title>
+          <Muted>הירשמו פעם אחת, ומאז קובעים תור בכמה לחיצות.</Muted>
+          <Button title="כניסה / הרשמה" onPress={() => router.push('/login')} />
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
       <Title>הפרטים שלי</Title>
@@ -36,7 +48,7 @@ export default function Profile() {
       <Field label="שם מלא" value={fullName} onChangeText={setFullName} />
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Button title="שמירה" onPress={save} loading={saving} />
-      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/welcome'))} />
+      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />
     </Screen>
   );
 }

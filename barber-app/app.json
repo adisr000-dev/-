@@ -7,8 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "com.barberbook.app"
+      "supportsTablet": false
     },
     "android": {
       "adaptiveIcon": {
@@ -17,8 +16,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.barberbook.app"
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -35,7 +33,6 @@
         }
       ]
     ],
-    "scheme": "barberapp",
     "extra": {
       "supportsRTL": true,
       "forcesRTL": true

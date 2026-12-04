@@ -1,75 +1,95 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, Linking, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Muted } from '../../components/ui';
-import { dayLabel, fmtDate, fmtTime } from '../../lib/slots';
-import { friendlyError, supabase, type MyAppointment } from '../../lib/supabase';
+import { dayName } from '../../lib/slots';
+import { SHOP } from '../../lib/shop';
+import { supabase, type Service, type Shop, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
-export default function MyAppointments() {
-  const [items, setItems] = useState<MyAppointment[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
+// מסך הבית של המספרה
+export default function Home() {
+  const insets = useSafeAreaInsets();
+  const [shop, setShop] = useState<Shop | null>(null);
+  const [services, setServices] = useState<Service[]>([]);
+  const [hours, setHours] = useState<WorkingHours[]>([]);
 
-  const load = useCallback(async () => {
-    setRefreshing(true);
-    const { data, error } = await supabase.rpc('my_appointments');
-    setRefreshing(false);
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
-    setItems((data as MyAppointment[]) ?? []);
+  useEffect(() => {
+    (async () => {
+      const { data: s } = await supabase.from('shops').select('*').eq('slug', SHOP.slug).maybeSingle();
+      if (!s) return;
+      setShop(s as Shop);
+      const [sv, hr] = await Promise.all([
+        supabase.from('services').select('*').eq('shop_id', s.id).eq('active', true).order('created_at'),
+        supabase.from('working_hours').select('*').eq('shop_id', s.id).order('weekday'),
+      ]);
+      setServices((sv.data as Service[]) ?? []);
+      setHours((hr.data as WorkingHours[]) ?? []);
+    })();
   }, []);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
-
-  function cancel(a: MyAppointment) {
-    Alert.alert('ביטול תור', `לבטל את התור ב${a.shop_name}?`, [
-      { text: 'לא', style: 'cancel' },
-      {
-        text: 'כן, לבטל', style: 'destructive', onPress: async () => {
-          const { error } = await supabase.rpc('cancel_my_appointment', { p_id: a.id });
-          if (error) return Alert.alert('שגיאה', friendlyError(error));
-          load();
-        },
-      },
-    ]);
-  }
+  const phone = shop?.phone;
+  const address = shop?.address;
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.bg }}
-      contentContainerStyle={{ padding: 20, gap: 14 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
-    >
-      {items.length === 0 && !refreshing ? (
-        <Card>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>אין לך תורים קרובים</Text>
-          <Muted>מצאו את הספר שלכם וקבעו תור בכמה לחיצות.</Muted>
-          <Button title="קביעת תור" onPress={() => router.push('/(customer)/search')} />
-        </Card>
-      ) : null}
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 30 }}>
+      <View style={{ backgroundColor: colors.primary, paddingTop: insets.top + 40, paddingBottom: 36, paddingHorizontal: 24, gap: 8 }}>
+        {/* לחיצה ארוכה על השם = כניסת בעל העסק (נסתר מהלקוחות) */}
+        <Pressable onLongPress={() => router.push('/admin')} delayLongPress={1500}>
+          <Text style={{ fontSize: 34, fontWeight: '900', color: colors.primaryText }}>{SHOP.name}</Text>
+        </Pressable>
+        {SHOP.about ? <Text style={{ fontSize: 16, color: colors.primaryText, opacity: 0.8 }}>{SHOP.about}</Text> : null}
+      </View>
 
-      {items.map((a) => {
-        const start = new Date(a.starts_at);
-        return (
-          <Card key={a.id}>
-            <Text style={{ fontSize: 22, fontWeight: '900', color: colors.text }}>
-              {dayLabel(start)} {fmtDate(start)} · {fmtTime(start)}
-            </Text>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text }}>{a.shop_name}</Text>
-            <Muted>{a.service_name}</Muted>
-            {a.shop_address ? <Muted>{a.shop_address}</Muted> : null}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {a.shop_phone ? (
-                <View style={{ flex: 1 }}>
-                  <Button title="התקשרות" variant="outline" onPress={() => Linking.openURL(`tel:${a.shop_phone}`)} />
-                </View>
-              ) : null}
+      <View style={{ padding: 20, gap: 16, marginTop: -24 }}>
+        <Card style={{ gap: 12 }}>
+          <Button title="קביעת תור" onPress={() => router.push(`/book/${SHOP.slug}`)} />
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {phone ? (
               <View style={{ flex: 1 }}>
-                <Button title="ביטול התור" variant="outline" onPress={() => cancel(a)} />
+                <Button title="התקשרות" variant="outline" onPress={() => Linking.openURL(`tel:${phone}`)} />
               </View>
-            </View>
+            ) : null}
+            {address ? (
+              <View style={{ flex: 1 }}>
+                <Button title="ניווט" variant="outline" onPress={() => Linking.openURL(`https://waze.com/ul?q=${encodeURIComponent(address)}`)} />
+              </View>
+            ) : null}
+            {SHOP.instagram ? (
+              <View style={{ flex: 1 }}>
+                <Button title="אינסטגרם" variant="outline" onPress={() => Linking.openURL(`https://instagram.com/${SHOP.instagram}`)} />
+              </View>
+            ) : null}
+          </View>
+        </Card>
+
+        {services.length > 0 && (
+          <Card>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>מחירון</Text>
+            {services.map((s) => (
+              <View key={s.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 16, color: colors.text }}>{s.name}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>₪{s.price}</Text>
+              </View>
+            ))}
           </Card>
-        );
-      })}
+        )}
+
+        {hours.length > 0 && (
+          <Card>
+            <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>שעות פתיחה</Text>
+            {hours.map((h) => (
+              <View key={h.weekday} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={{ fontSize: 16, color: colors.text }}>{dayName(h.weekday)}</Text>
+                <Muted>{h.is_open ? `${h.open_time.slice(0, 5)}–${h.close_time.slice(0, 5)}` : 'סגור'}</Muted>
+              </View>
+            ))}
+          </Card>
+        )}
+
+        {address ? <Muted style={{ textAlign: 'center' }}>{address}</Muted> : null}
+      </View>
     </ScrollView>
   );
 }

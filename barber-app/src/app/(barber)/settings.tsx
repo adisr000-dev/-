@@ -21,13 +21,13 @@ export default function Settings() {
 
       <Card>
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>הקישור לקביעת תורים</Text>
-        <Muted>שלחו ללקוחות, שימו בביו של האינסטגרם ובסטטוס בוואטסאפ.</Muted>
+        <Muted>ללקוחות שעוד לא הורידו את האפליקציה: קישור לקביעת תור מהדפדפן.</Muted>
         <Text selectable style={{ fontSize: 15, color: colors.accent, fontWeight: '700' }}>{link}</Text>
         <Button title="שיתוף הקישור" onPress={() => Share.share({ message: `לקביעת תור ב${shop.name}: ${link}` })} />
         <Button title="תצוגה מקדימה" variant="outline" onPress={() => router.push(`/book/${shop.slug}`)} />
       </Card>
 
-      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/welcome'))} />
+      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />
     </Screen>
   );
 }

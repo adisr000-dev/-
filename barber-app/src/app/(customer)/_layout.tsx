@@ -10,9 +10,8 @@ const icon = (glyph: string) => ({ color }: { color: ColorValue }) => (
 );
 
 export default function CustomerLayout() {
-  const { session, profile, loading } = useAuth();
+  const { profile, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!session) return <Redirect href="/welcome" />;
   if (profile?.role === 'barber') return <Redirect href="/(barber)" />;
 
   return (
@@ -27,8 +26,8 @@ export default function CustomerLayout() {
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'התורים שלי', tabBarIcon: icon('▦') }} />
-      <Tabs.Screen name="search" options={{ title: 'מספרות', tabBarIcon: icon('✂') }} />
+      <Tabs.Screen name="index" options={{ title: 'ראשי', headerShown: false, tabBarIcon: icon('⌂') }} />
+      <Tabs.Screen name="appointments" options={{ title: 'התורים שלי', tabBarIcon: icon('▦') }} />
       <Tabs.Screen name="profile" options={{ title: 'פרופיל', tabBarIcon: icon('☺') }} />
     </Tabs>
   );

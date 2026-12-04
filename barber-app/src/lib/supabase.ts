@@ -80,7 +80,7 @@ const ERRORS: Record<string, string> = {
   TOO_FAR: 'אפשר לקבוע תור עד 60 יום קדימה.',
   CANNOT_CANCEL: 'אי אפשר לבטל את התור הזה (אולי הוא כבר עבר).',
   SERVICE_NOT_FOUND: 'השירות לא נמצא.',
-  'Invalid login credentials': 'אימייל או סיסמה שגויים.',
+  'Invalid login credentials': 'פרטי הכניסה שגויים.',
   'User already registered': 'המשתמש כבר קיים. נסו להתחבר.',
   'duplicate key value violates unique constraint "shops_slug_key"': 'הכתובת הזו תפוסה. בחרו כתובת אחרת.',
 };

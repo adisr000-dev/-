@@ -69,19 +69,11 @@ create table public.appointments (
 create index on public.appointments (shop_id, starts_at);
 create index on public.appointments (customer_id, starts_at);
 
--- ---------- מספרות מועדפות של לקוח ----------
-create table public.favorites (
-  customer_id uuid not null references auth.users(id) on delete cascade,
-  shop_id     uuid not null references public.shops(id) on delete cascade,
-  created_at  timestamptz not null default now(),
-  primary key (customer_id, shop_id)
-);
 
 -- =========================================================
 -- הרשאות (RLS): כל ספר רואה ועורך רק את הנתונים שלו
 -- =========================================================
 alter table public.profiles      enable row level security;
-alter table public.favorites     enable row level security;
 alter table public.shops         enable row level security;
 alter table public.services      enable row level security;
 alter table public.working_hours enable row level security;
@@ -91,15 +83,14 @@ alter table public.appointments  enable row level security;
 create policy "profiles self read"   on public.profiles for select using (id = auth.uid());
 create policy "profiles self update" on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
 
--- מועדפים: כל לקוח מנהל רק את שלו
-create policy "favorites self all" on public.favorites for all
-  using (customer_id = auth.uid()) with check (customer_id = auth.uid());
-
--- מספרות: כולם יכולים לראות פרטים בסיסיים (לדף ההזמנה), רק הבעלים עורך
+-- מספרות: כולם יכולים לראות פרטים בסיסיים (לדף ההזמנה), רק הבעלים עורך.
+-- פתיחת מספרה חדשה — רק אתה, דרך הפונקציה create_shop (ראו SETUP.md)
 create policy "shops public read"  on public.shops for select using (true);
-create policy "shops owner insert" on public.shops for insert with check (owner_id = auth.uid());
 create policy "shops owner update" on public.shops for update using (owner_id = auth.uid());
-create policy "shops owner delete" on public.shops for delete using (owner_id = auth.uid());
+
+-- לקוח יכול לעדכן רק שם וטלפון בפרופיל, לא את התפקיד
+revoke update on public.profiles from anon, authenticated;
+grant update (full_name, phone) on public.profiles to authenticated;
 
 -- שירותים ושעות: קריאה ציבורית, עריכה רק לבעלים
 create policy "services public read" on public.services for select using (true);
@@ -240,9 +231,10 @@ create trigger shops_seed_defaults after insert on public.shops
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  -- כל מי שנרשם דרך האפליקציה הוא לקוח. ספרים נוצרים רק עם create_shop
   insert into profiles (id, role, full_name, phone) values (
     new.id,
-    case when new.raw_user_meta_data->>'role' = 'barber' then 'barber' else 'customer' end,
+    'customer',
     nullif(trim(new.raw_user_meta_data->>'full_name'), ''),
     nullif(trim(new.raw_user_meta_data->>'phone'), '')
   );
@@ -253,6 +245,27 @@ $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- רק ספר יכול לפתוח מספרה
-create policy "shops only barbers" on public.shops as restrictive for insert
-  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'barber'));
+-- =========================================================
+-- פתיחת מספרה ללקוח עסקי חדש — רק אתה מריץ את זה (SQL Editor)
+-- 1. Authentication → Users → Add user: אימייל וסיסמה לבעל העסק
+--    (מסמנים Auto Confirm User)
+-- 2. select create_shop('dani@dani-barber.app', 'המספרה של דני', 'dani-barber', '050-1234567', 'הרצל 1, תל אביב');
+-- =========================================================
+create or replace function public.create_shop(
+  p_owner_email text, p_name text, p_slug text, p_phone text default null, p_address text default null
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_user uuid;
+  v_shop uuid;
+begin
+  select id into v_user from auth.users where lower(email) = lower(p_owner_email);
+  if v_user is null then raise exception 'USER_NOT_FOUND: צרו קודם משתמש עם האימייל %', p_owner_email; end if;
+  update profiles set role = 'barber' where id = v_user;
+  insert into shops (owner_id, name, slug, phone, address)
+  values (v_user, p_name, lower(p_slug), p_phone, p_address)
+  returning id into v_shop;
+  return v_shop;
+end;
+$$;
+revoke all on function public.create_shop(text, text, text, text, text) from public, anon, authenticated;

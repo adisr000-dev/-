@@ -42,3 +42,4 @@ yarn-error.*
 
 .env
 dist/
+src/lib/current-shop.json

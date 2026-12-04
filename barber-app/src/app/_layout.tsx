@@ -28,11 +28,10 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
-        <Stack.Screen name="login" options={{ title: '' }} />
-        <Stack.Screen name="onboarding" options={{ title: 'הקמת המספרה' }} />
-        <Stack.Screen name="(barber)" options={{ headerShown: false }} />
         <Stack.Screen name="(customer)" options={{ headerShown: false }} />
+        <Stack.Screen name="(barber)" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ title: '', presentation: 'modal' }} />
+        <Stack.Screen name="admin" options={{ title: 'כניסת בעל העסק' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'קביעת תור' }} />
       </Stack>
     </AuthProvider>

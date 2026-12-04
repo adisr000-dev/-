@@ -1,0 +1,11 @@
+{
+  "slug": "avi-barbershop",
+  "name": "Avi Barbershop",
+  "appId": "com.barberbook.avibarbershop",
+  "primaryColor": "#1F3A5F",
+  "accentColor": "#E07A1F",
+  "backgroundColor": "#F2F5F9",
+  "icon": "./assets/icon.png",
+  "instagram": "avi.barbershop",
+  "about": "פייד, זקן וטיפוח לגבר. חיפה."
+}
