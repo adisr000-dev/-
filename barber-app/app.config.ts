@@ -11,6 +11,7 @@ type ShopConfig = {
   slug: string; name: string; appId: string;
   primaryColor: string; accentColor: string; backgroundColor: string;
   icon?: string; instagram?: string; about?: string;
+  easProjectId?: string; // מזהה הפרויקט ב-Expo (לבנייה ולאתר הקבוע)
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
@@ -36,6 +37,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: shop.appId,
       adaptiveIcon: { ...config.android?.adaptiveIcon, backgroundColor: shop.backgroundColor },
     },
-    extra: { ...config.extra, shop },
+    extra: {
+      ...config.extra,
+      shop,
+      ...(shop.easProjectId ? { eas: { projectId: shop.easProjectId } } : {}),
+    },
   } as ExpoConfig;
 };
