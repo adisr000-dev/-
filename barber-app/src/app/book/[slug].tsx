@@ -204,10 +204,13 @@ export default function Book() {
         </View>
       </Section>
 
-      {service && eligible.length > 1 && (
+      {service && team.length > 1 && eligible.length > 0 && (
         <Section n={2} title="אצל מי?">
           <View style={{ gap: 10 }}>
-            <StaffRow label="תמצא לי תור מהיר" fast selected={member === 'any'} onPress={() => { setMember('any'); setSlot(null); }} />
+            {/* כשרק איש צוות אחד מבצע את השירות — הוא מוצג ומסומן קבוע */}
+            {eligible.length > 1 && (
+              <StaffRow label="תמצא לי תור מהיר" fast selected={member === 'any'} onPress={() => { setMember('any'); setSlot(null); }} />
+            )}
             {eligible.map((t) => (
               <StaffRow key={t.id} label={t.name} photo={t.photo_url} selected={member === t.id} onPress={() => { setMember(t.id); setSlot(null); }} />
             ))}
@@ -216,7 +219,7 @@ export default function Book() {
       )}
 
       {service && member && (
-        <Section n={eligible.length > 1 ? 3 : 2} title="בחרו מועד">
+        <Section n={team.length > 1 ? 3 : 2} title="בחרו מועד">
           <Muted>המשבצות הצבועות הן התורים הפנויים</Muted>
           <WeekSlots
             start={week}
