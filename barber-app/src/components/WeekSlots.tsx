@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { addDays, DAY_LETTERS, fmtTime, minutesOfDay, monthName, type StaffSlot } from '../lib/slots';
+import { addDays, DAY_LETTERS, fmtTime, minutesOfDay, monthName, toMin, type StaffSlot } from '../lib/slots';
 import type { WorkingHours } from '../lib/supabase';
 import { colors } from '../lib/theme';
 import { Muted } from './ui';
@@ -25,6 +25,11 @@ export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNex
   // מציגים רק שורות של שעות שיש בהן לפחות תור פנוי אחד בשבוע, כדי שהלוח לא יהיה ארוך מדי
   const rows = [...new Set(slots.flat().map((s) => minutesOfDay(s.start)))].sort((a, b) => a - b);
   const isOpen = (d: Date) => hours.find((h) => h.weekday === d.getDay())?.is_open ?? false;
+  // האם השעה הזו בתוך שעות הפעילות של אותו יום (מחוץ לשעות = אפור, בתוך השעות ולא צבוע = תפוס)
+  const isOpenAt = (d: Date, m: number) => {
+    const h = hours.find((x) => x.weekday === d.getDay());
+    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
+  };
 
   const range =
     start.getMonth() === end.getMonth()
@@ -64,7 +69,7 @@ export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNex
             </View>
             {days.map((d, i) => {
               const slot = slots[i]?.find((s) => minutesOfDay(s.start) === m);
-              if (!isOpen(d)) return <View key={i} style={[styles.cell, styles.closed]} />;
+              if (!isOpenAt(d, m)) return <View key={i} style={[styles.cell, styles.closed]} />;
               if (!slot) return <View key={i} style={styles.cell} />;
               const on = selected?.getTime() === slot.start.getTime();
               return (
