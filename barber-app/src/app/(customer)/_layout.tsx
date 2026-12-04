@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 export default function CustomerLayout() {
-  const { profile, loading } = useAuth();
+  const { profile, shop, loading } = useAuth();
   const [logo, setLogo] = useState<string | null>(null);
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export default function CustomerLayout() {
   }, []);
 
   if (loading) return <Loading />;
-  if (profile?.role === 'barber') return <Redirect href="/(barber)" />;
+  if (profile?.role === 'barber' && shop) return <Redirect href="/(barber)" />;
 
   return (
     <Tabs

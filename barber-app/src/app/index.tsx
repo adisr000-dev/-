@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth';
 import { isConfigured } from '../lib/supabase';
 
 export default function Index() {
-  const { session, profile, loading } = useAuth();
+  const { profile, shop, loading } = useAuth();
 
   if (!isConfigured) {
     return (
@@ -14,7 +14,7 @@ export default function Index() {
       </Screen>
     );
   }
-  if (loading || (session && !profile)) return <Loading />;
-  if (profile?.role === 'barber') return <Redirect href="/(barber)" />;
+  if (loading) return <Loading />;
+  if (profile?.role === 'barber' && shop) return <Redirect href="/(barber)" />;
   return <Redirect href="/(customer)" />;
 }

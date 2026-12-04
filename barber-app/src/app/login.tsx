@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Text } from 'react-native';
 import { Button, Field, Muted, Screen, Title } from '../components/ui';
+import { useAuth } from '../lib/auth';
 import { SHOP } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
 
 // הרשמה / כניסה של לקוחות בלבד
 export default function Login() {
+  const { refresh } = useAuth();
   const [mode, setMode] = useState<'login' | 'signup'>('signup');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -40,8 +42,9 @@ export default function Login() {
           return;
         }
       }
+      await refresh();
       if (router.canGoBack()) router.back();
-      else router.replace('/');
+      else router.replace('/(customer)');
     } catch (e) {
       Alert.alert('שגיאה', friendlyError(e));
     } finally {

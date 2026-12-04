@@ -1,5 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase, type Profile, type Shop } from './supabase';
 
 type AuthState = {
@@ -15,39 +15,47 @@ const AuthContext = createContext<AuthState>({
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [shop, setShop] = useState<Shop | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<Omit<AuthState, 'refresh'>>({
+    session: null, profile: null, shop: null, loading: true,
+  });
+  const seq = useRef(0);
 
-  const load = useCallback(async (s: Session | null) => {
-    if (!s) { setProfile(null); setShop(null); return; }
+  // טוענים חשבון + פרופיל + מספרה ומעדכנים את שלושתם יחד,
+  // כדי שהמסכים לא יראו מצב ביניים (למשל "מחובר" בלי פרופיל) ויקפצו הלוך ושוב
+  const apply = useCallback(async (s: Session | null) => {
+    const my = ++seq.current;
+    if (!s) {
+      setState({ session: null, profile: null, shop: null, loading: false });
+      return;
+    }
     const [p, sh] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle(),
       supabase.from('shops').select('*').eq('owner_id', s.user.id).maybeSingle(),
     ]);
-    setProfile((p.data as Profile) ?? null);
-    setShop((sh.data as Shop) ?? null);
+    if (my !== seq.current) return; // הגיע עדכון חדש יותר בינתיים
+    setState({
+      session: s,
+      profile: (p.data as Profile) ?? null,
+      shop: (sh.data as Shop) ?? null,
+      loading: false,
+    });
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await load(data.session);
-      setLoading(false);
-    });
+    supabase.auth.getSession().then(({ data }) => apply(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      load(s);
+      // לפי ההמלצה של Supabase: לא קוראים לשרת מתוך המאזין עצמו
+      setTimeout(() => apply(s), 0);
     });
     return () => sub.subscription.unsubscribe();
-  }, [load]);
+  }, [apply]);
 
-  const refresh = useCallback(() => load(session), [load, session]);
+  const refresh = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    await apply(data.session);
+  }, [apply]);
 
-  return (
-    <AuthContext.Provider value={{ session, profile, shop, loading, refresh }}>{children}</AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ ...state, refresh }}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

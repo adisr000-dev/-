@@ -13,7 +13,7 @@ const icon = (name: keyof typeof Feather.glyphMap) => ({ color }: { color: Color
 export default function BarberLayout() {
   const { session, profile, shop, loading } = useAuth();
   if (loading) return <Loading />;
-  if (!session || profile?.role !== 'barber' || !shop) return <Redirect href="/" />;
+  if (!session || profile?.role !== 'barber' || !shop) return <Redirect href="/(customer)" />;
 
   return (
     <Tabs

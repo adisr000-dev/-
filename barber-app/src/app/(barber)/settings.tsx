@@ -135,7 +135,7 @@ export default function Settings() {
         <Button title="שיתוף הקישור" onPress={() => Share.share({ message: `לקביעת תור ב${shop.name}: ${link}` })} />
       </Card>
 
-      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />
+      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(refresh).then(() => router.replace('/(customer)'))} />
     </Screen>
   );
 }

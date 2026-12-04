@@ -48,7 +48,7 @@ export default function Profile() {
       <Field label="שם מלא" value={fullName} onChangeText={setFullName} />
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Button title="שמירה" onPress={save} loading={saving} />
-      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />
+      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(refresh).then(() => router.replace('/(customer)'))} />
     </Screen>
   );
 }
