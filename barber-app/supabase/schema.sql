@@ -84,18 +84,22 @@ create table public.appointments (
   staff_name      text not null,
   customer_id     uuid references auth.users(id) on delete set null,
   customer_name   text not null check (char_length(customer_name) between 2 and 60),
-  customer_phone  text not null check (customer_phone ~ '^[0-9+\- ]{9,15}$'),
+  customer_phone  text not null,
   starts_at       timestamptz not null,
   ends_at         timestamptz not null,
   status          text not null default 'booked' check (status in ('booked','cancelled')),
+  -- booking = תור של לקוח, block = חסימה ("תור שמור") שבעל המספרה יצר
+  kind            text not null default 'booking' constraint appointments_kind_check check (kind in ('booking','block')),
   created_at      timestamptz not null default now(),
   check (ends_at > starts_at),
+  constraint appointments_customer_phone_check check (kind = 'block' or customer_phone ~ '^[0-9+\- ]{9,15}$'),
   -- מונע שני תורים חופפים אצל אותו איש צוות
   exclude using gist (staff_id with =, tstzrange(starts_at, ends_at) with &&)
     where (status = 'booked')
 );
 create index on public.appointments (shop_id, starts_at);
 create index on public.appointments (customer_id, starts_at);
+create index appointments_shop_name_idx on public.appointments (shop_id, customer_name);
 
 
 -- גישה לטבלאות דרך האפליקציה (מה שמותר בפועל נקבע בכללי ה-RLS למטה)

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { Button, Field, Muted, Screen, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { SHOP, toEmail } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
+import { notify } from '../lib/dialog';
 
 // כניסה נסתרת לבעל העסק. נפתחת בלחיצה ארוכה על שם המספרה במסך הבית.
 // אין כאן הרשמה: את המשתמש של בעל העסק פותחים רק ב-Supabase (ראו SETUP.md)
@@ -16,7 +16,7 @@ export default function Admin() {
   const [busy, setBusy] = useState(false);
 
   async function submit() {
-    if (!username.trim() || !password) return Alert.alert('חסרים פרטים', 'נא למלא שם משתמש וסיסמה.');
+    if (!username.trim() || !password) return notify('חסרים פרטים', 'נא למלא שם משתמש וסיסמה.');
     setBusy(true);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email: toEmail(username), password });
@@ -30,7 +30,7 @@ export default function Admin() {
       await refresh();
       router.replace('/(barber)');
     } catch (e) {
-      Alert.alert('שגיאה', friendlyError(e));
+      notify('שגיאה', friendlyError(e));
     } finally {
       setBusy(false);
     }

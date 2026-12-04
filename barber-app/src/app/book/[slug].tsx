@@ -1,10 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { Platform, Pressable, Text, View } from 'react-native';
-import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Button, Card, Field, Loading, Muted, Screen, Title } from '../../components/ui';
+import { WeekSlots } from '../../components/WeekSlots';
 import {
-  availableSlotsForStaff, dayLabel, endOfDay, fmtDate, fmtTime, nextDays, startOfDay, type Range, type StaffSlot,
+  addDays, availableSlotsForStaff, dayLabel, fmtDate, fmtTime, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
 import { friendlyError, supabase, type BusySlot, type Service, type Shop, type Staff, type WorkingHours } from '../../lib/supabase';
@@ -23,8 +24,9 @@ export default function Book() {
   const [notFound, setNotFound] = useState(false);
 
   const [service, setService] = useState<Service | null>(null);
-  const [day, setDay] = useState<Date | null>(null);
+  const [week, setWeek] = useState(() => weekStart(new Date()));
   const [busy, setBusy] = useState<(Range & { staffId: string })[]>([]);
+  const [busyFor, setBusyFor] = useState(0); // לאיזה שבוע נטענו השעות התפוסות
   const [picked, setPicked] = useState<StaffSlot | null>(null);
   const slot = picked?.start ?? null;
   const setSlot = (v: null) => setPicked(v);
@@ -60,26 +62,42 @@ export default function Book() {
     })();
   }, [slug]);
 
-  const loadBusy = useCallback(async (d: Date) => {
+  const loadBusy = useCallback(async () => {
     if (!shop) return;
     const { data } = await supabase.rpc('get_busy_slots', {
-      p_shop_id: shop.id, p_from: startOfDay(d).toISOString(), p_to: endOfDay(d).toISOString(),
+      p_shop_id: shop.id, p_from: week.toISOString(), p_to: addDays(week, 7).toISOString(),
     });
     setBusy(((data as BusySlot[]) ?? []).map((b) => ({ staffId: b.staff_id, start: new Date(b.starts_at), end: new Date(b.ends_at) })));
-  }, [shop]);
+    setBusyFor(week.getTime());
+  }, [shop, week]);
 
-  useEffect(() => { if (day) loadBusy(day); }, [day, loadBusy]);
+  useEffect(() => { loadBusy(); }, [loadBusy]);
 
-  const openDays = useMemo(
-    () => nextDays(14).filter((d) => hours.find((h) => h.weekday === d.getDay())?.is_open),
-    [hours],
-  );
-
-  const slots = useMemo(() => {
-    if (!service || !day || !member) return [];
+  // לכל יום בשבוע: השעות הפנויות (עד 60 יום קדימה)
+  const weekSlots = useMemo(() => {
+    if (!service || !member || busyFor !== week.getTime()) return [];
     const ids = member === 'any' ? team.map((t) => t.id) : [member];
-    return availableSlotsForStaff(day, hours.find((h) => h.weekday === day.getDay()), service.duration_min, ids, busy);
-  }, [service, day, hours, busy, member, team]);
+    const limit = addDays(new Date(), 60);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(week, i);
+      return availableSlotsForStaff(d, hours.find((h) => h.weekday === d.getDay()), service.duration_min, ids, busy)
+        .filter((x) => x.start <= limit);
+    });
+  }, [service, week, hours, busy, busyFor, member, team]);
+
+  const thisWeek = weekStart(new Date());
+
+  // אם בשבוע הנוכחי כבר אין תורים פנויים (למשל ביום שישי), קופצים לשבוע הבא
+  const autoJumped = useRef(false);
+  useEffect(() => {
+    if (autoJumped.current || !service || !member || !hours.length || week.getTime() !== thisWeek.getTime()) return;
+    if (weekSlots.length && weekSlots.every((d) => d.length === 0)) {
+      autoJumped.current = true;
+      setWeek(addDays(thisWeek, 7));
+    }
+  }, [weekSlots, service, member, hours, week, thisWeek]);
+  const canPrev = week > thisWeek;
+  const canNext = addDays(week, 7) <= addDays(new Date(), 60);
 
   const memberName = (id: string) => team.find((t) => t.id === id)?.name ?? '';
 
@@ -96,8 +114,7 @@ export default function Book() {
     setSending(false);
     if (e) {
       setError(friendlyError(e));
-      setSlot(null);
-      if (day) loadBusy(day);
+      loadBusy();
       return;
     }
     setDone(true);
@@ -164,53 +181,49 @@ export default function Book() {
       )}
 
       {service && member && (
-        <Section n={team.length > 1 ? 3 : 2} title="בחרו יום">
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {openDays.map((d) => (
-              <Chip
-                key={d.toISOString()}
-                label={`${dayLabel(d)} ${fmtDate(d)}`}
-                selected={day?.getTime() === d.getTime()}
-                onPress={() => { setDay(d); setSlot(null); }}
-              />
-            ))}
-          </View>
+        <Section n={team.length > 1 ? 3 : 2} title="בחרו מועד">
+          <Muted>המשבצות הצבועות הן התורים הפנויים</Muted>
+          <WeekSlots
+            start={week}
+            hours={hours}
+            slots={weekSlots}
+            selected={slot}
+            onPick={(p) => { setError(''); setPicked(p); }}
+            onPrev={canPrev ? () => { setWeek(addDays(week, -7)); setSlot(null); } : undefined}
+            onNext={canNext ? () => { setWeek(addDays(week, 7)); setSlot(null); } : undefined}
+          />
         </Section>
       )}
 
-      {service && member && day && (
-        <Section n={team.length > 1 ? 4 : 3} title="בחרו שעה">
-          {slots.length === 0 ? (
-            <Muted>אין שעות פנויות ביום הזה. נסו יום אחר.</Muted>
-          ) : (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {slots.map((t) => (
-                <Chip key={t.start.toISOString()} label={fmtTime(t.start)} selected={slot?.getTime() === t.start.getTime()} onPress={() => setPicked(t)} />
-              ))}
-            </View>
-          )}
-        </Section>
-      )}
+      {/* אישור התור — נפתח מעל הלוח אחרי בחירת משבצת */}
+      <Modal visible={!!slot} transparent animationType="fade" onRequestClose={() => setSlot(null)}>
+        <Pressable style={sheet.backdrop} onPress={() => setSlot(null)}>
+          <Pressable style={sheet.card} onPress={() => {}}>
+            {slot && service && (
+              <>
+                <Text style={sheet.title}>{`${dayLabel(slot)} ${fmtDate(slot)} · ${fmtTime(slot)}`}</Text>
+                <Muted>{`${service.name} · ${service.duration_min} דק׳ · ₪${service.price}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
+                {needsLogin ? (
+                  <>
+                    <Muted>כדי לקבוע תור צריך להירשם פעם אחת. השעה שבחרתם תחכה לכם.</Muted>
+                    <Button title="להמשך — כניסה / הרשמה" onPress={() => router.push('/login')} />
+                  </>
+                ) : (
+                  <>
+                    <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
+                    <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+                    {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
+                    <Button title="אישור וקביעת התור" onPress={confirm} loading={sending} />
+                  </>
+                )}
+                <Button title="בחירת שעה אחרת" variant="outline" onPress={() => setSlot(null)} />
+              </>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
-      {slot && (
-        <Section n={team.length > 1 ? 5 : 4} title="הפרטים שלכם">
-          {needsLogin ? (
-            <Muted>כדי לקבוע תור צריך להירשם פעם אחת. השעה שבחרתם תחכה לכם.</Muted>
-          ) : (
-            <>
-              <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
-              <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-            </>
-          )}
-          {needsLogin ? (
-            <Button title="להמשך — כניסה / הרשמה" onPress={() => router.push('/login')} />
-          ) : (
-            <Button title={`קביעת תור ל${dayLabel(slot)} ${fmtTime(slot)}`} onPress={confirm} loading={sending} />
-          )}
-        </Section>
-      )}
-
-      {error ? <Text style={{ color: colors.danger, fontWeight: '600' }}>{error}</Text> : null}
+      {error && !slot ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
     </Screen>
   );
 }
@@ -240,3 +253,12 @@ function StaffRow({ label, photo, fast, selected, onPress }: { label: string; ph
     </Pressable>
   );
 }
+
+const sheet = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  card: {
+    backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, paddingBottom: 40, gap: 12,
+    width: '100%', maxWidth: 560, alignSelf: 'center',
+  },
+  title: { fontSize: 22, fontWeight: '800', color: colors.text },
+});

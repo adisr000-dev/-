@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Muted, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { dayLabel, dayName, fmtDate, fmtTime } from '../../lib/slots';
 import { SHOP } from '../../lib/shop';
 import { friendlyError, supabase, type MyAppointment } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
+import { notify, ask } from '../../lib/dialog';
 
 export default function MyAppointments() {
   const { session } = useAuth();
@@ -18,23 +19,17 @@ export default function MyAppointments() {
     setRefreshing(true);
     const { data, error } = await supabase.rpc('my_appointments');
     setRefreshing(false);
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
+    if (error) return notify('שגיאה', friendlyError(error));
     setItems(((data as MyAppointment[]) ?? []).filter((a) => a.shop_slug === SHOP.slug));
   }, [session]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  function cancel(a: MyAppointment) {
-    Alert.alert('ביטול תור', `לבטל את התור ב${fmtDate(new Date(a.starts_at))} בשעה ${fmtTime(new Date(a.starts_at))}?`, [
-      { text: 'לא', style: 'cancel' },
-      {
-        text: 'כן, לבטל', style: 'destructive', onPress: async () => {
-          const { error } = await supabase.rpc('cancel_my_appointment', { p_id: a.id });
-          if (error) return Alert.alert('שגיאה', friendlyError(error));
-          load();
-        },
-      },
-    ]);
+  async function cancel(a: MyAppointment) {
+    if (!(await ask('ביטול תור', `לבטל את התור ב${fmtDate(new Date(a.starts_at))} בשעה ${fmtTime(new Date(a.starts_at))}?`, 'כן, לבטל'))) return;
+    const { error } = await supabase.rpc('cancel_my_appointment', { p_id: a.id });
+    if (error) return notify('שגיאה', friendlyError(error));
+    load();
   }
 
   if (!session) {

@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Switch, Text, TextInput, View } from 'react-native';
+import { Switch, Text, TextInput, View } from 'react-native';
 import { Button, Card, Muted, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { dayName } from '../../lib/slots';
 import { friendlyError, supabase, type WorkingHours } from '../../lib/supabase';
 import { colors, radius } from '../../lib/theme';
+import { notify } from '../../lib/dialog';
 
 const short = (t: string) => t.slice(0, 5);
 const valid = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -30,14 +31,14 @@ export default function Hours() {
     for (const r of rows) {
       if (!r.is_open) continue;
       if (!valid(r.open_time) || !valid(r.close_time) || r.close_time <= r.open_time) {
-        return Alert.alert('שעה לא תקינה', `בדקו את יום ${dayName(r.weekday)} (פורמט 09:00).`);
+        return notify('שעה לא תקינה', `בדקו את יום ${dayName(r.weekday)} (פורמט 09:00).`);
       }
     }
     setSaving(true);
     const { error } = await supabase.from('working_hours').upsert(rows);
     setSaving(false);
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
-    Alert.alert('נשמר ✓', 'שעות הפעילות עודכנו.');
+    if (error) return notify('שגיאה', friendlyError(error));
+    notify('נשמר ✓', 'שעות הפעילות עודכנו.');
   }
 
   return (

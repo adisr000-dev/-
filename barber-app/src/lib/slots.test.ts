@@ -35,3 +35,20 @@ test('fastest: slot is free if any staff member is free', () => {
   const s = availableSlotsForStaff(day, hours, 30, ['a', 'b'], busy, past);
   assert.deepEqual(s.slice(0, 3).map((x) => [fmtTime(x.start), x.staffId]), [['09:30', 'b'], ['09:45', 'b'], ['10:00', 'a']]);
 });
+
+import { gridRange, weekStart } from './slots.ts';
+
+test('weekStart returns Sunday', () => {
+  const ws = weekStart(new Date(2026, 11, 10, 15)); // חמישי 10/12/2026
+  assert.equal(ws.getDay(), 0);
+  assert.equal(ws.getDate(), 6);
+});
+
+test('gridRange spans earliest open to latest close', () => {
+  const r = gridRange([
+    { is_open: true, open_time: '09:00', close_time: '19:00' },
+    { is_open: true, open_time: '08:00', close_time: '14:00' },
+    { is_open: false, open_time: '06:00', close_time: '23:00' },
+  ]);
+  assert.deepEqual(r, [480, 1140]);
+});

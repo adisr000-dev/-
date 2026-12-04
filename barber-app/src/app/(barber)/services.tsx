@@ -1,10 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { Button, Card, Field, Muted, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { friendlyError, supabase, type Service } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
+import { notify } from '../../lib/dialog';
 
 export default function Services() {
   const { shop } = useAuth();
@@ -24,22 +25,22 @@ export default function Services() {
   async function add() {
     const d = parseInt(duration, 10);
     const p = parseFloat(price || '0');
-    if (!name.trim() || !d || d < 5) return Alert.alert('בדקו את הפרטים', 'צריך שם ומשך של 5 דקות לפחות.');
+    if (!name.trim() || !d || d < 5) return notify('בדקו את הפרטים', 'צריך שם ומשך של 5 דקות לפחות.');
     const { error } = await supabase.from('services').insert({ shop_id: shop!.id, name: name.trim(), duration_min: d, price: p });
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
+    if (error) return notify('שגיאה', friendlyError(error));
     setName(''); setPrice(''); setDuration('30');
     load();
   }
 
   async function toggle(s: Service) {
     const { error } = await supabase.from('services').update({ active: !s.active }).eq('id', s.id);
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
+    if (error) return notify('שגיאה', friendlyError(error));
     load();
   }
 
   async function remove(s: Service) {
     const { error } = await supabase.from('services').delete().eq('id', s.id);
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
+    if (error) return notify('שגיאה', friendlyError(error));
     load();
   }
 

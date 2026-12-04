@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { Button, Field, Muted, Screen, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { SHOP } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
+import { notify } from '../lib/dialog';
 
 // הרשמה / כניסה של לקוחות בלבד
 export default function Login() {
@@ -19,10 +20,10 @@ export default function Login() {
 
   async function submit() {
     if (!email.includes('@') || password.length < 6) {
-      return Alert.alert('בדקו את הפרטים', 'צריך אימייל תקין וסיסמה של 6 תווים לפחות.');
+      return notify('בדקו את הפרטים', 'צריך אימייל תקין וסיסמה של 6 תווים לפחות.');
     }
     if (mode === 'signup' && (fullName.trim().length < 2 || !/^[0-9+\- ]{9,15}$/.test(phone.trim()))) {
-      return Alert.alert('בדקו את הפרטים', 'נא למלא שם ומספר טלפון תקין.');
+      return notify('בדקו את הפרטים', 'נא למלא שם ומספר טלפון תקין.');
     }
     setBusy(true);
     try {
@@ -37,7 +38,7 @@ export default function Login() {
         });
         if (error) throw error;
         if (!data.session) {
-          Alert.alert('כמעט שם', 'שלחנו לך מייל לאישור. אשרו אותו ואז התחברו.');
+          notify('כמעט שם', 'שלחנו לך מייל לאישור. אשרו אותו ואז התחברו.');
           setMode('login');
           return;
         }
@@ -46,7 +47,7 @@ export default function Login() {
       if (router.canGoBack()) router.back();
       else router.replace('/(customer)');
     } catch (e) {
-      Alert.alert('שגיאה', friendlyError(e));
+      notify('שגיאה', friendlyError(e));
     } finally {
       setBusy(false);
     }

@@ -2,12 +2,13 @@ import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Share, Text, View } from 'react-native';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { pickAndUpload } from '../../lib/media';
 import { friendlyError, supabase, type GalleryImage } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
+import { notify, ask } from '../../lib/dialog';
 
 // הכתובת הציבורית של דף ההזמנה (אחרי העלאת גרסת האתר — ראו SETUP.md)
 const WEB_URL = process.env.EXPO_PUBLIC_BOOKING_URL;
@@ -58,20 +59,16 @@ export default function Settings() {
         await save({ [`${kind}_url`]: url });
       }
     } catch (e) {
-      Alert.alert('שגיאה', friendlyError(e));
+      notify('שגיאה', friendlyError(e));
     } finally {
       setBusy(null);
     }
   }
 
-  function removeImage(g: GalleryImage) {
-    Alert.alert('מחיקת תמונה', 'למחוק את התמונה מהגלריה?', [
-      { text: 'לא', style: 'cancel' },
-      { text: 'מחיקה', style: 'destructive', onPress: async () => {
-        await supabase.from('gallery').delete().eq('id', g.id);
-        loadGallery();
-      } },
-    ]);
+  async function removeImage(g: GalleryImage) {
+    if (!(await ask('מחיקת תמונה', 'למחוק את התמונה מהגלריה?', 'מחיקה'))) return;
+    await supabase.from('gallery').delete().eq('id', g.id);
+    loadGallery();
   }
 
   async function saveDetails() {
@@ -81,9 +78,9 @@ export default function Settings() {
         about: about.trim() || null, instagram: instagram.trim().replace(/^@/, '') || null,
         whatsapp: whatsapp.trim() || null, phone: phone.trim() || null, address: address.trim() || null,
       });
-      Alert.alert('נשמר ✓');
+      notify('נשמר ✓');
     } catch (e) {
-      Alert.alert('שגיאה', friendlyError(e));
+      notify('שגיאה', friendlyError(e));
     } finally {
       setBusy(null);
     }

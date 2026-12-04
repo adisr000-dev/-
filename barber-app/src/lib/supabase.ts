@@ -93,6 +93,7 @@ export type Appointment = {
   starts_at: string;
   ends_at: string;
   status: 'booked' | 'cancelled';
+  kind: 'booking' | 'block';
 };
 
 const ERRORS: Record<string, string> = {
@@ -103,6 +104,10 @@ const ERRORS: Record<string, string> = {
   CANNOT_CANCEL: 'אי אפשר לבטל את התור הזה (אולי הוא כבר עבר).',
   STAFF_NOT_FOUND: 'איש הצוות לא נמצא.',
   SERVICE_NOT_FOUND: 'השירות לא נמצא.',
+  'appointments_staff_id_tstzrange_excl': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
+  'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
+  'appointments_customer_phone_check': 'נא למלא מספר טלפון תקין.',
+  'appointments_customer_name_check': 'נא למלא שם (לפחות 2 אותיות).',
   'Invalid login credentials': 'פרטי הכניסה שגויים.',
   'User already registered': 'המשתמש כבר קיים. נסו להתחבר.',
   'duplicate key value violates unique constraint "shops_slug_key"': 'הכתובת הזו תפוסה. בחרו כתובת אחרת.',

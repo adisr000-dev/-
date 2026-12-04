@@ -87,3 +87,34 @@ export function dayLabel(d: Date, today: Date = new Date()): string {
   if (diff === 1) return 'מחר';
   return `יום ${dayName(d.getDay())}`;
 }
+
+// ---------- לוח שבועי ----------
+
+/** יום ראשון של השבוע שבו נמצא התאריך */
+export function weekStart(d: Date): Date {
+  const x = startOfDay(d);
+  x.setDate(x.getDate() - x.getDay());
+  return x;
+}
+
+/** 7 ימי השבוע (ראשון עד שבת) */
+export const weekDays = (start: Date): Date[] => nextDays(7, start);
+
+export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+
+export const toMin = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+
+/** טווח השעות שמוצג בלוח: מהפתיחה המוקדמת ביותר עד הסגירה המאוחרת ביותר בשבוע */
+export function gridRange(hours: DayHours[], fallback: [number, number] = [9 * 60, 19 * 60]): [number, number] {
+  const open = hours.filter((h) => h.is_open);
+  if (open.length === 0) return fallback;
+  return [Math.min(...open.map((h) => toMin(h.open_time))), Math.max(...open.map((h) => toMin(h.close_time)))];
+}
+
+export const minutesOfDay = (d: Date) => d.getHours() * 60 + d.getMinutes();
+
+export const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+export const monthName = (d: Date) => MONTHS[d.getMonth()];
+export const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];

@@ -1,0 +1,284 @@
+import Feather from '@expo/vector-icons/Feather';
+import { useEffect, useMemo, useState } from 'react';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ask } from '../lib/dialog';
+import {
+  dayLabel, fmtDate, fmtMin, gridRange, minutesOfDay, nextDays, startOfDay, toMin,
+} from '../lib/slots';
+import { friendlyError, supabase, type Appointment, type Service, type Staff, type WorkingHours } from '../lib/supabase';
+import { colors } from '../lib/theme';
+import { Button, Chip, Field, Muted } from './ui';
+
+export type EditorTarget =
+  | { appt: Appointment }
+  | { start: Date; staffId: string | null; kind?: 'booking' | 'block' };
+
+type Props = {
+  target: EditorTarget | null;
+  shopId: string;
+  team: Staff[];
+  services: Service[];
+  hours: WorkingHours[];
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+const BLOCK_LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240];
+
+// חלון לקביעה, עריכה, העברה וביטול של תור — ולחסימת שעות ("תור שמור")
+export function AppointmentEditor({ target, shopId, team, services, hours, onClose, onSaved }: Props) {
+  const existing = target && 'appt' in target ? target.appt : null;
+  const activeTeam = team.filter((t) => t.active || t.id === existing?.staff_id);
+
+  const [kind, setKind] = useState<'booking' | 'block'>('booking');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [note, setNote] = useState('');
+  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [staffId, setStaffId] = useState<string>('');
+  const [day, setDay] = useState(startOfDay(new Date()));
+  const [minute, setMinute] = useState(9 * 60);
+  const [blockLen, setBlockLen] = useState(30);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // ממלאים את הטופס כשנפתח
+  useEffect(() => {
+    if (!target) return;
+    setError('');
+    if ('appt' in target) {
+      const existing = target.appt;
+      const s = new Date(existing.starts_at);
+      const e = new Date(existing.ends_at);
+      setKind(existing.kind ?? 'booking');
+      setName(existing.kind === 'block' ? '' : existing.customer_name);
+      setNote(existing.kind === 'block' ? existing.customer_name : '');
+      setPhone(existing.customer_phone ?? '');
+      setServiceId(existing.service_id);
+      setStaffId(existing.staff_id);
+      setDay(startOfDay(s));
+      setMinute(minutesOfDay(s));
+      setBlockLen(Math.round((e.getTime() - s.getTime()) / 60000));
+    } else {
+      setKind(target.kind ?? 'booking');
+      setName(''); setPhone(''); setNote('');
+      setServiceId(services[0]?.id ?? null);
+      setStaffId(target.staffId ?? activeTeam[0]?.id ?? '');
+      setDay(startOfDay(target.start));
+      setMinute(minutesOfDay(target.start));
+      setBlockLen(30);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
+
+  const service = services.find((s) => s.id === serviceId) ?? null;
+
+  // שעות היום שנבחר (כל 15 דקות), כולל השעה הנוכחית של התור גם אם היא מחוץ לשעות הפעילות
+  const times = useMemo(() => {
+    const h = hours.find((x) => x.weekday === day.getDay());
+    const [from, to] = h?.is_open ? [toMin(h.open_time), toMin(h.close_time)] : gridRange(hours);
+    const list: number[] = [];
+    for (let m = from; m < to; m += 15) list.push(m);
+    if (!list.includes(minute)) list.push(minute);
+    return list.sort((a, b) => a - b);
+  }, [hours, day, minute]);
+
+  const days = useMemo(() => {
+    const list = nextDays(60);
+    if (!list.some((d) => d.getTime() === day.getTime())) list.unshift(day);
+    return list;
+  }, [day]);
+
+  async function save() {
+    setError('');
+    const starts = new Date(day);
+    starts.setMinutes(minute);
+    let length = blockLen;
+    if (kind === 'booking') {
+      if (name.trim().length < 2) return setError('נא למלא שם לקוח.');
+      if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return setError('נא למלא מספר טלפון תקין.');
+      if (!service && !existing) return setError('נא לבחור שירות.');
+      length = service?.duration_min ?? blockLen;
+    }
+    const ends = new Date(starts.getTime() + length * 60000);
+
+    const staffIds = staffId === 'all' ? activeTeam.map((t) => t.id) : [staffId];
+    const rows = staffIds.map((sid) => ({
+      shop_id: shopId,
+      staff_id: sid,
+      staff_name: team.find((t) => t.id === sid)?.name ?? '',
+      kind,
+      service_id: kind === 'booking' ? (service?.id ?? existing?.service_id ?? null) : null,
+      service_name: kind === 'booking' ? (service?.name ?? existing?.service_name ?? '') : 'חסימה',
+      customer_name: kind === 'booking' ? name.trim() : (note.trim().length >= 2 ? note.trim() : 'שמור'),
+      customer_phone: kind === 'booking' ? phone.trim() : '',
+      starts_at: starts.toISOString(),
+      ends_at: ends.toISOString(),
+    }));
+
+    setSaving(true);
+    const { error: e } = existing
+      ? await supabase.from('appointments').update(rows[0]).eq('id', existing.id)
+      : await supabase.from('appointments').insert(rows);
+    setSaving(false);
+    if (e) return setError(friendlyError(e));
+    onSaved();
+    onClose();
+  }
+
+  async function remove() {
+    if (!existing) return;
+    const isBlock = existing.kind === 'block';
+    const ok = await ask(
+      isBlock ? 'ביטול חסימה' : 'ביטול תור',
+      isBlock ? 'לפתוח מחדש את השעות האלה לקביעת תורים?' : `לבטל את התור של ${existing.customer_name}?`,
+      isBlock ? 'כן, לפתוח' : 'כן, לבטל',
+    );
+    if (!ok) return;
+    const { error: e } = isBlock
+      ? await supabase.from('appointments').delete().eq('id', existing.id)
+      : await supabase.from('appointments').update({ status: 'cancelled' }).eq('id', existing.id);
+    if (e) return setError(friendlyError(e));
+    onSaved();
+    onClose();
+  }
+
+  const waPhone = phone.replace(/\D/g, '').replace(/^0/, '972');
+
+  return (
+    <Modal visible={!!target} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} transparent={false}>
+      <View style={styles.sheet}>
+        <View style={styles.header}>
+          <Text style={styles.title}>
+            {existing ? (existing.kind === 'block' ? 'חסימה' : 'עריכת תור') : kind === 'block' ? 'חסימת שעות' : 'תור חדש'}
+          </Text>
+          <Pressable onPress={onClose} hitSlop={10} style={styles.close}>
+            <Feather name="x" size={24} color={colors.text} />
+          </Pressable>
+        </View>
+
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          {!existing && (
+            <View style={styles.segment}>
+              <Seg label="תור ללקוח" on={kind === 'booking'} onPress={() => setKind('booking')} />
+              <Seg label="חסימה / תור שמור" on={kind === 'block'} onPress={() => { setKind('block'); }} />
+            </View>
+          )}
+
+          {kind === 'booking' ? (
+            <>
+              <Field label="שם הלקוח" value={name} onChangeText={setName} />
+              <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+              {existing && phone ? (
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Small icon="phone" label="התקשר" onPress={() => Linking.openURL(`tel:${phone}`)} />
+                  <Small icon="message-circle" label="וואטסאפ" onPress={() => Linking.openURL(`https://wa.me/${waPhone}`)} />
+                </View>
+              ) : null}
+              <Label>שירות</Label>
+              <Wrap>
+                {services.map((s) => (
+                  <Chip key={s.id} label={`${s.name} · ${s.duration_min} ד׳`} selected={serviceId === s.id} onPress={() => setServiceId(s.id)} />
+                ))}
+              </Wrap>
+            </>
+          ) : (
+            <>
+              <Field label="הערה (לא חובה)" placeholder="למשל: הפסקה, שמור לחבר" value={note} onChangeText={setNote} />
+              <Label>לכמה זמן?</Label>
+              <Wrap>
+                {BLOCK_LENGTHS.map((m) => (
+                  <Chip key={m} label={m < 60 ? `${m} דק׳` : `${m / 60} שע׳`} selected={blockLen === m} onPress={() => setBlockLen(m)} />
+                ))}
+              </Wrap>
+            </>
+          )}
+
+          {activeTeam.length > 1 && (
+            <>
+              <Label>אצל מי?</Label>
+              <Wrap>
+                {kind === 'block' && !existing && (
+                  <Chip label="כל הצוות" selected={staffId === 'all'} onPress={() => setStaffId('all')} />
+                )}
+                {activeTeam.map((t) => (
+                  <Chip key={t.id} label={t.name} selected={staffId === t.id} onPress={() => setStaffId(t.id)} />
+                ))}
+              </Wrap>
+            </>
+          )}
+
+          <Label>יום</Label>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {days.map((d) => (
+              <Chip key={d.getTime()} label={`${dayLabel(d)} ${fmtDate(d)}`} selected={d.getTime() === day.getTime()} onPress={() => setDay(d)} />
+            ))}
+          </ScrollView>
+
+          <Label>שעה</Label>
+          <Wrap>
+            {times.map((m) => (
+              <Chip key={m} label={fmtMin(m)} selected={m === minute} onPress={() => setMinute(m)} />
+            ))}
+          </Wrap>
+
+          {error ? <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 15 }}>{error}</Text> : null}
+
+          <Button
+            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : 'קביעת התור'}
+            onPress={save}
+            loading={saving}
+          />
+          {existing && (
+            <Button title={existing.kind === 'block' ? 'ביטול החסימה' : 'ביטול התור'} variant="danger" onPress={remove} />
+          )}
+          {existing && existing.kind !== 'block' && (
+            <Muted style={{ textAlign: 'center' }}>
+              {`נקבע ל${dayLabel(new Date(existing.starts_at))} ${fmtDate(new Date(existing.starts_at))} ${fmtMin(minutesOfDay(new Date(existing.starts_at)))} · ${existing.service_name}`}
+            </Muted>
+          )}
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const Label = ({ children }: { children: string }) => <Text style={styles.label}>{children}</Text>;
+const Wrap = ({ children }: { children: React.ReactNode }) => <View style={styles.wrap}>{children}</View>;
+
+function Seg({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.seg, on && styles.segOn]}>
+      <Text style={[styles.segText, on && { color: colors.primaryText }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Small({ icon, label, onPress }: { icon: 'phone' | 'message-circle'; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={styles.small}>
+      <Feather name={icon} size={18} color={colors.text} />
+      <Text style={{ fontWeight: '700', color: colors.text }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// לשימוש חיצוני: תאריך + דקות מתחילת היום
+export const atMinute = (day: Date, m: number) => { const d = startOfDay(day); d.setMinutes(m); return d; };
+
+const styles = StyleSheet.create({
+  sheet: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingBottom: 8 },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text },
+  close: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 15, fontWeight: '700', color: colors.text },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  segment: { flexDirection: 'row', backgroundColor: colors.card, borderRadius: 14, padding: 4, borderWidth: 1, borderColor: colors.border },
+  seg: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  segOn: { backgroundColor: colors.primary },
+  segText: { fontWeight: '700', fontSize: 15, color: colors.text },
+  small: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999,
+    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
+  },
+});

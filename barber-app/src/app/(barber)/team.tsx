@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Button, Card, Field, Muted, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { pickAndUpload } from '../../lib/media';
 import { friendlyError, supabase, type Staff } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
+import { notify } from '../../lib/dialog';
 
 export default function Team() {
   const { shop } = useAuth();
@@ -26,14 +27,14 @@ export default function Team() {
   async function add() {
     if (!name.trim()) return;
     const { error } = await supabase.from('staff').insert({ shop_id: shop!.id, name: name.trim(), sort: list.length });
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
+    if (error) return notify('שגיאה', friendlyError(error));
     setName('');
     load();
   }
 
   async function update(m: Staff, patch: Partial<Staff>) {
     const { error } = await supabase.from('staff').update(patch).eq('id', m.id);
-    if (error) return Alert.alert('שגיאה', friendlyError(error));
+    if (error) return notify('שגיאה', friendlyError(error));
     load();
   }
 
@@ -43,7 +44,7 @@ export default function Team() {
       const url = await pickAndUpload(shop!.id, 'staff', [4, 5]);
       if (url) await update(m, { photo_url: url });
     } catch (e) {
-      Alert.alert('שגיאה', friendlyError(e));
+      notify('שגיאה', friendlyError(e));
     } finally {
       setUploading(null);
     }
