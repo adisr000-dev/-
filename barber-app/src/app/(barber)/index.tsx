@@ -7,9 +7,9 @@ import { Card, Chip, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { notify } from '../../lib/dialog';
 import {
-  addDays, DAY_LETTERS, dayLabel, fmtDate, fmtMin, fmtTime, gridRange, minutesOfDay, monthName, startOfDay, toMin, weekStart,
+  addDays, DAY_LETTERS, dayLabel, fmtDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, startOfDay, toMin, weekStart,
 } from '../../lib/slots';
-import { friendlyError, supabase, type Appointment, type Service, type Staff, type WorkingHours } from '../../lib/supabase';
+import { friendlyError, supabase, type Appointment, type Service, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 const STEP = 15;
@@ -23,6 +23,7 @@ export default function Calendar() {
   const [team, setTeam] = useState<Staff[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [hours, setHours] = useState<WorkingHours[]>([]);
+  const [staffHours, setStaffHours] = useState<StaffHours[]>([]);
   const [who, setWho] = useState<string | null>(null); // null = כולם
   const pickedAll = useRef(false);
   const [items, setItems] = useState<Appointment[]>([]);
@@ -37,11 +38,13 @@ export default function Calendar() {
   // הגדרות המספרה: צוות, שירותים, שעות
   const loadSetup = useCallback(async () => {
     if (!shop) return;
-    const [st, sv, hr] = await Promise.all([
+    const [st, sv, hr, sh] = await Promise.all([
       supabase.from('staff').select('*').eq('shop_id', shop.id).order('sort').order('created_at'),
       supabase.from('services').select('*').eq('shop_id', shop.id).eq('active', true).order('created_at'),
       supabase.from('working_hours').select('*').eq('shop_id', shop.id),
+      supabase.from('staff_hours').select('*').eq('shop_id', shop.id),
     ]);
+    setStaffHours((sh.data as StaffHours[]) ?? []);
     const t = (st.data as Staff[]) ?? [];
     setTeam(t);
     setServices((sv.data as Service[]) ?? []);
@@ -90,29 +93,39 @@ export default function Calendar() {
   const lanes = who ? team.filter((t) => t.id === who) : activeTeam.length ? activeTeam : team;
   const shown = who ? items.filter((a) => a.staff_id === who) : items;
 
+  // שעות הפעילות שמוצגות: של איש הצוות שנבחר, או איחוד של כל הצוות
+  const effHours: WorkingHours[] = useMemo(
+    () => [0, 1, 2, 3, 4, 5, 6].map((w) => ({
+      shop_id: shop?.id ?? '', weekday: w,
+      ...(who ? hoursForStaff(who, w, staffHours, hours) ?? mergeHours([]) : mergeHours(lanes.map((t) => hoursForStaff(t.id, w, staffHours, hours)))),
+    })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [who, staffHours, hours, team, shop],
+  );
+
   // ימים להצגה: בתצוגה שבועית מסתירים ימים סגורים שאין בהם תורים
   const days = useMemo(() => {
     const all = Array.from({ length: mode === 'week' ? 7 : 1 }, (_, i) => addDays(from, i));
     if (mode === 'day') return all;
     return all.filter((d) =>
-      hours.find((h) => h.weekday === d.getDay())?.is_open ||
-      items.some((a) => startOfDay(new Date(a.starts_at)).getTime() === d.getTime()));
+      effHours.find((h) => h.weekday === d.getDay())?.is_open ||
+      shown.some((a) => startOfDay(new Date(a.starts_at)).getTime() === d.getTime()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, from.getTime(), hours, items]);
+  }, [mode, from.getTime(), effHours, shown]);
 
   // טווח השעות: שעות הפעילות + תורים שחורגים מהן
   const [startMin, endMin] = useMemo(() => {
-    let [a, b] = gridRange(hours);
-    for (const x of items) {
+    let [a, b] = gridRange(effHours);
+    for (const x of shown) {
       a = Math.min(a, minutesOfDay(new Date(x.starts_at)));
       b = Math.max(b, minutesOfDay(new Date(x.ends_at)) || 24 * 60);
     }
     return [Math.floor(a / 60) * 60, Math.ceil(b / 60) * 60];
-  }, [hours, items]);
+  }, [effHours, shown]);
   const rows = Array.from({ length: (endMin - startMin) / STEP }, (_, i) => startMin + i * STEP);
 
   const isOpenAt = (d: Date, m: number) => {
-    const h = hours.find((x) => x.weekday === d.getDay());
+    const h = effHours.find((x) => x.weekday === d.getDay());
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
 
@@ -120,7 +133,9 @@ export default function Calendar() {
   const title =
     mode === 'day'
       ? `${dayLabel(anchor)} ${fmtDate(anchor)}`
-      : `${from.getDate()}–${addDays(from, 6).getDate()} ${monthName(addDays(from, 6))}`;
+      : from.getMonth() === addDays(from, 6).getMonth()
+        ? `${from.getDate()}–${addDays(from, 6).getDate()} ${monthName(from)}`
+        : `${from.getDate()} ${monthName(from)} – ${addDays(from, 6).getDate()} ${monthName(addDays(from, 6))}`;
 
   const openNew = (start: Date, kind: 'booking' | 'block' = 'booking') =>
     setEditor({ start, staffId: who ?? lanes[0]?.id ?? null, kind });
@@ -291,6 +306,7 @@ export default function Calendar() {
         team={team}
         services={services}
         hours={hours}
+        staffHours={staffHours}
         onClose={() => setEditor(null)}
         onSaved={() => { load(); if (results) search(query); }}
       />

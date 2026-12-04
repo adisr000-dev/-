@@ -18,7 +18,7 @@
 ## שלב 2 — מסד הנתונים (פעם אחת לכל המספרות)
 1. ב-Supabase: **New project**, ובאזור (region) בוחרים Frankfurt.
 2. **SQL Editor** ← **New query**: מדביקים את כל `supabase/schema.sql` ← **Run**.
-   > פרויקט שהוקם לפני העדכון של היומן השבועי? מריצים גם את `supabase/migrations/002_calendar.sql` (פעם אחת).
+   > פרויקט שהוקם לפני העדכון של היומן השבועי? מריצים גם את הקבצים בתיקייה `supabase/migrations` לפי הסדר (002, 003...), כל אחד פעם אחת.
 3. **Project Settings → API**: מעתיקים את `Project URL` ואת `anon public key` לקובץ `.env` (לפי `.env.example`).
 
 ## שלב 3 — הוספת מספרה חדשה (כל פעם שעסק חדש מצטרף)

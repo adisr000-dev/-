@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ask } from '../lib/dialog';
 import {
-  dayLabel, fmtDate, fmtMin, gridRange, minutesOfDay, nextDays, startOfDay, toMin,
+  dayLabel, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, nextDays, startOfDay, toMin,
 } from '../lib/slots';
-import { friendlyError, supabase, type Appointment, type Service, type Staff, type WorkingHours } from '../lib/supabase';
+import { friendlyError, supabase, type Appointment, type Service, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
 import { colors } from '../lib/theme';
 import { Button, Chip, Field, Muted } from './ui';
 
@@ -19,6 +19,7 @@ type Props = {
   team: Staff[];
   services: Service[];
   hours: WorkingHours[];
+  staffHours: StaffHours[];
   onClose: () => void;
   onSaved: () => void;
 };
@@ -26,7 +27,7 @@ type Props = {
 const BLOCK_LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240];
 
 // חלון לקביעה, עריכה, העברה וביטול של תור — ולחסימת שעות ("תור שמור")
-export function AppointmentEditor({ target, shopId, team, services, hours, onClose, onSaved }: Props) {
+export function AppointmentEditor({ target, shopId, team, services, hours, staffHours, onClose, onSaved }: Props) {
   const existing = target && 'appt' in target ? target.appt : null;
   const activeTeam = team.filter((t) => t.active || t.id === existing?.staff_id);
 
@@ -75,13 +76,13 @@ export function AppointmentEditor({ target, shopId, team, services, hours, onClo
 
   // שעות היום שנבחר (כל 15 דקות), כולל השעה הנוכחית של התור גם אם היא מחוץ לשעות הפעילות
   const times = useMemo(() => {
-    const h = hours.find((x) => x.weekday === day.getDay());
+    const h = staffId && staffId !== 'all' ? hoursForStaff(staffId, day.getDay(), staffHours, hours) : hours.find((x) => x.weekday === day.getDay());
     const [from, to] = h?.is_open ? [toMin(h.open_time), toMin(h.close_time)] : gridRange(hours);
     const list: number[] = [];
     for (let m = from; m < to; m += 15) list.push(m);
     if (!list.includes(minute)) list.push(minute);
     return list.sort((a, b) => a - b);
-  }, [hours, day, minute]);
+  }, [hours, staffHours, staffId, day, minute]);
 
   const days = useMemo(() => {
     const list = nextDays(60);

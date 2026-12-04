@@ -118,3 +118,48 @@ export const fmtMin = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '
 const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 export const monthName = (d: Date) => MONTHS[d.getMonth()];
 export const DAY_LETTERS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+
+// ---------- צוות: מי מבצע מה, ובאילו שעות ----------
+
+type StaffHoursRow = DayHours & { staff_id: string; weekday: number };
+type ShopHoursRow = DayHours & { weekday: number };
+
+/** השעות של איש צוות ביום מסוים: האישיות אם הוגדרו לו, אחרת של המספרה */
+export function hoursForStaff(staffId: string, weekday: number, staffHours: StaffHoursRow[], shopHours: ShopHoursRow[]): DayHours | undefined {
+  const own = staffHours.filter((h) => h.staff_id === staffId);
+  if (own.length) return own.find((h) => h.weekday === weekday) ?? { is_open: false, open_time: '00:00', close_time: '00:00' };
+  return shopHours.find((h) => h.weekday === weekday);
+}
+
+/** אנשי הצוות שמבצעים שירות. שירות בלי שיוך = כולם */
+export function staffForService<T extends { id: string }>(serviceId: string, team: T[], links: { service_id: string; staff_id: string }[]): T[] {
+  const ids = links.filter((l) => l.service_id === serviceId).map((l) => l.staff_id);
+  return ids.length ? team.filter((t) => ids.includes(t.id)) : team;
+}
+
+/** שעות פנויות כשלכל איש צוות יש שעות משלו. מחזיר לכל שעה את הראשון שפנוי בה */
+export function availableSlotsByStaffHours(
+  day: Date,
+  staff: { id: string; hours: DayHours | undefined }[],
+  durationMin: number,
+  busy: (Range & { staffId: string })[],
+  now: Date = new Date(),
+): StaffSlot[] {
+  const byTime = new Map<number, string>();
+  for (const s of staff) {
+    const mine = busy.filter((b) => b.staffId === s.id);
+    for (const t of availableSlots(day, s.hours, durationMin, mine, now)) {
+      if (!byTime.has(t.getTime())) byTime.set(t.getTime(), s.id);
+    }
+  }
+  return [...byTime.entries()].sort((a, b) => a[0] - b[0]).map(([t, staffId]) => ({ start: new Date(t), staffId }));
+}
+
+/** איחוד שעות של כמה אנשי צוות ליום אחד (לצביעת הלוח): מהפתיחה המוקדמת ועד הסגירה המאוחרת */
+export function mergeHours(list: (DayHours | undefined)[]): DayHours {
+  const open = list.filter((h): h is DayHours => !!h?.is_open);
+  if (!open.length) return { is_open: false, open_time: '00:00', close_time: '00:00' };
+  const a = Math.min(...open.map((h) => toMin(h.open_time)));
+  const b = Math.max(...open.map((h) => toMin(h.close_time)));
+  return { is_open: true, open_time: fmtMin(a), close_time: fmtMin(b) };
+}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { colors, radius } from '../lib/theme';
@@ -61,6 +61,12 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
       <Text style={[styles.chipText, selected && { color: colors.primaryText }]}>{label}</Text>
     </Pressable>
   );
+}
+
+// מתג. בדפדפן, בכיוון ימין-לשמאל, המתג של react-native-web מצויר הפוך — לכן עוטפים אותו בכיוון שמאל-לימין
+export function Toggle({ value, onValueChange }: { value: boolean; onValueChange: (v: boolean) => void }) {
+  const sw = <Switch value={value} onValueChange={onValueChange} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: '#fff' } as object)} />;
+  return Platform.OS === 'web' ? <View style={{ direction: 'ltr' } as object}>{sw}</View> : sw;
 }
 
 export function Loading() {

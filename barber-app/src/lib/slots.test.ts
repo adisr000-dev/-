@@ -52,3 +52,28 @@ test('gridRange spans earliest open to latest close', () => {
   ]);
   assert.deepEqual(r, [480, 1140]);
 });
+
+import { availableSlotsByStaffHours, hoursForStaff, mergeHours, staffForService } from './slots.ts';
+
+test('staff with own hours uses them; others use shop hours', () => {
+  const shop = [{ weekday: 1, is_open: true, open_time: '09:00', close_time: '19:00' }];
+  const own = [{ staff_id: 'n', weekday: 1, is_open: true, open_time: '10:00', close_time: '12:00' }];
+  assert.equal(hoursForStaff('n', 1, own, shop)?.open_time, '10:00');
+  assert.equal(hoursForStaff('n', 2, own, shop)?.is_open, false); // יום שלא הוגדר לה = סגור
+  assert.equal(hoursForStaff('m', 1, own, shop)?.open_time, '09:00');
+});
+
+test('staffForService: unassigned service = everyone', () => {
+  const team = [{ id: 'm' }, { id: 'n' }];
+  assert.deepEqual(staffForService('laser', team, [{ service_id: 'laser', staff_id: 'n' }]).map((t) => t.id), ['n']);
+  assert.deepEqual(staffForService('cut', team, [{ service_id: 'laser', staff_id: 'n' }]).map((t) => t.id), ['m', 'n']);
+});
+
+test('slots by staff hours respect each person hours', () => {
+  const mon = new Date(2030, 0, 7);
+  const slots = availableSlotsByStaffHours(mon, [
+    { id: 'n', hours: { is_open: true, open_time: '10:00', close_time: '11:00' } },
+  ], 30, [], new Date(2029, 0, 1));
+  assert.deepEqual(slots.map((s) => s.start.getHours() * 60 + s.start.getMinutes()), [600, 615, 630]);
+  assert.deepEqual(mergeHours([{ is_open: true, open_time: '10:00', close_time: '12:00' }, { is_open: true, open_time: '09:00', close_time: '11:00' }]), { is_open: true, open_time: '09:00', close_time: '12:00' });
+});
