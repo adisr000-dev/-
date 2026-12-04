@@ -35,6 +35,30 @@ export function availableSlots(
   return result;
 }
 
+export type StaffSlot = { start: Date; staffId: string };
+
+/**
+ * שעות פנויות לכמה אנשי צוות. מחזיר לכל שעה את איש הצוות הראשון שפנוי בה
+ * (משמש גם ל"תמצא לי תור מהיר").
+ */
+export function availableSlotsForStaff(
+  day: Date,
+  hours: DayHours | undefined,
+  durationMin: number,
+  staffIds: string[],
+  busy: (Range & { staffId: string })[],
+  now: Date = new Date(),
+): StaffSlot[] {
+  const byTime = new Map<number, string>();
+  for (const id of staffIds) {
+    const mine = busy.filter((b) => b.staffId === id);
+    for (const t of availableSlots(day, hours, durationMin, mine, now)) {
+      if (!byTime.has(t.getTime())) byTime.set(t.getTime(), id);
+    }
+  }
+  return [...byTime.entries()].sort((a, b) => a[0] - b[0]).map(([t, staffId]) => ({ start: new Date(t), staffId }));
+}
+
 /** הימים הקרובים (כולל היום) */
 export function nextDays(count: number, from: Date = new Date()): Date[] {
   const base = new Date(from);

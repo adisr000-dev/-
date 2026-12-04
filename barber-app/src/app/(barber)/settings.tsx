@@ -1,33 +1,159 @@
+import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
-import { router } from 'expo-router';
-import { Share, Text } from 'react-native';
-import { Button, Card, Muted, Screen, Title } from '../../components/ui';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Pressable, Share, Text, View } from 'react-native';
+import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
-import { supabase } from '../../lib/supabase';
+import { pickAndUpload } from '../../lib/media';
+import { friendlyError, supabase, type GalleryImage } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 // הכתובת הציבורית של דף ההזמנה (אחרי העלאת גרסת האתר — ראו SETUP.md)
 const WEB_URL = process.env.EXPO_PUBLIC_BOOKING_URL;
 
 export default function Settings() {
-  const { shop } = useAuth();
+  const { shop, refresh } = useAuth();
+  const [about, setAbout] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [gallery, setGallery] = useState<GalleryImage[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!shop) return;
+    setAbout(shop.about ?? ''); setInstagram(shop.instagram ?? ''); setWhatsapp(shop.whatsapp ?? '');
+    setPhone(shop.phone ?? ''); setAddress(shop.address ?? '');
+  }, [shop]);
+
+  const loadGallery = useCallback(async () => {
+    if (!shop) return;
+    const { data } = await supabase.from('gallery').select('*').eq('shop_id', shop.id).order('created_at', { ascending: false });
+    setGallery((data as GalleryImage[]) ?? []);
+  }, [shop]);
+  useFocusEffect(useCallback(() => { loadGallery(); }, [loadGallery]));
+
   if (!shop) return null;
   const link = WEB_URL ? `${WEB_URL.replace(/\/$/, '')}/book/${shop.slug}` : Linking.createURL(`/book/${shop.slug}`);
+
+  async function save(patch: Record<string, string | null>) {
+    const { error } = await supabase.from('shops').update(patch).eq('id', shop!.id);
+    if (error) throw error;
+    await refresh();
+  }
+
+  async function upload(kind: 'logo' | 'cover' | 'gallery') {
+    try {
+      setBusy(kind);
+      const aspect: [number, number] | undefined = kind === 'logo' ? [1, 1] : kind === 'cover' ? [4, 3] : [1, 1];
+      const url = await pickAndUpload(shop!.id, kind, aspect);
+      if (!url) return;
+      if (kind === 'gallery') {
+        const { error } = await supabase.from('gallery').insert({ shop_id: shop!.id, url });
+        if (error) throw error;
+        loadGallery();
+      } else {
+        await save({ [`${kind}_url`]: url });
+      }
+    } catch (e) {
+      Alert.alert('שגיאה', friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function removeImage(g: GalleryImage) {
+    Alert.alert('מחיקת תמונה', 'למחוק את התמונה מהגלריה?', [
+      { text: 'לא', style: 'cancel' },
+      { text: 'מחיקה', style: 'destructive', onPress: async () => {
+        await supabase.from('gallery').delete().eq('id', g.id);
+        loadGallery();
+      } },
+    ]);
+  }
+
+  async function saveDetails() {
+    try {
+      setBusy('details');
+      await save({
+        about: about.trim() || null, instagram: instagram.trim().replace(/^@/, '') || null,
+        whatsapp: whatsapp.trim() || null, phone: phone.trim() || null, address: address.trim() || null,
+      });
+      Alert.alert('נשמר ✓');
+    } catch (e) {
+      Alert.alert('שגיאה', friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <Screen>
       <Title>{shop.name}</Title>
-      {shop.address ? <Muted>{shop.address}</Muted> : null}
 
       <Card>
-        <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>הקישור לקביעת תורים</Text>
-        <Muted>ללקוחות שעוד לא הורידו את האפליקציה: קישור לקביעת תור מהדפדפן.</Muted>
+        <Text style={styles.h}>לוגו ותמונת רקע</Text>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <ImageSlot label="לוגו" url={shop.logo_url} round loading={busy === 'logo'} onPress={() => upload('logo')} />
+          <View style={{ flex: 1 }}>
+            <ImageSlot label="תמונת רקע" url={shop.cover_url} loading={busy === 'cover'} onPress={() => upload('cover')} />
+          </View>
+        </View>
+      </Card>
+
+      <Card>
+        <Text style={styles.h}>גלריית עבודות</Text>
+        <Muted>לחיצה ארוכה על תמונה מוחקת אותה.</Muted>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable onPress={() => upload('gallery')} style={[styles.thumb, styles.add]}>
+            <Text style={{ fontSize: 28, color: colors.muted }}>{busy === 'gallery' ? '…' : '+'}</Text>
+          </Pressable>
+          {gallery.map((g) => (
+            <Pressable key={g.id} onLongPress={() => removeImage(g)}>
+              <Image source={{ uri: g.url }} style={styles.thumb} contentFit="cover" />
+            </Pressable>
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <Text style={styles.h}>פרטי המספרה</Text>
+        <Field label="כמה מילים עלינו" value={about} onChangeText={setAbout} multiline style={{ height: 100, paddingTop: 12 }} />
+        <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <Field label="וואטסאפ (אם שונה מהטלפון)" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" />
+        <Field label="אינסטגרם (שם משתמש)" value={instagram} onChangeText={setInstagram} autoCapitalize="none" />
+        <Field label="כתובת (לניווט בוויז)" value={address} onChangeText={setAddress} />
+        <Button title="שמירה" onPress={saveDetails} loading={busy === 'details'} />
+      </Card>
+
+      <Card>
+        <Text style={styles.h}>קישור לקביעת תור מהדפדפן</Text>
+        <Muted>ללקוחות שעוד לא הורידו את האפליקציה.</Muted>
         <Text selectable style={{ fontSize: 15, color: colors.accent, fontWeight: '700' }}>{link}</Text>
         <Button title="שיתוף הקישור" onPress={() => Share.share({ message: `לקביעת תור ב${shop.name}: ${link}` })} />
-        <Button title="תצוגה מקדימה" variant="outline" onPress={() => router.push(`/book/${shop.slug}`)} />
       </Card>
 
       <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />
     </Screen>
   );
 }
+
+function ImageSlot({ label, url, round, loading, onPress }: { label: string; url: string | null; round?: boolean; loading?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={{ alignItems: 'center', gap: 6 }}>
+      <View style={{ width: round ? 96 : '100%', height: 96, borderRadius: round ? 48 : 14, overflow: 'hidden', backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
+        {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+          : <Text style={{ color: colors.muted }}>{loading ? 'מעלה…' : '+ העלאה'}</Text>}
+      </View>
+      <Muted>{label}</Muted>
+    </Pressable>
+  );
+}
+
+const styles = {
+  h: { fontSize: 18, fontWeight: '800' as const, color: colors.text },
+  thumb: { width: 72, height: 72, borderRadius: 10 },
+  add: { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: colors.muted, alignItems: 'center' as const, justifyContent: 'center' as const },
+};

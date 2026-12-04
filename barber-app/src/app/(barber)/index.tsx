@@ -4,7 +4,7 @@ import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text
 import { Button, Card, Chip, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { dayLabel, endOfDay, fmtDate, fmtTime, nextDays, startOfDay } from '../../lib/slots';
-import { friendlyError, supabase, type Appointment } from '../../lib/supabase';
+import { friendlyError, supabase, type Appointment, type Staff } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 export default function Agenda() {
@@ -12,6 +12,8 @@ export default function Agenda() {
   const [day, setDay] = useState(startOfDay(new Date()));
   const [items, setItems] = useState<Appointment[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [team, setTeam] = useState<Staff[]>([]);
+  const [who, setWho] = useState<string | null>(null);
   const days = nextDays(14);
 
   const load = useCallback(async () => {
@@ -26,7 +28,11 @@ export default function Agenda() {
     setRefreshing(false);
     if (error) return Alert.alert('שגיאה', friendlyError(error));
     setItems((data as Appointment[]) ?? []);
+    const { data: st } = await supabase.from('staff').select('*').eq('shop_id', shop.id).order('sort').order('created_at');
+    setTeam((st as Staff[]) ?? []);
   }, [shop, day]);
+
+  const shown = who ? items.filter((a) => a.staff_id === who) : items;
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -59,9 +65,16 @@ export default function Agenda() {
         ))}
       </ScrollView>
 
-      <Muted>{items.length === 0 ? 'אין תורים ביום הזה' : `${items.length} תורים`}</Muted>
+      {team.length > 1 && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Chip label="כולם" selected={!who} onPress={() => setWho(null)} />
+          {team.map((t) => <Chip key={t.id} label={t.name} selected={who === t.id} onPress={() => setWho(t.id)} />)}
+        </ScrollView>
+      )}
 
-      {items.map((a) => (
+      <Muted>{shown.length === 0 ? 'אין תורים ביום הזה' : `${shown.length} תורים`}</Muted>
+
+      {shown.map((a) => (
         <Card key={a.id} style={styles.row}>
           <View style={styles.time}>
             <Text style={styles.timeText}>{fmtTime(new Date(a.starts_at))}</Text>
@@ -69,7 +82,7 @@ export default function Agenda() {
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.name}>{a.customer_name}</Text>
-            <Muted>{a.service_name}</Muted>
+            <Muted>{a.service_name}{team.length > 1 ? ` · ${a.staff_name}` : ''}</Muted>
             <Pressable onPress={() => Linking.openURL(`tel:${a.customer_phone}`)}>
               <Text style={styles.phone}>{a.customer_phone}</Text>
             </Pressable>

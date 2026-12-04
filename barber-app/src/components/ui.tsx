@@ -8,7 +8,7 @@ import { colors, radius } from '../lib/theme';
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   if (!scroll) return <View style={styles.screen}>{children}</View>;
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={[styles.screen, { paddingBottom: 130 }]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );

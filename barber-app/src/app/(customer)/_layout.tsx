@@ -1,34 +1,41 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Text, type ColorValue } from 'react-native';
+import { useEffect, useState } from 'react';
+import { FloatingTabBar } from '../../components/TabBar';
 import { Loading } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { SHOP } from '../../lib/shop';
+import { supabase } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
-
-const icon = (glyph: string) => ({ color }: { color: ColorValue }) => (
-  <Text style={{ fontSize: 20, color }}>{glyph}</Text>
-);
 
 export default function CustomerLayout() {
   const { profile, loading } = useAuth();
+  const [logo, setLogo] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.from('shops').select('logo_url').eq('slug', SHOP.slug).maybeSingle()
+      .then(({ data }) => setLogo(data?.logo_url ?? null));
+  }, []);
+
   if (loading) return <Loading />;
   if (profile?.role === 'barber') return <Redirect href="/(barber)" />;
 
   return (
     <Tabs
+      tabBar={(props) => <FloatingTabBar {...(props as unknown as Parameters<typeof FloatingTabBar>[0])} logoUrl={logo} />}
       screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
+        headerStyle: { backgroundColor: colors.primary },
+        headerTintColor: colors.primaryText,
+        headerTitleAlign: 'center',
         headerShadowVisible: false,
-        headerTitleStyle: { fontWeight: '700' },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+        headerTitleStyle: { fontWeight: '800', fontSize: 20 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'ראשי', headerShown: false, tabBarIcon: icon('⌂') }} />
-      <Tabs.Screen name="appointments" options={{ title: 'התורים שלי', tabBarIcon: icon('▦') }} />
-      <Tabs.Screen name="profile" options={{ title: 'פרופיל', tabBarIcon: icon('☺') }} />
+      <Tabs.Screen name="index" options={{ title: SHOP.name, headerShown: false }} />
+      <Tabs.Screen name="appointments" options={{ title: 'התורים שלי' }} />
+      <Tabs.Screen name="gallery" options={{ title: 'העבודות שלנו' }} />
+      <Tabs.Screen name="profile" options={{ title: 'פרופיל' }} />
     </Tabs>
   );
 }

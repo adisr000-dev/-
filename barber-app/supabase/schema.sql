@@ -22,8 +22,34 @@ create table public.shops (
   slug        text not null unique check (slug ~ '^[a-z0-9-]{3,30}$'),
   phone       text,
   address     text,
+  about       text,
+  instagram   text,
+  whatsapp    text,
+  logo_url    text,
+  cover_url   text,
   created_at  timestamptz not null default now()
 );
+
+-- ---------- אנשי צוות (ספרים במספרה) ----------
+create table public.staff (
+  id          uuid primary key default gen_random_uuid(),
+  shop_id     uuid not null references public.shops(id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 40),
+  photo_url   text,
+  active      boolean not null default true,
+  sort        int not null default 0,
+  created_at  timestamptz not null default now()
+);
+create index on public.staff (shop_id);
+
+-- ---------- גלריית עבודות ----------
+create table public.gallery (
+  id          uuid primary key default gen_random_uuid(),
+  shop_id     uuid not null references public.shops(id) on delete cascade,
+  url         text not null,
+  created_at  timestamptz not null default now()
+);
+create index on public.gallery (shop_id, created_at desc);
 
 -- ---------- שירותים (תספורת, זקן וכו') ----------
 create table public.services (
@@ -54,6 +80,8 @@ create table public.appointments (
   shop_id         uuid not null references public.shops(id) on delete cascade,
   service_id      uuid references public.services(id) on delete set null,
   service_name    text not null,
+  staff_id        uuid not null references public.staff(id),
+  staff_name      text not null,
   customer_id     uuid references auth.users(id) on delete set null,
   customer_name   text not null check (char_length(customer_name) between 2 and 60),
   customer_phone  text not null check (customer_phone ~ '^[0-9+\- ]{9,15}$'),
@@ -62,8 +90,8 @@ create table public.appointments (
   status          text not null default 'booked' check (status in ('booked','cancelled')),
   created_at      timestamptz not null default now(),
   check (ends_at > starts_at),
-  -- מונע שני תורים חופפים אצל אותו ספר
-  exclude using gist (shop_id with =, tstzrange(starts_at, ends_at) with &&)
+  -- מונע שני תורים חופפים אצל אותו איש צוות
+  exclude using gist (staff_id with =, tstzrange(starts_at, ends_at) with &&)
     where (status = 'booked')
 );
 create index on public.appointments (shop_id, starts_at);
@@ -75,6 +103,8 @@ create index on public.appointments (customer_id, starts_at);
 -- =========================================================
 alter table public.profiles      enable row level security;
 alter table public.shops         enable row level security;
+alter table public.staff         enable row level security;
+alter table public.gallery       enable row level security;
 alter table public.services      enable row level security;
 alter table public.working_hours enable row level security;
 alter table public.appointments  enable row level security;
@@ -98,6 +128,16 @@ create policy "services owner write" on public.services for all
   using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
   with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
 
+create policy "staff public read" on public.staff for select using (true);
+create policy "staff owner write" on public.staff for all
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
+
+create policy "gallery public read" on public.gallery for select using (true);
+create policy "gallery owner write" on public.gallery for all
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
+
 create policy "hours public read" on public.working_hours for select using (true);
 create policy "hours owner write" on public.working_hours for all
   using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
@@ -117,24 +157,26 @@ create policy "appointments owner all" on public.appointments for all
 
 -- שעות תפוסות ביום מסוים (בלי שמות/טלפונים של לקוחות)
 create or replace function public.get_busy_slots(p_shop_id uuid, p_from timestamptz, p_to timestamptz)
-returns table (starts_at timestamptz, ends_at timestamptz)
+returns table (staff_id uuid, starts_at timestamptz, ends_at timestamptz)
 language sql stable security definer set search_path = public as $$
-  select a.starts_at, a.ends_at
+  select a.staff_id, a.starts_at, a.ends_at
   from appointments a
   where a.shop_id = p_shop_id and a.status = 'booked'
     and a.starts_at < p_to and a.ends_at > p_from
   order by a.starts_at;
 $$;
 
--- קביעת תור על ידי לקוח (בודק שעות פעילות וחפיפות)
+-- קביעת תור על ידי לקוח (בודק שעות פעילות וחפיפות).
+-- p_staff_id ריק = "תמצא לי תור מהיר": התור משובץ לאיש הצוות הראשון שפנוי בשעה הזו
 create or replace function public.book_appointment(
-  p_shop_id uuid, p_service_id uuid, p_starts_at timestamptz,
+  p_shop_id uuid, p_service_id uuid, p_staff_id uuid, p_starts_at timestamptz,
   p_customer_name text, p_customer_phone text
 ) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
   v_service services%rowtype;
   v_hours   working_hours%rowtype;
+  v_staff   staff%rowtype;
   v_local   timestamp;
   v_end     timestamptz;
   v_id      uuid;
@@ -158,14 +200,27 @@ begin
     raise exception 'OUTSIDE_HOURS';
   end if;
 
-  begin
-    insert into appointments (shop_id, service_id, service_name, customer_id, customer_name, customer_phone, starts_at, ends_at)
-    values (p_shop_id, v_service.id, v_service.name, auth.uid(), trim(p_customer_name), trim(p_customer_phone), p_starts_at, v_end)
-    returning id into v_id;
-  exception when exclusion_violation then
-    raise exception 'SLOT_TAKEN';
-  end;
-  return v_id;
+  for v_staff in
+    select * from staff
+     where shop_id = p_shop_id and active and (p_staff_id is null or id = p_staff_id)
+     order by sort, created_at
+  loop
+    begin
+      insert into appointments (shop_id, service_id, service_name, staff_id, staff_name,
+                                customer_id, customer_name, customer_phone, starts_at, ends_at)
+      values (p_shop_id, v_service.id, v_service.name, v_staff.id, v_staff.name,
+              auth.uid(), trim(p_customer_name), trim(p_customer_phone), p_starts_at, v_end)
+      returning id into v_id;
+      return v_id;
+    exception when exclusion_violation then
+      -- תפוס — מנסים את איש הצוות הבא
+    end;
+  end loop;
+
+  if p_staff_id is not null and not exists (select 1 from staff where id = p_staff_id and shop_id = p_shop_id and active) then
+    raise exception 'STAFF_NOT_FOUND';
+  end if;
+  raise exception 'SLOT_TAKEN';
 end;
 $$;
 
@@ -179,15 +234,16 @@ begin
 end;
 $$;
 
--- התורים של הלקוח המחובר, כולל שם המספרה
+-- כל התורים של הלקוח המחובר (עתידיים, שעברו ושבוטלו), כולל שם המספרה
 create or replace function public.my_appointments()
-returns table (id uuid, starts_at timestamptz, ends_at timestamptz, service_name text, status text,
+returns table (id uuid, starts_at timestamptz, ends_at timestamptz, service_name text, staff_name text, status text,
                shop_name text, shop_slug text, shop_address text, shop_phone text)
 language sql stable security definer set search_path = public as $$
-  select a.id, a.starts_at, a.ends_at, a.service_name, a.status, s.name, s.slug, s.address, s.phone
+  select a.id, a.starts_at, a.ends_at, a.service_name, a.staff_name, a.status, s.name, s.slug, s.address, s.phone
   from appointments a join shops s on s.id = a.shop_id
-  where a.customer_id = auth.uid() and a.status = 'booked' and a.ends_at > now()
-  order by a.starts_at;
+  where a.customer_id = auth.uid()
+  order by a.starts_at desc
+  limit 200;
 $$;
 
 revoke all on function public.cancel_my_appointment(uuid) from public;
@@ -196,9 +252,9 @@ grant execute on function public.cancel_my_appointment(uuid) to authenticated;
 grant execute on function public.my_appointments() to authenticated;
 
 revoke all on function public.get_busy_slots(uuid, timestamptz, timestamptz) from public;
-revoke all on function public.book_appointment(uuid, uuid, timestamptz, text, text) from public;
+revoke all on function public.book_appointment(uuid, uuid, uuid, timestamptz, text, text) from public;
 grant execute on function public.get_busy_slots(uuid, timestamptz, timestamptz) to anon, authenticated;
-grant execute on function public.book_appointment(uuid, uuid, timestamptz, text, text) to anon, authenticated;
+grant execute on function public.book_appointment(uuid, uuid, uuid, timestamptz, text, text) to anon, authenticated;
 
 -- =========================================================
 -- כשספר יוצר מספרה: שעות ברירת מחדל (א'-ה' 9-19, ו' 8-14, שבת סגור)
@@ -214,6 +270,7 @@ begin
     (new.id, 4, true,  '09:00', '19:00'),
     (new.id, 5, true,  '08:00', '14:00'),
     (new.id, 6, false, '09:00', '19:00');
+  insert into staff (shop_id, name) values (new.id, new.name);
   insert into services (shop_id, name, duration_min, price) values
     (new.id, 'תספורת גבר', 30, 70),
     (new.id, 'תספורת + זקן', 45, 100),
@@ -269,3 +326,20 @@ begin
 end;
 $$;
 revoke all on function public.create_shop(text, text, text, text, text) from public, anon, authenticated;
+
+-- =========================================================
+-- תמונות (לוגו, תמונת רקע, גלריה, צוות) — Supabase Storage
+-- כל מספרה מעלה רק לתיקייה שלה: shop-media/<shop_id>/...
+-- =========================================================
+insert into storage.buckets (id, name, public) values ('shop-media', 'shop-media', true)
+  on conflict (id) do nothing;
+
+create policy "shop media owner insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'shop-media' and (storage.foldername(name))[1] in
+    (select id::text from public.shops where owner_id = auth.uid()));
+create policy "shop media owner update" on storage.objects for update to authenticated
+  using (bucket_id = 'shop-media' and (storage.foldername(name))[1] in
+    (select id::text from public.shops where owner_id = auth.uid()));
+create policy "shop media owner delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'shop-media' and (storage.foldername(name))[1] in
+    (select id::text from public.shops where owner_id = auth.uid()));

@@ -29,6 +29,8 @@ export type MyAppointment = {
   starts_at: string;
   ends_at: string;
   service_name: string;
+  staff_name: string;
+  status: 'booked' | 'cancelled';
   shop_name: string;
   shop_slug: string;
   shop_address: string | null;
@@ -42,7 +44,25 @@ export type Shop = {
   slug: string;
   phone: string | null;
   address: string | null;
+  about: string | null;
+  instagram: string | null;
+  whatsapp: string | null;
+  logo_url: string | null;
+  cover_url: string | null;
 };
+
+export type Staff = {
+  id: string;
+  shop_id: string;
+  name: string;
+  photo_url: string | null;
+  active: boolean;
+  sort: number;
+};
+
+export type GalleryImage = { id: string; shop_id: string; url: string; created_at: string };
+
+export type BusySlot = { staff_id: string; starts_at: string; ends_at: string };
 
 export type Service = {
   id: string;
@@ -66,6 +86,8 @@ export type Appointment = {
   shop_id: string;
   service_id: string | null;
   service_name: string;
+  staff_id: string;
+  staff_name: string;
   customer_name: string;
   customer_phone: string;
   starts_at: string;
@@ -79,6 +101,7 @@ const ERRORS: Record<string, string> = {
   IN_THE_PAST: 'אי אפשר לקבוע תור לשעה שעברה.',
   TOO_FAR: 'אפשר לקבוע תור עד 60 יום קדימה.',
   CANNOT_CANCEL: 'אי אפשר לבטל את התור הזה (אולי הוא כבר עבר).',
+  STAFF_NOT_FOUND: 'איש הצוות לא נמצא.',
   SERVICE_NOT_FOUND: 'השירות לא נמצא.',
   'Invalid login credentials': 'פרטי הכניסה שגויים.',
   'User already registered': 'המשתמש כבר קיים. נסו להתחבר.',

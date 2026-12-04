@@ -29,6 +29,7 @@ export default function BarberLayout() {
       <Tabs.Screen name="index" options={{ title: 'יומן', tabBarIcon: icon('▦') }} />
       <Tabs.Screen name="services" options={{ title: 'שירותים', tabBarIcon: icon('✂') }} />
       <Tabs.Screen name="hours" options={{ title: 'שעות', tabBarIcon: icon('◷') }} />
+      <Tabs.Screen name="team" options={{ title: 'צוות', tabBarIcon: icon('☺') }} />
       <Tabs.Screen name="settings" options={{ title: 'המספרה', tabBarIcon: icon('⌂') }} />
     </Tabs>
   );
