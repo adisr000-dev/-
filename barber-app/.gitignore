@@ -40,6 +40,5 @@ yarn-error.*
 /ios
 /android
 
-.env
 dist/
 src/lib/current-shop.json
