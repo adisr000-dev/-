@@ -426,6 +426,7 @@ declare
   v_end_local timestamp;
   v_dow       int;
   v_assigned  boolean;
+  v_general   boolean;
   v_is_open   boolean;
   v_open      time;
   v_close     time;
@@ -446,12 +447,17 @@ begin
   v_end_local := v_end at time zone 'Asia/Jerusalem';
   v_dow       := extract(dow from v_local)::int;
   v_assigned  := exists (select 1 from service_staff where service_id = v_service.id);
+  -- "כללי" = איש צוות שלא שויך לאף שירות. שירות בלי שיוך מבוצע על ידי אנשי הצוות הכלליים
+  -- (מי ששויך לשירותים מסוימים, כמו נופר ללייזר, מבצע רק אותם). אם אין כלליים — כולם
+  v_general   := exists (select 1 from staff t where t.shop_id = p_shop_id and t.active
+                         and not exists (select 1 from service_staff ss where ss.staff_id = t.id));
 
   if p_staff_id is not null then
     if not exists (select 1 from staff where id = p_staff_id and shop_id = p_shop_id and active) then
       raise exception 'STAFF_NOT_FOUND';
     end if;
-    if v_assigned and not exists (select 1 from service_staff where service_id = v_service.id and staff_id = p_staff_id) then
+    if (v_assigned and not exists (select 1 from service_staff where service_id = v_service.id and staff_id = p_staff_id))
+       or (not v_assigned and v_general and exists (select 1 from service_staff where staff_id = p_staff_id)) then
       raise exception 'STAFF_NOT_FOR_SERVICE';
     end if;
   end if;
@@ -460,7 +466,10 @@ begin
     select * from staff t
      where t.shop_id = p_shop_id and t.active
        and (p_staff_id is null or t.id = p_staff_id)
-       and (not v_assigned or exists (select 1 from service_staff ss where ss.service_id = v_service.id and ss.staff_id = t.id))
+       and (
+         (v_assigned and exists (select 1 from service_staff ss where ss.service_id = v_service.id and ss.staff_id = t.id))
+         or (not v_assigned and (not v_general or not exists (select 1 from service_staff ss where ss.staff_id = t.id)))
+       )
      order by t.sort, t.created_at
   loop
     v_tried := v_tried + 1;

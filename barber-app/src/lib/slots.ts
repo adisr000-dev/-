@@ -131,10 +131,18 @@ export function hoursForStaff(staffId: string, weekday: number, staffHours: Staf
   return shopHours.find((h) => h.weekday === weekday);
 }
 
-/** אנשי הצוות שמבצעים שירות. שירות בלי שיוך = כולם */
+/**
+ * אנשי הצוות שמבצעים שירות.
+ * שירות ששויכו לו אנשי צוות → רק הם.
+ * שירות בלי שיוך → אנשי הצוות ה"כלליים" (שלא שויכו לאף שירות). מי ששויך לשירותים מסוימים
+ * (למשל נופר ללייזר) מבצע רק אותם. אם אין אף איש צוות כללי → כולם.
+ * (אותו כלל בדיוק נאכף בשרת, בפונקציה book_appointment)
+ */
 export function staffForService<T extends { id: string }>(serviceId: string, team: T[], links: { service_id: string; staff_id: string }[]): T[] {
   const ids = links.filter((l) => l.service_id === serviceId).map((l) => l.staff_id);
-  return ids.length ? team.filter((t) => ids.includes(t.id)) : team;
+  if (ids.length) return team.filter((t) => ids.includes(t.id));
+  const general = team.filter((t) => !links.some((l) => l.staff_id === t.id));
+  return general.length ? general : team;
 }
 
 /** שעות פנויות כשלכל איש צוות יש שעות משלו. מחזיר לכל שעה את הראשון שפנוי בה */

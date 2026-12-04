@@ -5,6 +5,7 @@ import { Button, Card, Chip, Field, Muted, Screen, Toggle } from '../../componen
 import { useAuth } from '../../lib/auth';
 import { ask, notify } from '../../lib/dialog';
 import { friendlyError, supabase, type Service, type ServiceStaff, type Staff } from '../../lib/supabase';
+import { staffForService } from '../../lib/slots';
 import { colors } from '../../lib/theme';
 
 type Draft = { name: string; duration: string; price: string; category: string; staff: string[] };
@@ -35,10 +36,7 @@ export default function Services() {
 
   const categories = [...new Set(['מספרה', 'קליניקה', ...list.map((s) => s.category?.trim()).filter(Boolean)])] as string[];
   const staffOf = (id: string) => links.filter((l) => l.service_id === id).map((l) => l.staff_id);
-  const staffNames = (id: string) => {
-    const ids = staffOf(id);
-    return ids.length ? team.filter((t) => ids.includes(t.id)).map((t) => t.name).join(', ') : 'כל הצוות';
-  };
+  const staffNames = (id: string) => staffForService(id, team.filter((t) => t.active), links).map((t) => t.name).join(', ') || '—';
 
   function open(s: Service | 'new') {
     if (s === 'new') {
@@ -120,7 +118,7 @@ export default function Services() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {team.map((t) => <Chip key={t.id} label={t.name} selected={draft.staff.includes(t.id)} onPress={() => toggleStaff(t.id)} />)}
           </View>
-          <Muted style={{ fontSize: 13 }}>{draft.staff.length ? 'רק מי שמסומן יופיע ללקוח בשירות הזה' : 'אף אחד לא מסומן = כל הצוות מבצע את השירות'}</Muted>
+          <Muted style={{ fontSize: 13 }}>{draft.staff.length ? 'רק מי שמסומן יופיע ללקוח בשירות הזה' : 'אף אחד לא מסומן = כל מי שלא שויך לשירותים מסוימים (למשל לא נופר, אם היא משויכת ללייזר)'}</Muted>
         </>
       )}
       <Button title={s ? 'שמירה' : 'הוספת השירות'} onPress={save} loading={saving} />

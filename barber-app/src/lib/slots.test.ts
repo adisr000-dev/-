@@ -66,7 +66,10 @@ test('staff with own hours uses them; others use shop hours', () => {
 test('staffForService: unassigned service = everyone', () => {
   const team = [{ id: 'm' }, { id: 'n' }];
   assert.deepEqual(staffForService('laser', team, [{ service_id: 'laser', staff_id: 'n' }]).map((t) => t.id), ['n']);
-  assert.deepEqual(staffForService('cut', team, [{ service_id: 'laser', staff_id: 'n' }]).map((t) => t.id), ['m', 'n']);
+  // נופר שויכה ללייזר → לא מבצעת שירותים שלא שויכו
+  assert.deepEqual(staffForService('cut', team, [{ service_id: 'laser', staff_id: 'n' }]).map((t) => t.id), ['m']);
+  // אין שיוכים בכלל → כולם
+  assert.deepEqual(staffForService('cut', team, []).map((t) => t.id), ['m', 'n']);
 });
 
 test('slots by staff hours respect each person hours', () => {
