@@ -83,6 +83,27 @@ p{margin:.5em 0}
 .end{background:var(--ink);color:var(--bg)}
 .end a{color:var(--bg)}
 @media(max-width:600px){body{font-size:16px}.cost{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:flex;gap:12px}.stack td::before{content:attr(data-l);flex:none;width:6.5em;color:var(--mut)}}
+
+.printonly{display:none}
+@media print{
+ @page{size:A4;margin:12mm}
+ :root{color-scheme:light}
+ body{font-size:13.5px;background:#fff;color:#17181b}
+ .toc,.cp,.tabs,#tabname,#gprompt,.ba input,.ba .knob{display:none!important}
+ .pr:has(#gprompt){display:none}
+ .printonly{display:block}
+ .band{padding:14px 0}
+ .hero{grid-template-columns:1fr 1fr!important}
+ .ba{max-height:none;aspect-ratio:9/11}
+ .step{grid-template-columns:1.3fr .7fr!important;padding-block:16px;break-inside:auto}
+ .step h3{break-after:avoid}
+ .pr{break-inside:avoid}
+ .pr pre{font-size:12.5px}
+ .side img,.clip{max-height:340px;object-fit:cover}
+ .end{background:#17181b!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .top,.num,.tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ a{color:#2450d6}
+}
 </style>
 </head>
 <body>
@@ -198,6 +219,7 @@ p{margin:.5em 0}
    <p>פותחים את Gemini, מעלים רינדור אחד ומדביקים את הפרומפט של החדר. מתחילים צ'אט חדש לכל תמונה.</p>
    <div class="tabs" role="tablist" id="tabs"></div>
    <div class="pr"><div class="bar"><span id="tabname"></span><button class="cp">העתקה</button></div><pre dir="ltr" id="gprompt"></pre></div>
+   <div class="printonly"><div class="pr"><div class="bar">פרומפט ל־Gemini · סלון</div><pre dir="ltr">Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, walls, windows and furniture positions. Modern clean style: warm white walls with subtle texture, natural light oak plank flooring with real wood grain, light grey linen sofa with soft cushions and a throw blanket, round oak coffee table with a ceramic vase and coffee-table books, cream wool rug, tall white wardrobe with matte finish, real lush green plant in a ceramic pot, slim black floor lamp. Soft natural daylight streaming through the windows with gentle shadows, sheer white curtains. Shot on a full-frame camera, 24mm lens, eye level, high dynamic range, architectural digest style, photorealistic materials, no CGI look. Vertical 9:16 format.</pre></div><div class="pr"><div class="bar">פרומפט ל־Gemini · מטבח</div><pre dir="ltr">Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, kitchen cabinets, window and furniture positions. Modern clean style: handleless matte white kitchen cabinets, light stone countertop with subtle veining, built-in black oven, brushed steel faucet, white tile floor in the kitchen and natural light oak floor in the dining area. Round solid oak dining table with oak chairs, matte black cone pendant lamp glowing warmly above the table, a small bowl of fruit and a ceramic jug on the table. Soft natural daylight from the window, realistic reflections and shadows. Shot on a full-frame camera, 24mm lens, eye level, architectural digest style, photorealistic, no CGI look. Vertical 9:16 format.</pre></div><div class="pr"><div class="bar">פרומפט ל־Gemini · חדר הורים</div><pre dir="ltr">Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, bed position, window and nightstands. Modern clean style: queen bed with light oak frame and upholstered beige headboard, crisp white linen bedding with natural wrinkles, sand-colored throw blanket at the foot of the bed, plush pillows, two oak nightstands with white globe table lamps glowing softly, cream textured rug, warm white walls. Soft morning daylight through the window with sheer curtains, cozy calm atmosphere. Shot on a full-frame camera, 24mm lens, eye level, architectural digest style, photorealistic textures, no CGI look. Vertical 9:16 format.</pre></div><div class="pr"><div class="bar">פרומפט ל־Gemini · חדר עבודה</div><pre dir="ltr">Transform this 3D render into an ultra-realistic professional interior photograph. Keep the exact same room layout, camera angle, windows, bed and desk positions. Modern clean style: compact home office and guest room, light oak single bed with white and sand bedding, minimalist oak desk with a monitor, a small plant and a desk lamp, black ergonomic office chair, natural light oak plank floor, warm white walls. Bright natural daylight through the two windows with sheer curtains, realistic soft shadows. Shot on a full-frame camera, 24mm lens, eye level, architectural digest style, photorealistic, no CGI look. Vertical 9:16 format.</pre></div></div>
    <div class="tip">אם Gemini מזיז קירות או רהיטים, כותבים לו: <span dir="ltr">Keep the layout exactly like the original image, only make it photorealistic</span></div>
   </div>
   <div class="side pair" id="cmp">
