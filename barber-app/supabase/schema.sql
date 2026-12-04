@@ -98,6 +98,13 @@ create index on public.appointments (shop_id, starts_at);
 create index on public.appointments (customer_id, starts_at);
 
 
+-- גישה לטבלאות דרך האפליקציה (מה שמותר בפועל נקבע בכללי ה-RLS למטה)
+grant usage on schema public to anon, authenticated;
+grant select on public.shops, public.services, public.working_hours, public.staff, public.gallery to anon, authenticated;
+grant insert, update, delete on public.services, public.working_hours, public.staff, public.gallery, public.appointments to authenticated;
+grant select on public.appointments, public.profiles to authenticated;
+grant update on public.shops to authenticated;
+
 -- =========================================================
 -- הרשאות (RLS): כל ספר רואה ועורך רק את הנתונים שלו
 -- =========================================================
