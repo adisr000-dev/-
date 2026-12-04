@@ -1,0 +1,65 @@
+// חישוב שעות פנויות לתור. פונקציות טהורות — נבדקות ב-slots.test.ts
+
+export type Range = { start: Date; end: Date };
+export type DayHours = { is_open: boolean; open_time: string; close_time: string };
+
+export const SLOT_STEP_MIN = 15;
+
+function atTime(day: Date, hhmm: string): Date {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date(day);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+/** כל שעות ההתחלה האפשריות ביום נתון לשירות באורך durationMin */
+export function availableSlots(
+  day: Date,
+  hours: DayHours | undefined,
+  durationMin: number,
+  busy: Range[],
+  now: Date = new Date(),
+  stepMin: number = SLOT_STEP_MIN,
+): Date[] {
+  if (!hours || !hours.is_open) return [];
+  const open = atTime(day, hours.open_time);
+  const close = atTime(day, hours.close_time);
+  const result: Date[] = [];
+  for (let t = open.getTime(); t + durationMin * 60000 <= close.getTime(); t += stepMin * 60000) {
+    const start = new Date(t);
+    const end = new Date(t + durationMin * 60000);
+    if (start <= now) continue;
+    const clash = busy.some((b) => start < b.end && end > b.start);
+    if (!clash) result.push(start);
+  }
+  return result;
+}
+
+/** הימים הקרובים (כולל היום) */
+export function nextDays(count: number, from: Date = new Date()): Date[] {
+  const base = new Date(from);
+  base.setHours(0, 0, 0, 0);
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(base);
+    d.setDate(base.getDate() + i);
+    return d;
+  });
+}
+
+export const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+export const endOfDay = (d: Date) => { const x = new Date(d); x.setHours(23, 59, 59, 999); return x; };
+
+const DAY_NAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+export const dayName = (weekday: number) => DAY_NAMES[weekday];
+
+export const fmtTime = (d: Date) =>
+  `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+export const fmtDate = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`;
+
+export function dayLabel(d: Date, today: Date = new Date()): string {
+  const diff = Math.round((startOfDay(d).getTime() - startOfDay(today).getTime()) / 86400000);
+  if (diff === 0) return 'היום';
+  if (diff === 1) return 'מחר';
+  return `יום ${dayName(d.getDay())}`;
+}
