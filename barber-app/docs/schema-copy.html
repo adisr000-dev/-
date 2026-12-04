@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>קוד מסד הנתונים</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, step-by-step helper for a non-coder on a phone
+   IDEA: a work order card from the barbershop counter
+   PICTURE: one big copy button, the code folded below
+   COLOUR and TYPE: black and warm white, brass accent; Heebo
+   LAYOUT: single column, steps, sticky copy button */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f0,#141312);--ink:light-dark(#1a1a1a,#f2efe9);--card:light-dark(#fff,#1f1d1b);--line:light-dark(#e4e0d8,#33302c);--acc:#c8a04a;--muted:light-dark(#6b6b6b,#a9a39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Heebo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;font-weight:900;text-wrap:balance}
+p{margin:0 0 14px;color:var(--muted)}
+ol{margin:0 0 22px;padding-inline-start:22px}li{margin-bottom:8px}b{color:var(--ink)}
+.copy{position:sticky;top:10px;z-index:2;width:100%;height:64px;border:0;border-radius:16px;background:#111;color:#fff;font:700 20px Heebo,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.copy:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.copy.ok{background:#2e7d32}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+summary{cursor:pointer;font-weight:700}
+pre{overflow-x:auto;direction:ltr;text-align:left;font:13px/1.5 ui-monospace,Menlo,monospace;margin:12px 0 0;white-space:pre}
+.note{font-size:14px;margin-top:18px}
+</style></head><body><main>
+<h1>קוד מסד הנתונים</h1>
+<p>לחיצה אחת מעתיקה את כל הקוד, ואז מדביקים אותו ב־Supabase.</p>
+<ol>
+<li>לוחצים על הכפתור השחור למטה (הוא יהפוך לירוק ✓)</li>
+<li>ב־Supabase: תפריט ☰ ← <b>SQL Editor</b> ← <b>New query</b></li>
+<li>לוחצים בתוך השדה הריק ← <b>הדבקה</b></li>
+<li>לוחצים <b>Run</b>. אמור להופיע <b>Success</b></li>
+</ol>
+<button class="copy" id="copy" type="button">העתקת הקוד</button>
+<details><summary>הצגת הקוד (352 שורות)</summary><pre id="sql">-- =========================================================
+-- תור לספר — מבנה מסד הנתונים (Supabase / Postgres)
+-- מריצים פעם אחת: Supabase → SQL Editor → מדביקים הכל → Run
+-- =========================================================
+
+create extension if not exists btree_gist;
+
+-- ---------- פרופילים: כל משתמש הוא לקוח או ספר ----------
+create table public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  role        text not null default &#x27;customer&#x27; check (role in (&#x27;customer&#x27;,&#x27;barber&#x27;)),
+  full_name   text,
+  phone       text,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- מספרות (כל ספר/מספרה = עסק אחד במערכת) ----------
+create table public.shops (
+  id          uuid primary key default gen_random_uuid(),
+  owner_id    uuid not null unique references auth.users(id) on delete cascade,
+  name        text not null check (char_length(name) between 2 and 60),
+  slug        text not null unique check (slug ~ &#x27;^[a-z0-9-]{3,30}$&#x27;),
+  phone       text,
+  address     text,
+  about       text,
+  instagram   text,
+  whatsapp    text,
+  logo_url    text,
+  cover_url   text,
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- אנשי צוות (ספרים במספרה) ----------
+create table public.staff (
+  id          uuid primary key default gen_random_uuid(),
+  shop_id     uuid not null references public.shops(id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 40),
+  photo_url   text,
+  active      boolean not null default true,
+  sort        int not null default 0,
+  created_at  timestamptz not null default now()
+);
+create index on public.staff (shop_id);
+
+-- ---------- גלריית עבודות ----------
+create table public.gallery (
+  id          uuid primary key default gen_random_uuid(),
+  shop_id     uuid not null references public.shops(id) on delete cascade,
+  url         text not null,
+  created_at  timestamptz not null default now()
+);
+create index on public.gallery (shop_id, created_at desc);
+
+-- ---------- שירותים (תספורת, זקן וכו&#x27;) ----------
+create table public.services (
+  id            uuid primary key default gen_random_uuid(),
+  shop_id       uuid not null references public.shops(id) on delete cascade,
+  name          text not null check (char_length(name) between 1 and 60),
+  duration_min  int  not null check (duration_min between 5 and 480),
+  price         numeric(8,2) not null default 0 check (price &gt;= 0),
+  active        boolean not null default true,
+  created_at    timestamptz not null default now()
+);
+create index on public.services (shop_id);
+
+-- ---------- שעות פעילות (0=ראשון ... 6=שבת) ----------
+create table public.working_hours (
+  shop_id    uuid not null references public.shops(id) on delete cascade,
+  weekday    smallint not null check (weekday between 0 and 6),
+  is_open    boolean not null default true,
+  open_time  time not null default &#x27;09:00&#x27;,
+  close_time time not null default &#x27;19:00&#x27;,
+  primary key (shop_id, weekday),
+  check (close_time &gt; open_time)
+);
+
+-- ---------- תורים ----------
+create table public.appointments (
+  id              uuid primary key default gen_random_uuid(),
+  shop_id         uuid not null references public.shops(id) on delete cascade,
+  service_id      uuid references public.services(id) on delete set null,
+  service_name    text not null,
+  staff_id        uuid not null references public.staff(id),
+  staff_name      text not null,
+  customer_id     uuid references auth.users(id) on delete set null,
+  customer_name   text not null check (char_length(customer_name) between 2 and 60),
+  customer_phone  text not null check (customer_phone ~ &#x27;^[0-9+\- ]{9,15}$&#x27;),
+  starts_at       timestamptz not null,
+  ends_at         timestamptz not null,
+  status          text not null default &#x27;booked&#x27; check (status in (&#x27;booked&#x27;,&#x27;cancelled&#x27;)),
+  created_at      timestamptz not null default now(),
+  check (ends_at &gt; starts_at),
+  -- מונע שני תורים חופפים אצל אותו איש צוות
+  exclude using gist (staff_id with =, tstzrange(starts_at, ends_at) with &amp;&amp;)
+    where (status = &#x27;booked&#x27;)
+);
+create index on public.appointments (shop_id, starts_at);
+create index on public.appointments (customer_id, starts_at);
+
+
+-- גישה לטבלאות דרך האפליקציה (מה שמותר בפועל נקבע בכללי ה-RLS למטה)
+grant usage on schema public to anon, authenticated;
+grant select on public.shops, public.services, public.working_hours, public.staff, public.gallery to anon, authenticated;
+grant insert, update, delete on public.services, public.working_hours, public.staff, public.gallery, public.appointments to authenticated;
+grant select on public.appointments, public.profiles to authenticated;
+grant update on public.shops to authenticated;
+
+-- =========================================================
+-- הרשאות (RLS): כל ספר רואה ועורך רק את הנתונים שלו
+-- =========================================================
+alter table public.profiles      enable row level security;
+alter table public.shops         enable row level security;
+alter table public.staff         enable row level security;
+alter table public.gallery       enable row level security;
+alter table public.services      enable row level security;
+alter table public.working_hours enable row level security;
+alter table public.appointments  enable row level security;
+
+-- פרופיל: כל משתמש רואה ועורך רק את עצמו
+create policy &quot;profiles self read&quot;   on public.profiles for select using (id = auth.uid());
+create policy &quot;profiles self update&quot; on public.profiles for update using (id = auth.uid()) with check (id = auth.uid());
+
+-- מספרות: כולם יכולים לראות פרטים בסיסיים (לדף ההזמנה), רק הבעלים עורך.
+-- פתיחת מספרה חדשה — רק אתה, דרך הפונקציה create_shop (ראו SETUP.md)
+create policy &quot;shops public read&quot;  on public.shops for select using (true);
+create policy &quot;shops owner update&quot; on public.shops for update using (owner_id = auth.uid());
+
+-- לקוח יכול לעדכן רק שם וטלפון בפרופיל, לא את התפקיד
+revoke update on public.profiles from anon, authenticated;
+grant update (full_name, phone) on public.profiles to authenticated;
+
+-- שירותים ושעות: קריאה ציבורית, עריכה רק לבעלים
+create policy &quot;services public read&quot; on public.services for select using (true);
+create policy &quot;services owner write&quot; on public.services for all
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
+
+create policy &quot;staff public read&quot; on public.staff for select using (true);
+create policy &quot;staff owner write&quot; on public.staff for all
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
+
+create policy &quot;gallery public read&quot; on public.gallery for select using (true);
+create policy &quot;gallery owner write&quot; on public.gallery for all
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
+
+create policy &quot;hours public read&quot; on public.working_hours for select using (true);
+create policy &quot;hours owner write&quot; on public.working_hours for all
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
+
+-- תורים: הספר רואה ועורך את התורים במספרה שלו; לקוח רואה רק את התורים שלו
+-- (לקוחות קובעים ומבטלים דרך הפונקציות book_appointment / cancel_my_appointment)
+create policy &quot;appointments customer read&quot; on public.appointments for select
+  using (customer_id = auth.uid());
+create policy &quot;appointments owner all&quot; on public.appointments for all
+  using (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()))
+  with check (exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
+
+-- =========================================================
+-- פונקציות ציבוריות לדף ההזמנה
+-- =========================================================
+
+-- שעות תפוסות ביום מסוים (בלי שמות/טלפונים של לקוחות)
+create or replace function public.get_busy_slots(p_shop_id uuid, p_from timestamptz, p_to timestamptz)
+returns table (staff_id uuid, starts_at timestamptz, ends_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select a.staff_id, a.starts_at, a.ends_at
+  from appointments a
+  where a.shop_id = p_shop_id and a.status = &#x27;booked&#x27;
+    and a.starts_at &lt; p_to and a.ends_at &gt; p_from
+  order by a.starts_at;
+$$;
+
+-- קביעת תור על ידי לקוח (בודק שעות פעילות וחפיפות).
+-- p_staff_id ריק = &quot;תמצא לי תור מהיר&quot;: התור משובץ לאיש הצוות הראשון שפנוי בשעה הזו
+create or replace function public.book_appointment(
+  p_shop_id uuid, p_service_id uuid, p_staff_id uuid, p_starts_at timestamptz,
+  p_customer_name text, p_customer_phone text
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_service services%rowtype;
+  v_hours   working_hours%rowtype;
+  v_staff   staff%rowtype;
+  v_local   timestamp;
+  v_end     timestamptz;
+  v_id      uuid;
+begin
+  select * into v_service from services
+   where id = p_service_id and shop_id = p_shop_id and active;
+  if not found then raise exception &#x27;SERVICE_NOT_FOUND&#x27;; end if;
+
+  if p_starts_at &lt; now() then raise exception &#x27;IN_THE_PAST&#x27;; end if;
+  if p_starts_at &gt; now() + interval &#x27;60 days&#x27; then raise exception &#x27;TOO_FAR&#x27;; end if;
+
+  v_end   := p_starts_at + make_interval(mins =&gt; v_service.duration_min);
+  v_local := p_starts_at at time zone &#x27;Asia/Jerusalem&#x27;;
+
+  select * into v_hours from working_hours
+   where shop_id = p_shop_id and weekday = extract(dow from v_local)::int;
+  if not found or not v_hours.is_open
+     or v_local::time &lt; v_hours.open_time
+     or (v_end at time zone &#x27;Asia/Jerusalem&#x27;)::time &gt; v_hours.close_time
+     or (v_end at time zone &#x27;Asia/Jerusalem&#x27;)::date &lt;&gt; v_local::date then
+    raise exception &#x27;OUTSIDE_HOURS&#x27;;
+  end if;
+
+  for v_staff in
+    select * from staff
+     where shop_id = p_shop_id and active and (p_staff_id is null or id = p_staff_id)
+     order by sort, created_at
+  loop
+    begin
+      insert into appointments (shop_id, service_id, service_name, staff_id, staff_name,
+                                customer_id, customer_name, customer_phone, starts_at, ends_at)
+      values (p_shop_id, v_service.id, v_service.name, v_staff.id, v_staff.name,
+              auth.uid(), trim(p_customer_name), trim(p_customer_phone), p_starts_at, v_end)
+      returning id into v_id;
+      return v_id;
+    exception when exclusion_violation then
+      -- תפוס — מנסים את איש הצוות הבא
+    end;
+  end loop;
+
+  if p_staff_id is not null and not exists (select 1 from staff where id = p_staff_id and shop_id = p_shop_id and active) then
+    raise exception &#x27;STAFF_NOT_FOUND&#x27;;
+  end if;
+  raise exception &#x27;SLOT_TAKEN&#x27;;
+end;
+$$;
+
+-- ביטול תור על ידי הלקוח שקבע אותו (רק תור עתידי)
+create or replace function public.cancel_my_appointment(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update appointments set status = &#x27;cancelled&#x27;
+   where id = p_id and customer_id = auth.uid() and status = &#x27;booked&#x27; and starts_at &gt; now();
+  if not found then raise exception &#x27;CANNOT_CANCEL&#x27;; end if;
+end;
+$$;
+
+-- כל התורים של הלקוח המחובר (עתידיים, שעברו ושבוטלו), כולל שם המספרה
+create or replace function public.my_appointments()
+returns table (id uuid, starts_at timestamptz, ends_at timestamptz, service_name text, staff_name text, status text,
+               shop_name text, shop_slug text, shop_address text, shop_phone text)
+language sql stable security definer set search_path = public as $$
+  select a.id, a.starts_at, a.ends_at, a.service_name, a.staff_name, a.status, s.name, s.slug, s.address, s.phone
+  from appointments a join shops s on s.id = a.shop_id
+  where a.customer_id = auth.uid()
+  order by a.starts_at desc
+  limit 200;
+$$;
+
+revoke all on function public.cancel_my_appointment(uuid) from public;
+revoke all on function public.my_appointments() from public;
+grant execute on function public.cancel_my_appointment(uuid) to authenticated;
+grant execute on function public.my_appointments() to authenticated;
+
+revoke all on function public.get_busy_slots(uuid, timestamptz, timestamptz) from public;
+revoke all on function public.book_appointment(uuid, uuid, uuid, timestamptz, text, text) from public;
+grant execute on function public.get_busy_slots(uuid, timestamptz, timestamptz) to anon, authenticated;
+grant execute on function public.book_appointment(uuid, uuid, uuid, timestamptz, text, text) to anon, authenticated;
+
+-- =========================================================
+-- כשספר יוצר מספרה: שעות ברירת מחדל (א&#x27;-ה&#x27; 9-19, ו&#x27; 8-14, שבת סגור)
+-- =========================================================
+create or replace function public.seed_shop_defaults() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into working_hours (shop_id, weekday, is_open, open_time, close_time) values
+    (new.id, 0, true,  &#x27;09:00&#x27;, &#x27;19:00&#x27;),
+    (new.id, 1, true,  &#x27;09:00&#x27;, &#x27;19:00&#x27;),
+    (new.id, 2, true,  &#x27;09:00&#x27;, &#x27;19:00&#x27;),
+    (new.id, 3, true,  &#x27;09:00&#x27;, &#x27;19:00&#x27;),
+    (new.id, 4, true,  &#x27;09:00&#x27;, &#x27;19:00&#x27;),
+    (new.id, 5, true,  &#x27;08:00&#x27;, &#x27;14:00&#x27;),
+    (new.id, 6, false, &#x27;09:00&#x27;, &#x27;19:00&#x27;);
+  insert into staff (shop_id, name) values (new.id, new.name);
+  insert into services (shop_id, name, duration_min, price) values
+    (new.id, &#x27;תספורת גבר&#x27;, 30, 70),
+    (new.id, &#x27;תספורת + זקן&#x27;, 45, 100),
+    (new.id, &#x27;סידור זקן&#x27;, 15, 40);
+  return new;
+end;
+$$;
+
+create trigger shops_seed_defaults after insert on public.shops
+  for each row execute function public.seed_shop_defaults();
+
+-- =========================================================
+-- כשמשתמש נרשם: יוצרים לו פרופיל לפי מה שבחר (לקוח / ספר)
+-- =========================================================
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  -- כל מי שנרשם דרך האפליקציה הוא לקוח. ספרים נוצרים רק עם create_shop
+  insert into profiles (id, role, full_name, phone) values (
+    new.id,
+    &#x27;customer&#x27;,
+    nullif(trim(new.raw_user_meta_data-&gt;&gt;&#x27;full_name&#x27;), &#x27;&#x27;),
+    nullif(trim(new.raw_user_meta_data-&gt;&gt;&#x27;phone&#x27;), &#x27;&#x27;)
+  );
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- =========================================================
+-- פתיחת מספרה ללקוח עסקי חדש — רק אתה מריץ את זה (SQL Editor)
+-- 1. Authentication → Users → Add user: אימייל וסיסמה לבעל העסק
+--    (מסמנים Auto Confirm User)
+-- 2. select create_shop(&#x27;dani@dani-barber.app&#x27;, &#x27;המספרה של דני&#x27;, &#x27;dani-barber&#x27;, &#x27;050-1234567&#x27;, &#x27;הרצל 1, תל אביב&#x27;);
+-- =========================================================
+create or replace function public.create_shop(
+  p_owner_email text, p_name text, p_slug text, p_phone text default null, p_address text default null
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_user uuid;
+  v_shop uuid;
+begin
+  select id into v_user from auth.users where lower(email) = lower(p_owner_email);
+  if v_user is null then raise exception &#x27;USER_NOT_FOUND: צרו קודם משתמש עם האימייל %&#x27;, p_owner_email; end if;
+  update profiles set role = &#x27;barber&#x27; where id = v_user;
+  insert into shops (owner_id, name, slug, phone, address)
+  values (v_user, p_name, lower(p_slug), p_phone, p_address)
+  returning id into v_shop;
+  return v_shop;
+end;
+$$;
+revoke all on function public.create_shop(text, text, text, text, text) from public, anon, authenticated;
+
+-- =========================================================
+-- תמונות (לוגו, תמונת רקע, גלריה, צוות) — Supabase Storage
+-- כל מספרה מעלה רק לתיקייה שלה: shop-media/&lt;shop_id&gt;/...
+-- =========================================================
+insert into storage.buckets (id, name, public) values (&#x27;shop-media&#x27;, &#x27;shop-media&#x27;, true)
+  on conflict (id) do nothing;
+
+create policy &quot;shop media owner insert&quot; on storage.objects for insert to authenticated
+  with check (bucket_id = &#x27;shop-media&#x27; and (storage.foldername(name))[1] in
+    (select id::text from public.shops where owner_id = auth.uid()));
+create policy &quot;shop media owner update&quot; on storage.objects for update to authenticated
+  using (bucket_id = &#x27;shop-media&#x27; and (storage.foldername(name))[1] in
+    (select id::text from public.shops where owner_id = auth.uid()));
+create policy &quot;shop media owner delete&quot; on storage.objects for delete to authenticated
+  using (bucket_id = &#x27;shop-media&#x27; and (storage.foldername(name))[1] in
+    (select id::text from public.shops where owner_id = auth.uid()));
+</pre></details>
+<p class="note">אם מופיעה הודעה באדום, צלמו אותה ושלחו לי.</p>
+</main>
+<script>{
+const b=document.getElementById('copy'),src=document.getElementById('sql').textContent;
+b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(src);}
+  catch(e){const t=document.createElement('textarea');t.value=src;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove();}
+  b.textContent='הועתק ✓ עכשיו מדביקים ב־Supabase';b.classList.add('ok');
+});
+}</script></body></html>
