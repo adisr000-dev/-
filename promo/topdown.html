@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#fbf9f4}canvas{display:block}</style></head><body>
+<canvas id="c" width="2260" height="2000"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
+r.setSize(2260,2000,false); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=0.82;
+r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+const s=new THREE.Scene(); s.background=new THREE.Color(0xfbf9f4);
+const pm=new THREE.PMREMGenerator(r); s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture; s.environmentIntensity=0.55;
+const sun=new THREE.DirectionalLight(0xfff3e2,3.4); sun.position.set(-7,10,-9); sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096); Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8}); sun.shadow.bias=-0.0004; sun.shadow.radius=4;
+s.add(sun,new THREE.HemisphereLight(0xffffff,0x6a6050,0.35));
+const zc=((-60-457)/109.5+(940-457)/109.5)/2, hw=(1130/109.5)/2, hh=(1000/109.5)/2;
+const cam=new THREE.OrthographicCamera(-hw,hw,hh,-hh,0.1,60); cam.position.set(0,25,zc); cam.up.set(0,0,-1); cam.lookAt(0,0,zc);
+new GLTFLoader().load('assets/apartment.json',g=>{
+  g.scene.traverse(o=>{ if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
+    const C={MAT_wall:0x33302c,MAT_floor_oak:0xc49a6c,MAT_tile_floor:0xe2ddd3,MAT_tile_bath:0xc9d6da,MAT_window_frames:0x33302c};if(C[o.material.name]!==undefined){o.material=o.material.clone();o.material.map=null;o.material.color.setHex(C[o.material.name]);o.material.roughness=.85;}
+    if(o.material.name==='MAT_glass'){o.material.transparent=true;o.material.opacity=.25;} } });
+  for(const n of g.scene.children){ if(n.name==='ARCH_ceiling') n.visible=false; if(n.name.startsWith('FUR_pendant')) n.visible=false; }
+  s.add(g.scene); r.render(s,cam); window.done=true;
+});
+</script></body></html>

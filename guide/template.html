@@ -36,6 +36,9 @@ p{margin:.5em 0}
 .ba{position:relative;aspect-ratio:9/12;max-height:78svh;width:100%;border-radius:22px;overflow:hidden;background:var(--paper);box-shadow:0 1px 0 #e3ddd0,0 24px 60px -30px rgba(40,30,10,.45);touch-action:pan-y}
 .ba svg.plan{position:absolute;left:5%;top:50%;transform:translateY(-50%);width:90%;height:auto}
 .ba .real{position:absolute;inset:0;background:url(img/real_living.jpg) center 60%/cover;clip-path:inset(0 0 0 var(--x,50%))}
+#ba{aspect-ratio:1130/1000;max-height:none;height:auto;align-self:start}
+#ba svg.plan{left:0;top:0;transform:none;width:100%;height:100%}
+#ba .real{background:#fbf9f4 url(img/topdown.jpg) center/contain no-repeat}
 .ba .knob{position:absolute;top:0;bottom:0;left:var(--x,50%);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .ba .knob::after{content:"⟷";position:absolute;top:50%;left:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff;color:#17181b;display:grid;place-items:center;font-size:24px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
