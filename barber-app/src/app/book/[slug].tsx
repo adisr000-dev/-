@@ -122,7 +122,7 @@ export default function Book() {
           {shop.phone ? <Muted>לשינוי או ביטול: {shop.phone}</Muted> : null}
         </Card>
         {session && profile?.role === 'customer' ? (
-          <Button title="לתורים שלי" onPress={() => router.replace('/(customer)')} />
+          <Button title="לתורים שלי" onPress={() => router.replace('/(customer)/appointments')} />
         ) : (
           <Card>
             <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>רוצים לקבוע בפעם הבאה בלחיצה?</Text>
