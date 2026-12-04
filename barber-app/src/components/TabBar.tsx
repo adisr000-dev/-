@@ -8,7 +8,7 @@ import { colors } from '../lib/theme';
 
 type Props = {
   state: { index: number; routes: { key: string; name: string }[] };
-  navigation: { navigate: (name: string) => void };
+  navigation?: { navigate?: (name: string) => void };
   logoUrl?: string | null;
 };
 
@@ -25,10 +25,16 @@ export function FloatingTabBar({ state, navigation, logoUrl }: Props) {
   const routes = state.routes.filter((r) => ICONS[r.name]);
   const half = Math.ceil(routes.length / 2);
 
+  // מעבר בין לשוניות: אם הסרגל קיבל navigation משתמשים בו, אחרת בנתיב ישיר
+  const go = (name: string) => {
+    if (navigation?.navigate) navigation.navigate(name);
+    else router.navigate(name === 'index' ? '/(customer)' : (`/(customer)/${name}` as never));
+  };
+
   const tab = (r: { key: string; name: string }) => {
     const focused = state.routes[state.index]?.key === r.key;
     return (
-      <Pressable key={r.key} onPress={() => navigation.navigate(r.name)} style={[styles.tab, focused && styles.tabActive]} hitSlop={6}>
+      <Pressable key={r.key} onPress={() => go(r.name)} style={[styles.tab, focused && styles.tabActive]} hitSlop={6}>
         <Feather name={ICONS[r.name]} size={24} color={focused ? '#fff' : 'rgba(255,255,255,0.6)'} />
       </Pressable>
     );
