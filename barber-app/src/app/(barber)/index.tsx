@@ -10,12 +10,12 @@ import { useAuth } from '../../lib/auth';
 import { customersFrom, samePhone, searchBookings, type Customer } from '../../lib/customers';
 import { notify } from '../../lib/dialog';
 import {
-  addDays, DAY_LETTERS, fmtDate, isoDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, startOfDay, toMin, weekStart,
+  addDays, DAY_LETTERS, fmtDate, isoDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../../lib/slots';
-import { friendlyError, supabase, type Appointment, type Service, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
+import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
-const STEP = 15;
+const DEFAULT_STEP = 15;
 const ROW_H = 60; // גובה של רבע שעה — גדול וקריא, כמו ביומן
 const FREE = '#E6F6EA'; // משבצת פנויה
 const CLOSED = '#FBE6EC'; // מחוץ לשעות הפעילות
@@ -29,6 +29,8 @@ export default function Calendar() {
   const [services, setServices] = useState<Service[]>([]);
   const [hours, setHours] = useState<WorkingHours[]>([]);
   const [staffHours, setStaffHours] = useState<StaffHours[]>([]);
+  const [links, setLinks] = useState<ServiceStaff[]>([]);
+  const [durs, setDurs] = useState<ServiceDuration[]>([]);
   const [who, setWho] = useState<string | null>(null); // null = כולם
   const pickedAll = useRef(false);
   const [items, setItems] = useState<Appointment[]>([]);
@@ -48,13 +50,17 @@ export default function Calendar() {
   // הגדרות המספרה: צוות, שירותים, שעות
   const loadSetup = useCallback(async () => {
     if (!shop) return;
-    const [st, sv, hr, sh] = await Promise.all([
+    const [st, sv, hr, sh, ln, du] = await Promise.all([
       supabase.from('staff').select('*').eq('shop_id', shop.id).order('sort').order('created_at'),
       supabase.from('services').select('*').eq('shop_id', shop.id).eq('active', true).order('created_at'),
       supabase.from('working_hours').select('*').eq('shop_id', shop.id),
       supabase.from('staff_hours').select('*').eq('shop_id', shop.id),
+      supabase.from('service_staff').select('*').eq('shop_id', shop.id),
+      supabase.from('service_durations').select('*').eq('shop_id', shop.id),
     ]);
     setStaffHours((sh.data as StaffHours[]) ?? []);
+    setLinks((ln.data as ServiceStaff[]) ?? []);
+    setDurs((du.error ? [] : (du.data as ServiceDuration[])) ?? []);
     const t = (st.data as Staff[]) ?? [];
     setTeam(t);
     setServices((sv.data as Service[]) ?? []);
@@ -133,15 +139,26 @@ export default function Calendar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, from.getTime(), effHours, shown]);
 
+  // גודל משבצת: לפי הזמן של איש הצוות שנבחר (למשל בר — 20 דקות), אחרת רבע שעה
+  const STEP = useMemo(
+    () => (lanes.length === 1 ? staffStep(lanes[0].id, services, links, durs, activeTeam) : DEFAULT_STEP),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lanes.map((t) => t.id).join(), services, links, durs, team],
+  );
+
   // טווח השעות: שעות הפעילות + תורים שחורגים מהן
   const [startMin, endMin] = useMemo(() => {
-    let [a, b] = gridRange(effHours);
+    const [a0, b0] = gridRange(effHours);
+    let a = a0, b = b0;
     for (const x of shown) {
       a = Math.min(a, minutesOfDay(new Date(x.starts_at)));
       b = Math.max(b, minutesOfDay(new Date(x.ends_at)) || 24 * 60);
     }
-    return [Math.floor(a / 60) * 60, Math.ceil(b / 60) * 60];
-  }, [effHours, shown]);
+    if (STEP === DEFAULT_STEP) return [Math.floor(a / 60) * 60, Math.ceil(b / 60) * 60];
+    // משבצות לפי הזמן של איש הצוות, מתחילות בשעת הפתיחה
+    const start = a0 - Math.ceil((a0 - a) / STEP) * STEP;
+    return [start, start + Math.ceil((b - start) / STEP) * STEP];
+  }, [effHours, shown, STEP]);
   const rows = Array.from({ length: (endMin - startMin) / STEP }, (_, i) => startMin + i * STEP);
 
   const isOpenAt = (d: Date, m: number) => {
@@ -390,7 +407,7 @@ export default function Calendar() {
 function nextQuarter() {
   const d = new Date();
   d.setSeconds(0, 0);
-  d.setMinutes(Math.ceil((d.getMinutes() + 1) / STEP) * STEP);
+  d.setMinutes(Math.ceil((d.getMinutes() + 1) / DEFAULT_STEP) * DEFAULT_STEP);
   return d;
 }
 

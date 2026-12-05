@@ -149,7 +149,7 @@ export function staffForService<T extends { id: string }>(serviceId: string, tea
 /** שעות פנויות כשלכל איש צוות יש שעות משלו. מחזיר לכל שעה את הראשון שפנוי בה */
 export function availableSlotsByStaffHours(
   day: Date,
-  staff: { id: string; hours: DayHours | undefined; duration?: number }[],
+  staff: { id: string; hours: DayHours | undefined; duration?: number; step?: number }[],
   durationMin: number,
   busy: (Range & { staffId: string })[],
   now: Date = new Date(),
@@ -157,7 +157,7 @@ export function availableSlotsByStaffHours(
   const byTime = new Map<number, string>();
   for (const s of staff) {
     const mine = busy.filter((b) => b.staffId === s.id);
-    for (const t of availableSlots(day, s.hours, s.duration ?? durationMin, mine, now)) {
+    for (const t of availableSlots(day, s.hours, s.duration ?? durationMin, mine, now, s.step)) {
       if (!byTime.has(t.getTime())) byTime.set(t.getTime(), s.id);
     }
   }
@@ -171,6 +171,25 @@ export function durationFor(
   durations: { service_id: string; staff_id: string; duration_min: number }[],
 ): number {
   return durations.find((d) => d.service_id === service.id && d.staff_id === staffId)?.duration_min ?? service.duration_min;
+}
+
+/**
+ * הקפיצות ביומן של איש צוות: אם הוגדר לו זמן אישי לשירות (למשל בר — תספורת 20 דקות),
+ * היומן שלו מחולק לפי הזמן הזה (9:00, 9:20, 9:40...). אחרת — כל רבע שעה.
+ */
+export function staffStep(
+  staffId: string | null | undefined,
+  services: { id: string }[],
+  links: { service_id: string; staff_id: string }[],
+  durations: { service_id: string; staff_id: string; duration_min: number }[],
+  team: { id: string }[],
+): number {
+  if (!staffId) return SLOT_STEP_MIN;
+  for (const sv of services) {
+    const d = durations.find((x) => x.service_id === sv.id && x.staff_id === staffId);
+    if (d && staffForService(sv.id, team, links).some((t) => t.id === staffId)) return Math.min(60, Math.max(5, d.duration_min));
+  }
+  return SLOT_STEP_MIN;
 }
 
 /** טווח הזמנים של שירות בין אנשי הצוות, לתצוגה: "15–20" או "30" */

@@ -6,7 +6,7 @@ import { Stepper } from '../../components/AppointmentEditor';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
 import {
-  addDays, availableSlotsByStaffHours, DAY_LETTERS, durationFor, durationRange, hoursForStaff, isoDate, mergeHours, staffForService, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
+  addDays, availableSlotsByStaffHours, DAY_LETTERS, durationFor, durationRange, hoursForStaff, isoDate, mergeHours, staffForService, staffStep, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
 import { customerSignUpOrIn } from '../../lib/customerAuth';
@@ -122,10 +122,10 @@ export default function Book() {
     const limit = addDays(new Date(), 60);
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(week, i);
-      const people = chosen.map((t) => ({ id: t.id, hours: hoursForStaff(t.id, d.getDay(), staffHours, hours), duration: durationFor(service, t.id, durs) * count }));
+      const people = chosen.map((t) => ({ id: t.id, hours: hoursForStaff(t.id, d.getDay(), staffHours, hours), duration: durationFor(service, t.id, durs) * count, step: staffStep(t.id, services, links, durs, team) }));
       return availableSlotsByStaffHours(d, people, service.duration_min * count, busy).filter((x) => x.start <= limit);
     });
-  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count, durs]);
+  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count, durs, services, links, team]);
 
   const thisWeek = weekStart(new Date());
 

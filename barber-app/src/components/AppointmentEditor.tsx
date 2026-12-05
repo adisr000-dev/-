@@ -4,9 +4,9 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { findCustomers, type Customer } from '../lib/customers';
 import { ask } from '../lib/dialog';
 import {
-  addDays, DAY_LETTERS, dayLabel, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, monthName, startOfDay, toMin, weekStart,
+  addDays, DAY_LETTERS, dayLabel, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../lib/slots';
-import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
+import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
 import { colors } from '../lib/theme';
 import { Button, Chip, Field, Muted } from './ui';
 
@@ -44,6 +44,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   const [blockLen, setBlockLen] = useState(30);
   const [apptLen, setApptLen] = useState(30); // משך התור — לפי השירות ואיש הצוות, ובעל המספרה יכול לשנות
   const [durs, setDurs] = useState<ServiceDuration[]>([]);
+  const [links, setLinks] = useState<ServiceStaff[]>([]);
   const lenKey = useRef(''); // שירות|איש צוות שהמשך שלהם כבר נקבע (בעריכה: של התור המקורי)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -105,6 +106,8 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
     if (!target) return;
     supabase.from('service_durations').select('*').eq('shop_id', shopId)
       .then(({ data, error: e }) => setDurs(e ? [] : ((data as ServiceDuration[]) ?? [])));
+    supabase.from('service_staff').select('*').eq('shop_id', shopId)
+      .then(({ data }) => setLinks((data as ServiceStaff[]) ?? []));
   }, [target, shopId]);
 
   // כשמחליפים שירות או איש צוות — המשך מתעדכן לפי מה שהוגדר (ואפשר לשנות ידנית)
@@ -185,16 +188,21 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   };
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(week, i));
 
-  // שורות הלוח: כל רבע שעה בטווח השעות של השבוע (כולל השעה של התור, גם אם היא מחוץ לשעות)
+  // גודל משבצת: לפי הזמן של איש הצוות (למשל בר — 20 דקות), אחרת רבע שעה
+  const gridStep = staffId && staffId !== 'all'
+    ? staffStep(staffId, services, links, durs, team.filter((t) => t.active))
+    : 15;
+
+  // שורות הלוח: כל משבצת בטווח השעות של השבוע (כולל השעה של התור, גם אם היא מחוץ לשעות)
   const times = useMemo(() => {
     const [from, to] = gridRange([0, 1, 2, 3, 4, 5, 6].map((wd) => ({ shop_id: '', weekday: wd, ...(hoursOf(wd) ?? { is_open: false, open_time: '09:00', close_time: '19:00' }) })));
     const list: number[] = [];
-    for (let m = from; m < to; m += 15) list.push(m);
+    for (let m = from; m < to; m += gridStep) list.push(m);
     if (orig && weekDays.some((d) => d.getTime() === orig.day) && !list.includes(orig.min)) list.push(orig.min);
     if (startMin !== null && !list.includes(startMin)) list.push(startMin);
     return list.sort((a, b) => a - b);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hours, staffHours, staffId, week.getTime(), startMin]);
+  }, [hours, staffHours, staffId, week.getTime(), startMin, gridStep]);
 
   // בונה את השורות לשמירה. מחזיר הודעת שגיאה אם חסר משהו
   function buildRows(starts: Date, sid?: string) {
