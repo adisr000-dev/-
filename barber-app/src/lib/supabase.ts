@@ -124,6 +124,7 @@ const ERRORS: Record<string, string> = {
   'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'appointments_customer_phone_check': 'נא למלא מספר טלפון תקין.',
   'appointments_customer_name_check': 'נא למלא שם (לפחות 2 אותיות).',
+  'Anonymous sign-ins are disabled': 'ההרשמה המהירה עדיין לא הופעלה במערכת. פנו למספרה.',
   'Invalid login credentials': 'פרטי הכניסה שגויים.',
   'User already registered': 'המשתמש כבר קיים. נסו להתחבר.',
   'duplicate key value violates unique constraint "shops_slug_key"': 'הכתובת הזו תפוסה. בחרו כתובת אחרת.',

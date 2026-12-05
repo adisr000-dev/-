@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { friendlyError, supabase } from '../../lib/supabase';
-import { notify } from '../../lib/dialog';
+import { ask, notify } from '../../lib/dialog';
 
 export default function Profile() {
   const { session, profile, refresh } = useAuth();
@@ -29,13 +29,21 @@ export default function Profile() {
     notify('נשמר ✓');
   }
 
+  async function logout() {
+    // בלי אימייל אי אפשר לחזור לאותו חשבון, לכן מזהירים לפני
+    if (!session?.user.email && !(await ask('התנתקות', 'אחרי ההתנתקות התורים שלך לא יופיעו כאן במכשיר (הם נשארים שמורים במספרה). להתנתק?', 'כן, להתנתק'))) return;
+    await supabase.auth.signOut();
+    await refresh();
+    router.replace('/(customer)');
+  }
+
   if (!session) {
     return (
       <Screen>
         <Card>
           <Title>ברוכים הבאים</Title>
-          <Muted>הירשמו פעם אחת, ומאז קובעים תור בכמה לחיצות.</Muted>
-          <Button title="כניסה / הרשמה" onPress={() => router.push('/login')} />
+          <Muted>רק שם וטלפון — ואפשר לקבוע תור.</Muted>
+          <Button title="כניסה" onPress={() => router.push('/login')} />
         </Card>
       </Screen>
     );
@@ -44,11 +52,11 @@ export default function Profile() {
   return (
     <Screen>
       <Title>הפרטים שלי</Title>
-      <Muted>{session?.user.email}</Muted>
+      {session?.user.email ? <Muted>{session.user.email}</Muted> : null}
       <Field label="שם מלא" value={fullName} onChangeText={setFullName} />
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Button title="שמירה" onPress={save} loading={saving} />
-      <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(refresh).then(() => router.replace('/(customer)'))} />
+      <Button title="התנתקות" variant="outline" onPress={logout} />
     </Screen>
   );
 }

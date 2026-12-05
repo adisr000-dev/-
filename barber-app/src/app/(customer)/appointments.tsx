@@ -38,7 +38,7 @@ export default function MyAppointments() {
         <Card>
           <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>התורים שלך יופיעו כאן</Text>
           <Muted>התחברו כדי לראות ולבטל תורים.</Muted>
-          <Button title="כניסה / הרשמה" onPress={() => router.push('/login')} />
+          <Button title="כניסה" onPress={() => router.push('/login')} />
         </Card>
       </Screen>
     );

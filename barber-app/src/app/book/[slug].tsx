@@ -14,7 +14,7 @@ import { colors } from '../../lib/theme';
 // דף ציבורי ללקוחות — עובד גם באפליקציה וגם כאתר (בלי הורדה)
 export default function Book() {
   const { slug, staff: staffParam } = useLocalSearchParams<{ slug: string; staff?: string }>();
-  const { session, profile } = useAuth();
+  const { session, profile, refresh } = useAuth();
   const [shop, setShop] = useState<Shop | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [hours, setHours] = useState<WorkingHours[]>([]);
@@ -136,6 +136,17 @@ export default function Book() {
     if (name.trim().length < 2) return setError('נא למלא שם.');
     if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return setError('נא למלא מספר טלפון תקין.');
     setSending(true);
+    // לקוח חדש: יוצרים לו חשבון מהיר (שם + טלפון בלבד) כדי שהתור יופיע אצלו ב"התורים שלי"
+    if (!session) {
+      const { error: se } = await supabase.auth.signInAnonymously({
+        options: { data: { full_name: name.trim(), phone: phone.trim() } },
+      });
+      if (se && Platform.OS !== 'web') {
+        setSending(false);
+        return setError(friendlyError(se));
+      }
+      if (!se) await refresh();
+    }
     const { error: e } = await supabase.rpc('book_appointment', {
       p_shop_id: shop!.id, p_service_id: service!.id, p_starts_at: slot!.toISOString(),
       p_staff_id: member === 'any' ? null : member,
@@ -150,8 +161,6 @@ export default function Book() {
     setDone(true);
   }
 
-  // באפליקציה קובעים תור רק עם חשבון (כדי שהתור יופיע ב"התורים שלי"); באתר אפשר גם כאורח
-  const needsLogin = Platform.OS !== 'web' && !session;
 
   if (notFound) return <Screen><Title>המספרה לא נמצאה</Title><Muted>בדקו את הקישור.</Muted></Screen>;
   if (!shop) return <Loading />;
@@ -241,19 +250,12 @@ export default function Book() {
               <>
                 <Text style={sheet.title}>{`${dayLabel(slot)} ${fmtDate(slot)} · ${fmtTime(slot)}`}</Text>
                 <Muted>{`${service.name} · ${service.duration_min} דק׳ · ₪${service.price}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
-                {needsLogin ? (
-                  <>
-                    <Muted>כדי לקבוע תור צריך להירשם פעם אחת. השעה שבחרתם תחכה לכם.</Muted>
-                    <Button title="להמשך — כניסה / הרשמה" onPress={() => router.push('/login')} />
-                  </>
-                ) : (
                   <>
                     <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
                     <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
                     {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
                     <Button title="אישור וקביעת התור" onPress={confirm} loading={sending} />
                   </>
-                )}
                 <Button title="בחירת שעה אחרת" variant="outline" onPress={() => setSlot(null)} />
               </>
             )}

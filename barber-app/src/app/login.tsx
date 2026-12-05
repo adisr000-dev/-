@@ -3,15 +3,15 @@ import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { Button, Field, Muted, Screen, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
+import { notify } from '../lib/dialog';
 import { SHOP } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
-import { notify } from '../lib/dialog';
 
-// הרשמה / כניסה של לקוחות בלבד
+// כניסת לקוחות: רק שם מלא וטלפון. החשבון נשמר במכשיר, בלי אימייל וסיסמה
 export default function Login() {
   const { refresh } = useAuth();
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+  const [mode, setMode] = useState<'quick' | 'email'>('quick');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -19,29 +19,22 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
 
   async function submit() {
-    if (!email.includes('@') || password.length < 6) {
-      return notify('בדקו את הפרטים', 'צריך אימייל תקין וסיסמה של 6 תווים לפחות.');
+    if (mode === 'quick' && (fullName.trim().length < 2 || !/^[0-9+\- ]{9,15}$/.test(phone.trim()))) {
+      return notify('בדקו את הפרטים', 'נא למלא שם מלא ומספר טלפון תקין.');
     }
-    if (mode === 'signup' && (fullName.trim().length < 2 || !/^[0-9+\- ]{9,15}$/.test(phone.trim()))) {
-      return notify('בדקו את הפרטים', 'נא למלא שם ומספר טלפון תקין.');
+    if (mode === 'email' && (!email.includes('@') || !password)) {
+      return notify('בדקו את הפרטים', 'נא למלא אימייל וסיסמה.');
     }
     setBusy(true);
     try {
-      if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
+      if (mode === 'quick') {
+        const { error } = await supabase.auth.signInAnonymously({
           options: { data: { full_name: fullName.trim(), phone: phone.trim() } },
         });
         if (error) throw error;
-        if (!data.session) {
-          notify('כמעט שם', 'שלחנו לך מייל לאישור. אשרו אותו ואז התחברו.');
-          setMode('login');
-          return;
-        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
       }
       await refresh();
       if (router.canGoBack()) router.back();
@@ -55,20 +48,24 @@ export default function Login() {
 
   return (
     <Screen>
-      <Title>{mode === 'login' ? 'כניסה' : `הצטרפות ל${SHOP.name}`}</Title>
-      <Muted>נרשמים פעם אחת, ומאז קובעים תור בכמה לחיצות.</Muted>
-      {mode === 'signup' && (
+      <Title>{mode === 'quick' ? `ברוכים הבאים ל${SHOP.name}` : 'כניסה עם אימייל'}</Title>
+      {mode === 'quick' ? (
         <>
+          <Muted>רק שם וטלפון — ואפשר לקבוע תור.</Muted>
           <Field label="שם מלא" value={fullName} onChangeText={setFullName} autoComplete="name" />
           <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
         </>
+      ) : (
+        <>
+          <Muted>למי שנרשם בעבר עם אימייל וסיסמה.</Muted>
+          <Field label="אימייל" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+          <Field label="סיסמה" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+        </>
       )}
-      <Field label="אימייל" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <Field label="סיסמה" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
-      <Button title={mode === 'login' ? 'כניסה' : 'הרשמה'} onPress={submit} loading={busy} />
-      <Pressable onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}>
-        <Text style={{ color: colors.text, textAlign: 'center', fontWeight: '600', padding: 8 }}>
-          {mode === 'login' ? 'אין לך חשבון? להרשמה' : 'כבר רשום? לכניסה'}
+      <Button title={mode === 'quick' ? 'המשך' : 'כניסה'} onPress={submit} loading={busy} />
+      <Pressable onPress={() => setMode(mode === 'quick' ? 'email' : 'quick')}>
+        <Text style={{ color: colors.muted, textAlign: 'center', fontWeight: '600', padding: 8 }}>
+          {mode === 'quick' ? 'נרשמתי בעבר עם אימייל' : 'חזרה — כניסה עם שם וטלפון'}
         </Text>
       </Pressable>
     </Screen>
