@@ -39,7 +39,8 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [staffId, setStaffId] = useState<string>('');
   const [day, setDay] = useState(startOfDay(new Date()));
-  const [minute, setMinute] = useState(9 * 60);
+  const [minute, setMinute] = useState<number | null>(null); // null = לא נבחרה שעה חדשה (בעריכה: נשאר בשעה המקורית)
+  const [conflict, setConflict] = useState<Appointment | null>(null); // תור של מישהו אחר שנלחץ
   const [blockLen, setBlockLen] = useState(30);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -62,7 +63,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       setServiceId(existing.service_id);
       setStaffId(existing.staff_id);
       setDay(startOfDay(s));
-      setMinute(minutesOfDay(s));
+      setMinute(null); // בעריכה לא מסמנים כלום — התור המקורי צבוע בנפרד
       setBlockLen(Math.round((e.getTime() - s.getTime()) / 60000));
     } else {
       setKind(target.kind ?? 'booking');
@@ -75,6 +76,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
     }
     typed.current = false;
     setSuggest([]);
+    setConflict(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
@@ -125,15 +127,28 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
     return { tight };
   };
 
+  // התור המקורי (בעריכה): צובעים אותו כדי שתמיד יהיה ברור איפה הוא היה
+  const orig = existing
+    ? {
+        day: startOfDay(new Date(existing.starts_at)).getTime(),
+        min: minutesOfDay(new Date(existing.starts_at)),
+        len: Math.round((new Date(existing.ends_at).getTime() - new Date(existing.starts_at).getTime()) / 60000),
+        staff: existing.staff_id,
+      }
+    : null;
+  const origHere = !!orig && orig.day === day.getTime() && orig.staff === staffId;
+  const isOrig = (m: number) => origHere && m >= orig!.min && m < orig!.min + orig!.len;
+  const startMin = minute ?? (orig && orig.day === day.getTime() ? orig.min : null);
+
   // שעות היום שנבחר (כל 15 דקות), כולל השעה הנוכחית של התור גם אם היא מחוץ לשעות הפעילות
   const times = useMemo(() => {
     const h = staffId && staffId !== 'all' ? hoursForStaff(staffId, day.getDay(), staffHours, hours) : hours.find((x) => x.weekday === day.getDay());
     const [from, to] = h?.is_open ? [toMin(h.open_time), toMin(h.close_time)] : gridRange(hours);
     const list: number[] = [];
     for (let m = from; m < to; m += 15) list.push(m);
-    if (!list.includes(minute)) list.push(minute);
+    if (startMin !== null && !list.includes(startMin)) list.push(startMin);
     return list.sort((a, b) => a - b);
-  }, [hours, staffHours, staffId, day, minute]);
+  }, [hours, staffHours, staffId, day, startMin]);
 
   const days = useMemo(() => {
     const list = nextDays(60);
@@ -141,21 +156,19 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
     return list;
   }, [day]);
 
-  async function save() {
-    setError('');
-    const starts = new Date(day);
-    starts.setMinutes(minute);
+  // בונה את השורות לשמירה. מחזיר הודעת שגיאה אם חסר משהו
+  function buildRows(starts: Date, sid?: string) {
     let length = blockLen;
     if (kind === 'booking') {
-      if (name.trim().length < 2) return setError('נא למלא שם לקוח.');
-      if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return setError('נא למלא מספר טלפון תקין.');
-      if (!service && !existing) return setError('נא לבחור שירות.');
+      if (name.trim().length < 2) return 'נא למלא שם לקוח.';
+      if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return 'נא למלא מספר טלפון תקין.';
+      if (!service && !existing) return 'נא לבחור שירות.';
       length = service?.duration_min ?? blockLen;
     }
     const ends = new Date(starts.getTime() + length * 60000);
 
-    const staffIds = staffId === 'all' ? activeTeam.map((t) => t.id) : [staffId];
-    const rows = staffIds.map((sid) => ({
+    const staffIds = sid ? [sid] : staffId === 'all' ? activeTeam.map((t) => t.id) : [staffId];
+    return staffIds.map((sid) => ({
       shop_id: shopId,
       staff_id: sid,
       staff_name: team.find((t) => t.id === sid)?.name ?? '',
@@ -167,13 +180,75 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       starts_at: starts.toISOString(),
       ends_at: ends.toISOString(),
     }));
+  }
 
-    setSaving(true);
+  // כותב את התור (עדכון או חדש). מחזיר שגיאה או null
+  async function write(starts: Date, sid?: string): Promise<string | null> {
+    const rows = buildRows(starts, sid);
+    if (typeof rows === 'string') return rows;
     const { error: e } = existing
       ? await supabase.from('appointments').update(rows[0]).eq('id', existing.id)
       : await supabase.from('appointments').insert(rows);
+    return e ? friendlyError(e) : null;
+  }
+
+  async function save() {
+    setError('');
+    if (startMin === null) return setError('נא לבחור שעה.');
+    setSaving(true);
+    const err = await write(atMinute(day, startMin));
     setSaving(false);
-    if (e) return setError(friendlyError(e));
+    if (err) return setError(err);
+    onSaved();
+    onClose();
+  }
+
+  // לחיצה על תור של מישהו אחר: לבטל אותו ולקבוע כאן
+  async function takeOver(b: Appointment) {
+    setConflict(null);
+    setSaving(true);
+    const undo = b.kind === 'block'
+      ? await supabase.from('appointments').delete().eq('id', b.id)
+      : await supabase.from('appointments').update({ status: 'cancelled' }).eq('id', b.id);
+    if (undo.error) { setSaving(false); return setError(friendlyError(undo.error)); }
+    const err = await write(new Date(b.starts_at), b.staff_id);
+    if (err) {
+      // מחזירים את התור שבוטל
+      if (b.kind === 'block') { const { id: _id, ...rest } = b; await supabase.from('appointments').insert(rest); }
+      else await supabase.from('appointments').update({ status: 'booked' }).eq('id', b.id);
+      setSaving(false);
+      return setError(err);
+    }
+    setSaving(false);
+    onSaved();
+    onClose();
+  }
+
+  // החלפה בין התור שעורכים לבין תור של לקוח אחר
+  async function swap(b: Appointment) {
+    if (!existing || !orig) return;
+    setConflict(null);
+    setSaving(true);
+    const bLen = new Date(b.ends_at).getTime() - new Date(b.starts_at).getTime();
+    const aStart = new Date(existing.starts_at);
+    const fail = async (msg: string) => {
+      // מחזירים הכול למצב הקודם
+      await supabase.from('appointments').update({ staff_id: existing.staff_id, staff_name: existing.staff_name, starts_at: existing.starts_at, ends_at: existing.ends_at }).eq('id', existing.id);
+      await supabase.from('appointments').update({ status: 'booked', staff_id: b.staff_id, staff_name: b.staff_name, starts_at: b.starts_at, ends_at: b.ends_at }).eq('id', b.id);
+      setSaving(false);
+      setError('אי אפשר להחליף: ' + msg);
+    };
+    // 1. משחררים זמנית את התור של הלקוח השני  2. מעבירים את התור שלנו לשעה שלו  3. מעבירים אותו לשעה שלנו
+    const r1 = await supabase.from('appointments').update({ status: 'cancelled' }).eq('id', b.id);
+    if (r1.error) { setSaving(false); return setError(friendlyError(r1.error)); }
+    const err = await write(new Date(b.starts_at), b.staff_id);
+    if (err) return fail(err);
+    const r3 = await supabase.from('appointments').update({
+      status: 'booked', staff_id: existing.staff_id, staff_name: existing.staff_name,
+      starts_at: aStart.toISOString(), ends_at: new Date(aStart.getTime() + bLen).toISOString(),
+    }).eq('id', b.id);
+    if (r3.error) return fail(friendlyError(r3.error));
+    setSaving(false);
     onSaved();
     onClose();
   }
@@ -289,8 +364,10 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
           <View style={styles.legend}>
             <View style={[styles.dot, { backgroundColor: FREE }]} /><Text style={styles.legendText}>פנוי</Text>
             <View style={[styles.dot, { backgroundColor: TAKEN }]} /><Text style={styles.legendText}>תפוס</Text>
+            {existing ? <><View style={[styles.dot, { backgroundColor: ORIG }]} /><Text style={styles.legendText}>מקורי</Text></> : null}
             <View style={[styles.dot, { backgroundColor: colors.primary }]} /><Text style={styles.legendText}>נבחר</Text>
           </View>
+          {staffId !== 'all' ? <Muted style={{ fontSize: 13, marginTop: -8 }}>אפשר ללחוץ גם על שעה תפוסה — להחלפה או לביטול התור שם.</Muted> : null}
           <View style={{ gap: 6 }}>
             {[...new Set(times.map((m) => Math.floor(m / 60)))].map((h) => (
               <View key={h} style={styles.timeRow}>
@@ -299,18 +376,27 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
                   if (!times.includes(m)) return <View key={q} style={styles.timeCell} />;
                   const { taken, tight } = slotState(m);
                   const on = m === minute;
+                  const mine = isOrig(m);
                   const block = taken?.kind === 'block';
+                  const canTake = !!taken && staffId !== 'all';
                   return (
                     <Pressable
                       key={q}
-                      disabled={(!!taken || !!tight) && !on}
-                      onPress={() => setMinute(m)}
-                      style={[styles.timeCell, styles.timeBox, taken ? styles.timeTaken : tight ? styles.timeTight : styles.timeFree, on && styles.timeOn]}
+                      disabled={!on && !canTake && !!tight}
+                      onPress={() => (taken && !on ? canTake && setConflict(taken) : setMinute(mine && m === orig!.min ? null : m))}
+                      style={[
+                        styles.timeCell, styles.timeBox,
+                        taken ? styles.timeTaken : tight ? styles.timeTight : styles.timeFree,
+                        mine && styles.timeOrig,
+                        on && styles.timeOn,
+                      ]}
                     >
                       <Text style={[styles.timeText, on && { color: colors.primaryText }]}>{fmtMin(m)}</Text>
-                      <Text style={[styles.timeSub, on && { color: colors.primaryText }]} numberOfLines={1}>
+                      <Text style={[styles.timeSub, on && { color: colors.primaryText }, mine && !on && { color: colors.text, fontWeight: '800' }]} numberOfLines={1}>
                         {on
                           ? 'נבחר'
+                          : mine
+                          ? (m === orig!.min ? 'התור המקורי' : 'המקורי')
                           : taken
                           ? `${block ? '🔒 ' : ''}${staffId === 'all' && taken.staff_name ? taken.staff_name + ': ' : ''}${taken.customer_name}`
                           : tight ? 'אין מספיק זמן' : 'פנוי'}
@@ -338,6 +424,36 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
             </Muted>
           )}
         </ScrollView>
+
+        {conflict && (
+          <Pressable style={styles.overlay} onPress={() => setConflict(null)}>
+            <Pressable style={styles.dialog} onPress={() => {}}>
+              <Text style={styles.dialogTitle}>
+                {conflict.kind === 'block' ? 'השעה הזו חסומה' : `השעה תפוסה — ${conflict.customer_name}`}
+              </Text>
+              <Muted>
+                {`${fmtMin(minutesOfDay(new Date(conflict.starts_at)))}–${fmtMin(minutesOfDay(new Date(conflict.ends_at)))}${conflict.kind === 'block' ? '' : ' · ' + conflict.service_name}`}
+              </Muted>
+              {existing && existing.kind === 'booking' && conflict.kind === 'booking' && (
+                <Button
+                  title="🔁 להחליף בין התורים"
+                  onPress={() => swap(conflict)}
+                />
+              )}
+              {existing && existing.kind === 'booking' && conflict.kind === 'booking' && (
+                <Muted style={{ fontSize: 13, textAlign: 'center' }}>
+                  {`${name || existing.customer_name} יעבור ל-${fmtMin(minutesOfDay(new Date(conflict.starts_at)))}, ו${conflict.customer_name} יעבור ל-${fmtMin(orig!.min)}${conflict.staff_id !== existing.staff_id ? ` (אצל ${existing.staff_name})` : ''}${orig!.day !== startOfDay(new Date(conflict.starts_at)).getTime() ? ` ב${dayLabel(new Date(existing.starts_at))} ${fmtDate(new Date(existing.starts_at))}` : ''}`}
+                </Muted>
+              )}
+              <Button
+                title={conflict.kind === 'block' ? 'להסיר את החסימה ולקבוע כאן' : `לבטל את התור של ${conflict.customer_name} ולקבוע כאן`}
+                variant="danger"
+                onPress={() => takeOver(conflict)}
+              />
+              <Button title="חזרה" variant="outline" onPress={() => setConflict(null)} />
+            </Pressable>
+          </Pressable>
+        )}
       </View>
     </Modal>
   );
@@ -381,6 +497,7 @@ export const atMinute = (day: Date, m: number) => { const d = startOfDay(day); d
 
 const FREE = '#DDF3E4';
 const TAKEN = '#E2E2E2';
+const ORIG = '#FFE7A8'; // התור המקורי
 
 const styles = StyleSheet.create({
   suggest: {
@@ -400,6 +517,10 @@ const styles = StyleSheet.create({
   timeFree: { backgroundColor: FREE, borderColor: '#A9DDB9' },
   timeTight: { backgroundColor: '#F4F4F4', borderColor: '#E0E0E0', opacity: 0.7 },
   timeTaken: { backgroundColor: TAKEN, borderColor: '#CFCFCF' },
+  timeOrig: { backgroundColor: ORIG, borderColor: '#E0B43C', borderWidth: 2, opacity: 1 },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 20 },
+  dialog: { backgroundColor: colors.bg, borderRadius: 20, padding: 20, gap: 12 },
+  dialogTitle: { fontSize: 20, fontWeight: '800', color: colors.text },
   timeOn: { backgroundColor: colors.primary, borderColor: colors.primary, opacity: 1 },
   timeText: { fontSize: 15, fontWeight: '800', color: colors.text },
   timeSub: { fontSize: 11, fontWeight: '600', color: colors.muted, marginTop: 1 },
