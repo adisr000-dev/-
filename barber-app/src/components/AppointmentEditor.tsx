@@ -86,7 +86,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
     let alive = true;
     const t = setTimeout(async () => {
       const list = await findCustomers(shopId, name);
-      if (alive) setSuggest(list.filter((c) => !(c.name === name.trim() && c.phone === phone.trim())).slice(0, 6));
+      if (alive) setSuggest(list.filter((c) => !(c.name === name.trim() && c.phone === phone.trim())).slice(0, 8));
     }, 250);
     return () => { alive = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -231,7 +231,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
                     {suggest.map((c, i) => (
                       <Pressable key={c.phone} onPress={() => pickCustomer(c)} style={[styles.suggestRow, i > 0 && styles.suggestLine]}>
                         <Feather name="user" size={16} color={colors.muted} />
-                        <Text style={styles.suggestName} numberOfLines={1}>{c.name}</Text>
+                        <Text style={styles.suggestName} numberOfLines={1}><Highlight text={c.name} q={name.trim()} /></Text>
                         <Text style={styles.suggestPhone}>{c.phone}</Text>
                       </Pressable>
                     ))}
@@ -343,6 +343,19 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   );
 }
 
+// מדגיש את האותיות שהוקלדו בתוך השם (כמו "**עדי** כהן")
+function Highlight({ text, q }: { text: string; q: string }) {
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <Text style={{ fontWeight: '900', color: colors.accent }}>{text.slice(i, i + q.length)}</Text>
+      {text.slice(i + q.length)}
+    </>
+  );
+}
+
 const Label = ({ children }: { children: string }) => <Text style={styles.label}>{children}</Text>;
 const Wrap = ({ children }: { children: React.ReactNode }) => <View style={styles.wrap}>{children}</View>;
 
@@ -376,7 +389,7 @@ const styles = StyleSheet.create({
   },
   suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14 },
   suggestLine: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  suggestName: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
+  suggestName: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text },
   suggestPhone: { fontSize: 14, color: colors.muted, fontWeight: '600' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -8 },
   dot: { width: 12, height: 12, borderRadius: 3, marginStart: 6 },
