@@ -87,6 +87,33 @@ export type StaffHours = {
   close_time: string;
 };
 
+export type WaitlistEntry = {
+  id: string;
+  shop_id: string;
+  customer_id: string | null;
+  customer_name: string;
+  customer_phone: string;
+  service_id: string | null;
+  service_name: string;
+  staff_id: string | null;
+  from_date: string;
+  to_date: string;
+  note: string | null;
+  status: 'waiting' | 'done';
+  created_at: string;
+};
+
+export type Announcement = {
+  id: string;
+  shop_id: string;
+  title: string;
+  body: string;
+  popup: boolean;
+  push: boolean;
+  active: boolean;
+  created_at: string;
+};
+
 export type WorkingHours = {
   shop_id: string;
   weekday: number;

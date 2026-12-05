@@ -4,7 +4,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { findCustomers, type Customer } from '../lib/customers';
 import { ask } from '../lib/dialog';
 import {
-  addDays, dayLabel, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, nextDays, startOfDay, toMin,
+  addDays, DAY_LETTERS, dayLabel, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, monthName, startOfDay, toMin, weekStart,
 } from '../lib/slots';
 import { friendlyError, supabase, type Appointment, type Service, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -44,7 +44,10 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   const [blockLen, setBlockLen] = useState(30);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [dayAppts, setDayAppts] = useState<Appointment[]>([]);
+  const [weekAppts, setWeekAppts] = useState<Appointment[]>([]);
+  const [week, setWeek] = useState(() => weekStart(new Date())); // השבוע שמוצג בלוח הבחירה
+  const [count, setCount] = useState(1); // כמה תורים ברצף (למשל אבא ושני ילדים)
+  const [memo, setMemo] = useState(''); // הערה פנימית — רק בעל המספרה רואה
   const [suggest, setSuggest] = useState<Customer[]>([]);
   const typed = useRef(false); // השם הוקלד ידנית (ולא נבחר מהרשימה)
 
@@ -63,6 +66,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       setServiceId(existing.service_id);
       setStaffId(existing.staff_id);
       setDay(startOfDay(s));
+      setWeek(weekStart(s));
       setMinute(null); // בעריכה לא מסמנים כלום — התור המקורי צבוע בנפרד
       setBlockLen(Math.round((e.getTime() - s.getTime()) / 60000));
     } else {
@@ -71,12 +75,20 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       setServiceId(services[0]?.id ?? null);
       setStaffId(target.staffId ?? activeTeam[0]?.id ?? '');
       setDay(startOfDay(target.start));
+      setWeek(weekStart(target.start));
       setMinute(minutesOfDay(target.start));
       setBlockLen(30);
     }
     typed.current = false;
     setSuggest([]);
     setConflict(null);
+    setCount(1);
+    setMemo('');
+    if ('appt' in target) {
+      const id = target.appt.id;
+      supabase.from('appointment_notes').select('note').eq('appointment_id', id).maybeSingle()
+        .then(({ data }) => setMemo((data as { note: string } | null)?.note ?? ''));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
@@ -101,29 +113,31 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
     setSuggest([]);
   }
 
-  // התורים של אותו יום אצל איש הצוות שנבחר — כדי להראות מה תפוס ומה פנוי
+  // התורים של כל השבוע אצל איש הצוות שנבחר — כדי להראות מה תפוס ומה פנוי
   useEffect(() => {
-    if (!target || !staffId) return setDayAppts([]);
+    if (!target || !staffId) return setWeekAppts([]);
     let alive = true;
     let q = supabase.from('appointments').select('*')
       .eq('shop_id', shopId).eq('status', 'booked')
-      .lt('starts_at', addDays(day, 1).toISOString()).gt('ends_at', day.toISOString());
+      .lt('starts_at', addDays(week, 7).toISOString()).gt('ends_at', week.toISOString());
     if (staffId !== 'all') q = q.eq('staff_id', staffId);
     q.then(({ data }) => {
-      if (alive) setDayAppts(((data as Appointment[]) ?? []).filter((a) => a.id !== existing?.id));
+      if (alive) setWeekAppts(((data as Appointment[]) ?? []).filter((a) => a.id !== existing?.id));
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, staffId, day.getTime(), shopId]);
+  }, [target, staffId, week.getTime(), shopId]);
 
+  const isNewBooking = !existing && kind === 'booking';
   const dur = kind === 'booking' ? (service?.duration_min ?? blockLen) : blockLen;
+  const totalDur = dur * (isNewBooking ? count : 1);
   // מצב כל משבצת: תפוסה (ומי קבע), אין מספיק זמן עד התור הבא, או פנויה
-  const slotState = (m: number): { taken?: Appointment; tight?: boolean } => {
-    const s = day.getTime() + m * 60000;
-    const e = s + dur * 60000;
-    const taken = dayAppts.find((a) => new Date(a.starts_at).getTime() <= s && new Date(a.ends_at).getTime() > s);
+  const slotState = (d: Date, m: number): { taken?: Appointment; tight?: boolean } => {
+    const s = d.getTime() + m * 60000;
+    const e = s + totalDur * 60000;
+    const taken = weekAppts.find((a) => new Date(a.starts_at).getTime() <= s && new Date(a.ends_at).getTime() > s);
     if (taken) return { taken };
-    const tight = dayAppts.some((a) => new Date(a.starts_at).getTime() < e && new Date(a.ends_at).getTime() > s);
+    const tight = weekAppts.some((a) => new Date(a.starts_at).getTime() < e && new Date(a.ends_at).getTime() > s);
     return { tight };
   };
 
@@ -136,25 +150,29 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
         staff: existing.staff_id,
       }
     : null;
-  const origHere = !!orig && orig.day === day.getTime() && orig.staff === staffId;
-  const isOrig = (m: number) => origHere && m >= orig!.min && m < orig!.min + orig!.len;
+  const isOrig = (d: Date, m: number) =>
+    !!orig && orig.day === d.getTime() && orig.staff === staffId && m >= orig.min && m < orig.min + orig.len;
   const startMin = minute ?? (orig && orig.day === day.getTime() ? orig.min : null);
 
-  // שעות היום שנבחר (כל 15 דקות), כולל השעה הנוכחית של התור גם אם היא מחוץ לשעות הפעילות
+  // שעות הפעילות לכל יום בשבוע (של איש הצוות שנבחר, או של המספרה)
+  const hoursOf = (wd: number) =>
+    staffId && staffId !== 'all' ? hoursForStaff(staffId, wd, staffHours, hours) : hours.find((x) => x.weekday === wd);
+  const openAt = (d: Date, m: number) => {
+    const h = hoursOf(d.getDay());
+    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
+  };
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+
+  // שורות הלוח: כל רבע שעה בטווח השעות של השבוע (כולל השעה של התור, גם אם היא מחוץ לשעות)
   const times = useMemo(() => {
-    const h = staffId && staffId !== 'all' ? hoursForStaff(staffId, day.getDay(), staffHours, hours) : hours.find((x) => x.weekday === day.getDay());
-    const [from, to] = h?.is_open ? [toMin(h.open_time), toMin(h.close_time)] : gridRange(hours);
+    const [from, to] = gridRange([0, 1, 2, 3, 4, 5, 6].map((wd) => ({ shop_id: '', weekday: wd, ...(hoursOf(wd) ?? { is_open: false, open_time: '09:00', close_time: '19:00' }) })));
     const list: number[] = [];
     for (let m = from; m < to; m += 15) list.push(m);
+    if (orig && weekDays.some((d) => d.getTime() === orig.day) && !list.includes(orig.min)) list.push(orig.min);
     if (startMin !== null && !list.includes(startMin)) list.push(startMin);
     return list.sort((a, b) => a - b);
-  }, [hours, staffHours, staffId, day, startMin]);
-
-  const days = useMemo(() => {
-    const list = nextDays(60);
-    if (!list.some((d) => d.getTime() === day.getTime())) list.unshift(day);
-    return list;
-  }, [day]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hours, staffHours, staffId, week.getTime(), startMin]);
 
   // בונה את השורות לשמירה. מחזיר הודעת שגיאה אם חסר משהו
   function buildRows(starts: Date, sid?: string) {
@@ -165,10 +183,14 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       if (!service && !existing) return 'נא לבחור שירות.';
       length = service?.duration_min ?? blockLen;
     }
-    const ends = new Date(starts.getTime() + length * 60000);
 
     const staffIds = sid ? [sid] : staffId === 'all' ? activeTeam.map((t) => t.id) : [staffId];
-    return staffIds.map((sid) => ({
+    // כמה תורים ברצף: אותו איש צוות, אחד אחרי השני
+    const n = isNewBooking ? count : 1;
+    return staffIds.flatMap((sid) => Array.from({ length: n }, (_, k) => {
+      const st = new Date(starts.getTime() + k * length * 60000);
+      return { st, en: new Date(st.getTime() + length * 60000), sid };
+    })).map(({ st, en, sid }) => ({
       shop_id: shopId,
       staff_id: sid,
       staff_name: team.find((t) => t.id === sid)?.name ?? '',
@@ -177,8 +199,8 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       service_name: kind === 'booking' ? (service?.name ?? existing?.service_name ?? '') : 'חסימה',
       customer_name: kind === 'booking' ? name.trim() : (note.trim().length >= 2 ? note.trim() : 'שמור'),
       customer_phone: kind === 'booking' ? phone.trim() : '',
-      starts_at: starts.toISOString(),
-      ends_at: ends.toISOString(),
+      starts_at: st.toISOString(),
+      ends_at: en.toISOString(),
     }));
   }
 
@@ -186,10 +208,20 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   async function write(starts: Date, sid?: string): Promise<string | null> {
     const rows = buildRows(starts, sid);
     if (typeof rows === 'string') return rows;
-    const { error: e } = existing
-      ? await supabase.from('appointments').update(rows[0]).eq('id', existing.id)
-      : await supabase.from('appointments').insert(rows);
-    return e ? friendlyError(e) : null;
+    const res = existing
+      ? await supabase.from('appointments').update(rows[0]).eq('id', existing.id).select('id')
+      : await supabase.from('appointments').insert(rows).select('id');
+    if (res.error) return friendlyError(res.error);
+    // הערה פנימית
+    if (kind === 'booking') {
+      const ids = ((res.data as { id: string }[]) ?? []).map((r) => r.id);
+      if (memo.trim()) {
+        await supabase.from('appointment_notes').upsert(ids.map((appointment_id) => ({ appointment_id, shop_id: shopId, note: memo.trim(), updated_at: new Date().toISOString() })));
+      } else if (existing) {
+        await supabase.from('appointment_notes').delete().eq('appointment_id', existing.id);
+      }
+    }
+    return null;
   }
 
   async function save() {
@@ -326,6 +358,20 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
                   <Chip key={s.id} label={`${s.name} · ${s.duration_min} ד׳`} selected={serviceId === s.id} onPress={() => setServiceId(s.id)} />
                 ))}
               </Wrap>
+              {!existing && (
+                <View style={styles.countRow}>
+                  <Text style={styles.label}>כמה תורים?</Text>
+                  <Stepper value={count} onChange={setCount} />
+                </View>
+              )}
+              <Field
+                label="הערה פנימית (רק אתה רואה)"
+                value={memo}
+                onChangeText={setMemo}
+                placeholder="למשל: אלרגי לג׳ל, מעדיף מספר 2 בצדדים"
+                multiline
+                style={{ minHeight: 70, textAlignVertical: 'top' }}
+              />
             </>
           ) : (
             <>
@@ -353,14 +399,20 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
             </>
           )}
 
-          <Label>יום</Label>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {days.map((d) => (
-              <Chip key={d.getTime()} label={`${dayLabel(d)} ${fmtDate(d)}`} selected={d.getTime() === day.getTime()} onPress={() => setDay(d)} />
-            ))}
-          </ScrollView>
-
-          <Label>שעה</Label>
+          <Label>{isNewBooking && count > 1 ? `מתי? (${count} תורים ברצף)` : 'מתי?'}</Label>
+          <View style={styles.weekNav}>
+            <Pressable onPress={() => setWeek(addDays(week, -7))} style={styles.navBtn} hitSlop={6}>
+              <Feather name="chevron-right" size={20} color={colors.text} />
+            </Pressable>
+            <Text style={styles.weekTitle}>
+              {week.getMonth() === addDays(week, 6).getMonth()
+                ? `${week.getDate()}–${addDays(week, 6).getDate()} ${monthName(week)}`
+                : `${fmtDate(week)} – ${fmtDate(addDays(week, 6))}`}
+            </Text>
+            <Pressable onPress={() => setWeek(addDays(week, 7))} style={styles.navBtn} hitSlop={6}>
+              <Feather name="chevron-left" size={20} color={colors.text} />
+            </Pressable>
+          </View>
           <View style={styles.legend}>
             <View style={[styles.dot, { backgroundColor: FREE }]} /><Text style={styles.legendText}>פנוי</Text>
             <View style={[styles.dot, { backgroundColor: TAKEN }]} /><Text style={styles.legendText}>תפוס</Text>
@@ -368,38 +420,64 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
             <View style={[styles.dot, { backgroundColor: colors.primary }]} /><Text style={styles.legendText}>נבחר</Text>
           </View>
           {staffId !== 'all' ? <Muted style={{ fontSize: 13, marginTop: -8 }}>אפשר ללחוץ גם על שעה תפוסה — להחלפה או לביטול התור שם.</Muted> : null}
-          <View style={{ gap: 6 }}>
-            {[...new Set(times.map((m) => Math.floor(m / 60)))].map((h) => (
-              <View key={h} style={styles.timeRow}>
-                {[0, 15, 30, 45].map((q) => {
-                  const m = h * 60 + q;
-                  if (!times.includes(m)) return <View key={q} style={styles.timeCell} />;
-                  const { taken, tight } = slotState(m);
-                  const on = m === minute;
-                  const mine = isOrig(m);
+
+          <View style={styles.grid}>
+            <View style={styles.gridRow}>
+              <View style={styles.gridTime} />
+              {weekDays.map((d) => {
+                const isToday = d.getTime() === startOfDay(new Date()).getTime();
+                const sel = d.getTime() === day.getTime() && minute !== null;
+                return (
+                  <View key={d.getTime()} style={styles.gridHead}>
+                    <Text style={[styles.gridHeadDay, isToday && { color: colors.accent }, sel && { color: colors.text }]}>{DAY_LETTERS[d.getDay()]}</Text>
+                    <Text style={[styles.gridHeadDate, isToday && { color: colors.accent }]}>{d.getDate()}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            {times.map((m) => (
+              <View key={m} style={styles.gridRow}>
+                <View style={styles.gridTime}>
+                  <Text style={[styles.gridTimeText, m % 60 === 0 && { color: colors.text, fontWeight: '800' }]}>{fmtMin(m)}</Text>
+                </View>
+                {weekDays.map((d) => {
+                  const { taken, tight } = slotState(d, m);
+                  const on = minute !== null && m === minute && d.getTime() === day.getTime();
+                  const mine = isOrig(d, m);
+                  const open = openAt(d, m);
                   const block = taken?.kind === 'block';
                   const canTake = !!taken && staffId !== 'all';
+                  const past = d.getTime() + m * 60000 < Date.now() - 15 * 60000;
+                  const closed = (!open || past) && !taken && !mine && !on;
                   return (
                     <Pressable
-                      key={q}
-                      disabled={!on && !canTake && !!tight}
-                      onPress={() => (taken && !on ? canTake && setConflict(taken) : setMinute(mine && m === orig!.min ? null : m))}
+                      key={d.getTime()}
+                      disabled={closed || (!on && !canTake && !!tight)}
+                      onPress={() => {
+                        if (taken && !on) return canTake && setConflict(taken);
+                        setDay(d);
+                        setMinute(mine && m === orig!.min ? null : m);
+                      }}
                       style={[
-                        styles.timeCell, styles.timeBox,
-                        taken ? styles.timeTaken : tight ? styles.timeTight : styles.timeFree,
+                        styles.gridCell,
+                        closed ? styles.cellClosed : taken ? styles.timeTaken : tight ? styles.timeTight : styles.timeFree,
                         mine && styles.timeOrig,
                         on && styles.timeOn,
                       ]}
                     >
-                      <Text style={[styles.timeText, on && { color: colors.primaryText }]}>{fmtMin(m)}</Text>
-                      <Text style={[styles.timeSub, on && { color: colors.primaryText }, mine && !on && { color: colors.text, fontWeight: '800' }]} numberOfLines={1}>
-                        {on
-                          ? 'נבחר'
+                      <Text
+                        style={[styles.cellText, on && { color: colors.primaryText }, mine && !on && { color: colors.text, fontWeight: '800' }]}
+                        numberOfLines={2}
+                      >
+                        {closed
+                          ? ''
+                          : on
+                          ? '✓'
                           : mine
-                          ? (m === orig!.min ? 'התור המקורי' : 'המקורי')
+                          ? (m === orig!.min ? 'מקורי' : '')
                           : taken
-                          ? `${block ? '🔒 ' : ''}${staffId === 'all' && taken.staff_name ? taken.staff_name + ': ' : ''}${taken.customer_name}`
-                          : tight ? 'אין מספיק זמן' : 'פנוי'}
+                          ? `${block ? '🔒' : ''}${taken.customer_name.split(' ')[0]}`
+                          : tight ? '' : 'פנוי'}
                       </Text>
                     </Pressable>
                   );
@@ -407,11 +485,14 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
               </View>
             ))}
           </View>
+          {minute !== null ? (
+            <Text style={styles.chosen}>{`נבחר: ${dayLabel(day)} ${fmtDate(day)} בשעה ${fmtMin(minute)}`}</Text>
+          ) : null}
 
           {error ? <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 15 }}>{error}</Text> : null}
 
           <Button
-            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : 'קביעת התור'}
+            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : count > 1 ? `קביעת ${count} תורים` : 'קביעת התור'}
             onPress={save}
             loading={saving}
           />
@@ -472,6 +553,21 @@ function Highlight({ text, q }: { text: string; q: string }) {
   );
 }
 
+// פלוס / מינוס
+export function Stepper({ value, onChange, min = 1, max = 6 }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {
+  return (
+    <View style={styles.stepper}>
+      <Pressable onPress={() => onChange(Math.min(max, value + 1))} disabled={value >= max} style={[styles.stepBtn, value >= max && { opacity: 0.3 }]} hitSlop={6}>
+        <Feather name="plus" size={20} color={colors.text} />
+      </Pressable>
+      <Text style={styles.stepValue}>{value}</Text>
+      <Pressable onPress={() => onChange(Math.max(min, value - 1))} disabled={value <= min} style={[styles.stepBtn, value <= min && { opacity: 0.3 }]} hitSlop={6}>
+        <Feather name="minus" size={20} color={colors.text} />
+      </Pressable>
+    </View>
+  );
+}
+
 const Label = ({ children }: { children: string }) => <Text style={styles.label}>{children}</Text>;
 const Wrap = ({ children }: { children: React.ReactNode }) => <View style={styles.wrap}>{children}</View>;
 
@@ -517,6 +613,24 @@ const styles = StyleSheet.create({
   timeFree: { backgroundColor: FREE, borderColor: '#A9DDB9' },
   timeTight: { backgroundColor: '#F4F4F4', borderColor: '#E0E0E0', opacity: 0.7 },
   timeTaken: { backgroundColor: TAKEN, borderColor: '#CFCFCF' },
+  weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -6 },
+  navBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  weekTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  grid: { gap: 3 },
+  gridRow: { flexDirection: 'row', gap: 3 },
+  gridTime: { width: 40, justifyContent: 'center', alignItems: 'center' },
+  gridTimeText: { fontSize: 11, fontWeight: '600', color: colors.muted },
+  gridHead: { flex: 1, alignItems: 'center', paddingBottom: 2 },
+  gridHeadDay: { fontSize: 12, fontWeight: '700', color: colors.muted },
+  gridHeadDate: { fontSize: 16, fontWeight: '800', color: colors.text },
+  gridCell: { flex: 1, height: 40, borderRadius: 7, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
+  cellClosed: { backgroundColor: '#FBE6EC', borderColor: '#FBE6EC' },
+  cellText: { fontSize: 10, fontWeight: '600', color: colors.muted, textAlign: 'center' },
+  chosen: { fontSize: 15, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 999, borderWidth: 1, borderColor: colors.border, padding: 4 },
+  stepBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  stepValue: { fontSize: 18, fontWeight: '800', color: colors.text, minWidth: 18, textAlign: 'center' },
   timeOrig: { backgroundColor: ORIG, borderColor: '#E0B43C', borderWidth: 2, opacity: 1 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 20 },
   dialog: { backgroundColor: colors.bg, borderRadius: 20, padding: 20, gap: 12 },

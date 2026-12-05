@@ -102,3 +102,8 @@ update auth.users
 set encrypted_password = extensions.crypt('123456', extensions.gen_salt('bf'))
 where email = '0501234567@phone.invalid';
 ```
+
+## התראות פוש
+
+הודעות מבעל המספרה ללקוחות (וההתראה על רשימת המתנה) נשלחות דרך שירות הפוש החינמי של Expo, ישירות מ-Supabase (עדכון 005).
+פוש מגיע רק לאפליקציה שהותקנה מהחנות. באתר ובתוך Expo Go ההודעה מופיעה כחלון בפתיחת האפליקציה.

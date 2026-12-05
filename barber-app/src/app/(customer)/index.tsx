@@ -2,10 +2,13 @@ import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AnnouncementBanner } from '../../components/Announcements';
 import { Loading, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { registerPush } from '../../lib/push';
 import { dayName } from '../../lib/slots';
 import { SHOP } from '../../lib/shop';
 import { useShopData } from '../../lib/useShop';
@@ -17,8 +20,12 @@ const whatsapp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '').re
 // מסך הבית של המספרה
 export default function Home() {
   const insets = useSafeAreaInsets();
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const { shop, services, hours, staff, gallery, loaded } = useShopData();
+  // לקוח מחובר באפליקציה — נרשם לקבלת התראות מהמספרה
+  useEffect(() => {
+    if (shop && session) registerPush(shop.id, session.user.id);
+  }, [shop, session]);
   if (!loaded) return <Loading />;
 
   const firstName = profile?.full_name?.split(' ')[0];
@@ -53,6 +60,8 @@ export default function Home() {
           <Text style={styles.bookText}>הזמנת תור</Text>
         </Pressable>
       </View>
+
+      {shop ? <AnnouncementBanner shopId={shop.id} /> : null}
 
       {gallery.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>

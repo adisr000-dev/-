@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
+import { AnnouncementsEditor } from '../../components/Announcements';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { pickAndUpload } from '../../lib/media';
@@ -89,6 +90,8 @@ export default function Settings() {
   return (
     <Screen>
       <Title>{shop.name}</Title>
+
+      <AnnouncementsEditor shopId={shop.id} />
 
       <Card>
         <Text style={styles.h}>לוגו ותמונת רקע</Text>

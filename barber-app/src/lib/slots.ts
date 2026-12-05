@@ -79,7 +79,8 @@ export const dayName = (weekday: number) => DAY_NAMES[weekday];
 export const fmtTime = (d: Date) =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
-export const fmtDate = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`;
+// תאריך לועזי עם שם החודש: "5 בדצמבר"
+export const fmtDate = (d: Date) => `${d.getDate()} ב${MONTHS[d.getMonth()]}`;
 
 export function dayLabel(d: Date, today: Date = new Date()): string {
   const diff = Math.round((startOfDay(d).getTime() - startOfDay(today).getTime()) / 86400000);
@@ -171,3 +172,7 @@ export function mergeHours(list: (DayHours | undefined)[]): DayHours {
   const b = Math.max(...open.map((h) => toMin(h.close_time)));
   return { is_open: true, open_time: fmtMin(a), close_time: fmtMin(b) };
 }
+
+// תאריך מקומי בפורמט YYYY-MM-DD (לעמודות date במסד הנתונים)
+export const isoDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

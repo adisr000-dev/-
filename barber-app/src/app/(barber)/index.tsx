@@ -3,12 +3,14 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
+import { MonthPicker } from '../../components/MonthPicker';
+import { WaitlistSheet } from '../../components/WaitlistSheet';
 import { Card, Chip, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { customersFrom, samePhone, searchBookings, type Customer } from '../../lib/customers';
 import { notify } from '../../lib/dialog';
 import {
-  addDays, DAY_LETTERS, dayLabel, fmtDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, startOfDay, toMin, weekStart,
+  addDays, DAY_LETTERS, fmtDate, isoDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, startOfDay, toMin, weekStart,
 } from '../../lib/slots';
 import { friendlyError, supabase, type Appointment, type Service, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
@@ -35,6 +37,10 @@ export default function Calendar() {
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<Appointment[] | null>(null); // כל התורים של הלקוחות שמתאימים לחיפוש
   const [picked, setPicked] = useState<Customer | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({}); // הערות לפי מזהה תור
+  const [jump, setJump] = useState(false);
+  const [waitOpen, setWaitOpen] = useState(false);
+  const [waitCount, setWaitCount] = useState(0);
 
   const from = mode === 'week' ? weekStart(anchor) : anchor;
   const to = addDays(from, mode === 'week' ? 7 : 1);
@@ -68,7 +74,16 @@ export default function Calendar() {
       .order('starts_at');
     setRefreshing(false);
     if (error) return notify('שגיאה', friendlyError(error));
-    setItems((data as Appointment[]) ?? []);
+    const list = (data as Appointment[]) ?? [];
+    setItems(list);
+    const ids = list.map((a) => a.id);
+    const [nt, wl] = await Promise.all([
+      ids.length ? supabase.from('appointment_notes').select('appointment_id, note').in('appointment_id', ids) : Promise.resolve({ data: [] }),
+      supabase.from('waitlist').select('id', { count: 'exact', head: true })
+        .eq('shop_id', shop.id).eq('status', 'waiting').gte('to_date', isoDate(new Date())),
+    ]);
+    setNotes(Object.fromEntries(((nt.data as { appointment_id: string; note: string }[]) ?? []).map((n) => [n.appointment_id, n.note])));
+    setWaitCount(wl.count ?? 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop, from.getTime(), to.getTime()]);
 
@@ -135,12 +150,12 @@ export default function Calendar() {
   };
 
   const step = (n: number) => setAnchor(addDays(anchor, n * (mode === 'week' ? 7 : 1)));
-  const title =
-    mode === 'day'
-      ? `${dayLabel(anchor)} ${fmtDate(anchor)}`
-      : from.getMonth() === addDays(from, 6).getMonth()
-        ? `${from.getDate()}–${addDays(from, 6).getDate()} ${monthName(from)}`
-        : `${from.getDate()} ${monthName(from)} – ${addDays(from, 6).getDate()} ${monthName(addDays(from, 6))}`;
+  const last = addDays(from, mode === 'week' ? 6 : 0);
+  // שם החודש מעל עמודת השעות (לועזי)
+  const monthLabel = from.getMonth() === last.getMonth() ? monthName(from) : `${monthName(from)}–${monthName(last)}`;
+  const isCurrent = mode === 'week'
+    ? weekStart(new Date()).getTime() === from.getTime()
+    : startOfDay(new Date()).getTime() === anchor.getTime();
 
   const openNew = (start: Date, kind: 'booking' | 'block' = 'booking') =>
     setEditor({ start, staffId: who ?? lanes[0]?.id ?? null, kind });
@@ -149,13 +164,14 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {/* חיפוש */}
+      {/* חיפוש + רשימת המתנה */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, margin: 12, marginBottom: 8 }}>
       <View style={styles.searchBar}>
         <Feather name="search" size={18} color={colors.muted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="חיפוש לקוח — מקלידים כמה אותיות מהשם"
+          placeholder="חיפוש לקוח לפי שם"
           placeholderTextColor={colors.muted}
           style={styles.searchInput}
         />
@@ -164,6 +180,13 @@ export default function Calendar() {
             <Feather name="x-circle" size={18} color={colors.muted} />
           </Pressable>
         ) : null}
+      </View>
+        <Pressable style={styles.waitBtn} onPress={() => setWaitOpen(true)}>
+          <Feather name="bell" size={18} color={colors.text} />
+          {waitCount > 0 ? (
+            <View style={styles.waitCount}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{waitCount}</Text></View>
+          ) : null}
+        </Pressable>
       </View>
 
       {found ? (
@@ -236,9 +259,11 @@ export default function Calendar() {
             </View>
             <View style={styles.nav}>
               <IconBtn icon="chevron-right" onPress={() => step(-1)} />
-              <Pressable onPress={() => setAnchor(startOfDay(new Date()))}>
-                <Text style={styles.navTitle}>{title}</Text>
+              <Pressable onPress={() => setJump(true)} style={styles.jumpBtn}>
+                <Feather name="calendar" size={16} color={colors.text} />
+                <Text style={styles.jumpText}>קפוץ</Text>
               </Pressable>
+              <IconBtn icon="arrow-down" onPress={() => setAnchor(startOfDay(new Date()))} dim={isCurrent} />
               <IconBtn icon="chevron-left" onPress={() => step(1)} />
             </View>
           </View>
@@ -252,7 +277,10 @@ export default function Calendar() {
 
           {/* כותרות הימים */}
           <View style={[styles.row, styles.headRow]}>
-            <View style={{ width: TIME_W }} />
+            <View style={{ width: TIME_W, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <Text style={styles.monthLabel} numberOfLines={2}>{monthLabel}</Text>
+              <Text style={styles.yearLabel}>{from.getFullYear()}</Text>
+            </View>
             {days.map((d) => {
               const today = d.getTime() === startOfDay(new Date()).getTime();
               return (
@@ -272,7 +300,7 @@ export default function Calendar() {
               {/* עמודת השעות */}
               <View style={{ width: TIME_W }}>
                 {rows.map((m) => (
-                  <View key={m} style={{ height: ROW_H }}>
+                  <View key={m} style={{ height: ROW_H, justifyContent: 'center' }}>
                     <Text style={[styles.hour, m % 60 !== 0 && styles.quarter]}>{fmtMin(m)}</Text>
                   </View>
                 ))}
@@ -312,11 +340,12 @@ export default function Calendar() {
                             { top, height, right: `${(lane / n) * 100}%`, width: `${100 / n}%` },
                           ]}
                         >
+                          {notes[a.id] ? <View style={styles.noteBadge}><Text style={styles.noteBadgeText}>!</Text></View> : null}
                           <Text style={styles.apptTime} numberOfLines={1}>{mode === 'day' && n < 3 ? `${fmtTime(s)}–${fmtTime(e)}` : fmtTime(s)}</Text>
-                          <Text style={[styles.apptName, block && { color: colors.muted }]} numberOfLines={height > 90 ? 2 : 1}>
+                          <Text style={[styles.apptName, mode === 'week' && n > 1 && { fontSize: 11 }, block && { color: colors.muted }]}>
                             {block ? `🔒 ${a.customer_name}` : a.customer_name}
                           </Text>
-                          {!block ? <Text style={styles.apptSub} numberOfLines={1}>{a.service_name}</Text> : null}
+                          {!block && height > 70 ? <Text style={styles.apptSub} numberOfLines={1}>{a.service_name}</Text> : null}
                         </Pressable>
                       );
                     })}
@@ -333,13 +362,17 @@ export default function Calendar() {
             <Pressable style={[styles.fab, styles.fabLight]} onPress={() => openNew(nextQuarter(), 'block')}>
               <Feather name="lock" size={20} color={colors.text} />
             </Pressable>
-            <Pressable style={styles.fab} onPress={() => openNew(nextQuarter())}>
-              <Feather name="plus" size={26} color={colors.primaryText} />
-            </Pressable>
           </View>
         </>
       )}
 
+      <MonthPicker visible={jump} value={anchor} onPick={(d) => setAnchor(d)} onClose={() => setJump(false)} />
+      <WaitlistSheet
+        visible={waitOpen}
+        shopId={shop.id}
+        onClose={() => { setWaitOpen(false); load(); }}
+        onBook={(c, day) => { setWaitOpen(false); setEditor({ start: atMinute(day, 9 * 60), staffId: who ?? lanes[0]?.id ?? null, customer: c }); }}
+      />
       <AppointmentEditor
         target={editor}
         shopId={shop.id}
@@ -378,9 +411,9 @@ function Seg({ label, on, onPress }: { label: string; on: boolean; onPress: () =
   );
 }
 
-function IconBtn({ icon, onPress }: { icon: 'chevron-right' | 'chevron-left'; onPress: () => void }) {
+function IconBtn({ icon, onPress, dim }: { icon: 'chevron-right' | 'chevron-left' | 'arrow-down'; onPress: () => void; dim?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={styles.iconBtn} hitSlop={6}>
+    <Pressable onPress={onPress} style={[styles.iconBtn, dim && { opacity: 0.35 }]} hitSlop={6}>
       <Feather name={icon} size={22} color={colors.text} />
     </Pressable>
   );
@@ -388,7 +421,7 @@ function IconBtn({ icon, onPress }: { icon: 'chevron-right' | 'chevron-left'; on
 
 const styles = StyleSheet.create({
   searchBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, margin: 12, marginBottom: 8, paddingHorizontal: 14, height: 46,
+    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 46,
     backgroundColor: colors.card, borderRadius: 23, borderWidth: 1, borderColor: colors.border,
   },
   searchInput: { flex: 1, fontSize: 16, color: colors.text, textAlign: 'right', height: '100%', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) },
@@ -410,7 +443,24 @@ const styles = StyleSheet.create({
   headDay: { fontSize: 13, fontWeight: '700', color: colors.muted },
   headDate: { fontSize: 18, fontWeight: '800', color: colors.text },
   today: { color: colors.accent },
-  hour: { fontSize: 13, color: colors.text, fontWeight: '800', textAlign: 'center', marginTop: -8 },
+  hour: { fontSize: 13, color: colors.text, fontWeight: '800', textAlign: 'center' },
+  monthLabel: { fontSize: 12, fontWeight: '800', color: colors.accent, textAlign: 'center' },
+  yearLabel: { fontSize: 11, fontWeight: '600', color: colors.muted },
+  jumpBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 18,
+    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
+  },
+  jumpText: { fontWeight: '700', color: colors.text },
+  noteBadge: {
+    position: 'absolute', top: 2, left: 2, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.danger,
+    alignItems: 'center', justifyContent: 'center', zIndex: 2,
+  },
+  noteBadgeText: { color: '#fff', fontSize: 11, fontWeight: '900', lineHeight: 14 },
+  waitBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23,
+    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
+  },
+  waitCount: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   quarter: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   dayCol: { flex: 1, position: 'relative', borderRightWidth: 1.5, borderColor: '#FFFFFF' },
   slot: { height: ROW_H, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },

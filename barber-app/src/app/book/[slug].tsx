@@ -2,10 +2,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Button, Card, Field, Loading, Muted, Screen, Title } from '../../components/ui';
+import { Stepper } from '../../components/AppointmentEditor';
+import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
 import {
-  addDays, availableSlotsByStaffHours, hoursForStaff, mergeHours, staffForService, dayLabel, fmtDate, fmtTime, weekStart, type Range, type StaffSlot,
+  addDays, availableSlotsByStaffHours, DAY_LETTERS, hoursForStaff, isoDate, mergeHours, staffForService, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
 import { customerSignUpOrIn } from '../../lib/customerAuth';
@@ -39,6 +40,12 @@ export default function Book() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [count, setCount] = useState(1); // כמה תורים ברצף (למשל אבא ושני ילדים)
+  // רשימת המתנה
+  const [waitOpen, setWaitOpen] = useState(false);
+  const [waitDay, setWaitDay] = useState<Date | 'week'>('week');
+  const [waitNote, setWaitNote] = useState('');
+  const [waitDone, setWaitDone] = useState(false);
 
   // לקוח מחובר — ממלאים את הפרטים שלו אוטומטית
   useEffect(() => {
@@ -113,9 +120,9 @@ export default function Book() {
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(week, i);
       const people = chosen.map((t) => ({ id: t.id, hours: hoursForStaff(t.id, d.getDay(), staffHours, hours) }));
-      return availableSlotsByStaffHours(d, people, service.duration_min, busy).filter((x) => x.start <= limit);
+      return availableSlotsByStaffHours(d, people, service.duration_min * count, busy).filter((x) => x.start <= limit);
     });
-  }, [service, week, hours, staffHours, busy, busyFor, member, chosen]);
+  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count]);
 
   const thisWeek = weekStart(new Date());
 
@@ -133,34 +140,64 @@ export default function Book() {
 
   const memberName = (id: string) => team.find((t) => t.id === id)?.name ?? '';
 
+  // מוודא שהלקוח מחובר: נרשם (או נכנס, אם הטלפון כבר רשום) עם טלפון + סיסמה — כדי שהתורים יישמרו אצלו בכל מכשיר
+  async function ensureSession(): Promise<string | null> {
+    if (name.trim().length < 2) return 'נא למלא שם.';
+    if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return 'נא למלא מספר טלפון תקין.';
+    if (session) return null;
+    if (password.length < 6) return 'נא לבחור סיסמה של 6 תווים לפחות.';
+    try {
+      await customerSignUpOrIn(name, phone, password);
+      await refresh();
+      return null;
+    } catch (se) {
+      return friendlyError(se);
+    }
+  }
+
   async function confirm() {
     setError('');
-    if (name.trim().length < 2) return setError('נא למלא שם.');
-    if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return setError('נא למלא מספר טלפון תקין.');
-    if (!session && password.length < 6) return setError('נא לבחור סיסמה של 6 תווים לפחות.');
     setSending(true);
-    // לא מחובר: נרשם (או נכנס, אם הטלפון כבר רשום) עם טלפון + סיסמה — כדי שהתור יישמר אצלו בכל מכשיר
-    if (!session) {
-      try {
-        await customerSignUpOrIn(name, phone, password);
-        await refresh();
-      } catch (se) {
+    const err = await ensureSession();
+    if (err) { setSending(false); return setError(err); }
+    // כמה תורים ברצף, אצל אותו איש צוות. אם אחד נכשל — מבטלים את מה שכבר נקבע
+    const ids: string[] = [];
+    for (let k = 0; k < count; k++) {
+      const { data, error: e } = await supabase.rpc('book_appointment', {
+        p_shop_id: shop!.id, p_service_id: service!.id,
+        p_starts_at: new Date(slot!.getTime() + k * service!.duration_min * 60000).toISOString(),
+        p_staff_id: count > 1 ? picked!.staffId : member === 'any' ? null : member,
+        p_customer_name: name.trim(), p_customer_phone: phone.trim(),
+      });
+      if (e) {
+        for (const id of ids) await supabase.rpc('cancel_my_appointment', { p_id: id });
         setSending(false);
-        return setError(friendlyError(se));
+        setError(friendlyError(e));
+        loadBusy();
+        return;
       }
+      ids.push(data as string);
     }
-    const { error: e } = await supabase.rpc('book_appointment', {
-      p_shop_id: shop!.id, p_service_id: service!.id, p_starts_at: slot!.toISOString(),
-      p_staff_id: member === 'any' ? null : member,
-      p_customer_name: name.trim(), p_customer_phone: phone.trim(),
+    setSending(false);
+    setDone(true);
+  }
+
+  async function joinWaitlist() {
+    setError('');
+    setSending(true);
+    const err = await ensureSession();
+    if (err) { setSending(false); return setError(err); }
+    const from = waitDay === 'week' ? (week < startOfDay(new Date()) ? startOfDay(new Date()) : week) : waitDay;
+    const to = waitDay === 'week' ? addDays(week, 6) : waitDay;
+    const { error: e } = await supabase.from('waitlist').insert({
+      shop_id: shop!.id, customer_name: name.trim(), customer_phone: phone.trim(),
+      service_id: service?.id ?? null, service_name: service?.name ?? '',
+      staff_id: member && member !== 'any' ? member : null,
+      from_date: isoDate(from), to_date: isoDate(to), note: waitNote.trim() || null,
     });
     setSending(false);
-    if (e) {
-      setError(friendlyError(e));
-      loadBusy();
-      return;
-    }
-    setDone(true);
+    if (e) return setError(friendlyError(e));
+    setWaitDone(true);
   }
 
 
@@ -173,8 +210,8 @@ export default function Book() {
         <Stack.Screen options={{ title: shop.name }} />
         <Title>התור נקבע ✓</Title>
         <Card>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{service.name}</Text>
-          <Muted>{dayLabel(slot)} {fmtDate(slot)} בשעה {fmtTime(slot)}</Muted>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{count > 1 ? `${count} × ${service.name}` : service.name}</Text>
+          <Muted>{dayLabel(slot)} {fmtDate(slot)} בשעה {fmtTime(slot)}{count > 1 ? ` (עד ${fmtTime(new Date(slot.getTime() + count * service.duration_min * 60000))})` : ''}</Muted>
           {picked && team.length > 1 ? <Muted>אצל {memberName(picked.staffId)}</Muted> : null}
           {shop.address ? <Muted>{shop.address}</Muted> : null}
           {shop.phone ? <Muted>לשינוי או ביטול: {shop.phone}</Muted> : null}
@@ -212,6 +249,15 @@ export default function Book() {
               ))}
             </View>
           ))}
+          {service && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>כמה תורים?</Text>
+                <Muted style={{ fontSize: 13 }}>למשל לך ולילדים — התורים ייקבעו ברצף</Muted>
+              </View>
+              <Stepper value={count} onChange={(n) => { setCount(n); setSlot(null); }} max={4} />
+            </View>
+          )}
         </View>
       </Section>
 
@@ -241,8 +287,52 @@ export default function Book() {
             onPrev={canPrev ? () => { setWeek(addDays(week, -7)); setSlot(null); } : undefined}
             onNext={canNext ? () => { setWeek(addDays(week, 7)); setSlot(null); } : undefined}
           />
+          <Pressable onPress={() => { setError(''); setWaitDone(false); setWaitDay('week'); setWaitOpen(true); }} style={sheet.waitLink}>
+            <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>לא מצאתם תור שמתאים?</Text>
+            <Muted>הצטרפו לרשימת ההמתנה — נעדכן אתכם כשמתפנה תור</Muted>
+          </Pressable>
         </Section>
       )}
+
+      {/* רשימת המתנה */}
+      <Modal visible={waitOpen} transparent animationType="fade" onRequestClose={() => setWaitOpen(false)}>
+        <Pressable style={sheet.backdrop} onPress={() => setWaitOpen(false)}>
+          <Pressable style={sheet.card} onPress={() => {}}>
+            {waitDone ? (
+              <>
+                <Text style={sheet.title}>נרשמתם לרשימת ההמתנה ✓</Text>
+                <Muted>המספרה קיבלה את הבקשה ותחזור אליכם כשמתפנה תור.</Muted>
+                <Button title="סגירה" onPress={() => setWaitOpen(false)} />
+              </>
+            ) : (
+              <>
+                <Text style={sheet.title}>רשימת המתנה</Text>
+                <Muted>{service ? service.name : ''}</Muted>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }}>מתי מתאים לכם?</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  <Chip label="כל השבוע" selected={waitDay === 'week'} onPress={() => setWaitDay('week')} />
+                  {Array.from({ length: 7 }, (_, i) => addDays(week, i))
+                    .filter((d) => d >= startOfDay(new Date()))
+                    .map((d) => (
+                      <Chip
+                        key={d.getTime()}
+                        label={`${DAY_LETTERS[d.getDay()]} ${fmtDate(d)}`}
+                        selected={waitDay !== 'week' && waitDay.getTime() === d.getTime()}
+                        onPress={() => setWaitDay(d)}
+                      />
+                    ))}
+                </View>
+                <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
+                <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+                {!session && <Field label="סיסמה (6 תווים לפחות)" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />}
+                <Field label="הערה (לא חובה)" value={waitNote} onChangeText={setWaitNote} placeholder="למשל: רק אחרי 16:00" />
+                {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
+                <Button title="הצטרפות לרשימת ההמתנה" onPress={joinWaitlist} loading={sending} />
+              </>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* אישור התור — נפתח מעל הלוח אחרי בחירת משבצת */}
       <Modal visible={!!slot} transparent animationType="fade" onRequestClose={() => setSlot(null)}>
@@ -251,7 +341,7 @@ export default function Book() {
             {slot && service && (
               <>
                 <Text style={sheet.title}>{`${dayLabel(slot)} ${fmtDate(slot)} · ${fmtTime(slot)}`}</Text>
-                <Muted>{`${service.name} · ${service.duration_min} דק׳ · ₪${service.price}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
+                <Muted>{`${count > 1 ? `${count} × ` : ''}${service.name} · ${service.duration_min * count} דק׳ · ₪${service.price * count}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
                   <>
                     <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
                     <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
@@ -262,7 +352,7 @@ export default function Book() {
                       </>
                     )}
                     {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
-                    <Button title="אישור וקביעת התור" onPress={confirm} loading={sending} />
+                    <Button title={count > 1 ? `אישור וקביעת ${count} תורים` : 'אישור וקביעת התור'} onPress={confirm} loading={sending} />
                   </>
                 <Button title="בחירת שעה אחרת" variant="outline" onPress={() => setSlot(null)} />
               </>
@@ -309,6 +399,7 @@ const sheet = StyleSheet.create({
     width: '100%', maxWidth: 560, alignSelf: 'center',
   },
   title: { fontSize: 22, fontWeight: '800', color: colors.text },
+  waitLink: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', padding: 14, gap: 2 },
 });
 
 // מקבץ שירותים לפי קטגוריה, בסדר שבו הקטגוריות מופיעות

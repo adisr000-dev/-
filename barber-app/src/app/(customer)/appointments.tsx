@@ -26,7 +26,7 @@ export default function MyAppointments() {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function cancel(a: MyAppointment) {
-    if (!(await ask('ביטול תור', `לבטל את התור ב${fmtDate(new Date(a.starts_at))} בשעה ${fmtTime(new Date(a.starts_at))}?`, 'כן, לבטל'))) return;
+    if (!(await ask('ביטול תור', `לבטל את התור של ${fmtDate(new Date(a.starts_at))} בשעה ${fmtTime(new Date(a.starts_at))}?`, 'כן, לבטל'))) return;
     const { error } = await supabase.rpc('cancel_my_appointment', { p_id: a.id });
     if (error) return notify('שגיאה', friendlyError(error));
     load();

@@ -3,7 +3,9 @@ import { Tabs } from 'expo-router/js-tabs';
 import Feather from '@expo/vector-icons/Feather';
 import { type ColorValue } from 'react-native';
 import { Loading } from '../../components/ui';
+import { useEffect } from 'react';
 import { useAuth } from '../../lib/auth';
+import { registerPush } from '../../lib/push';
 import { colors } from '../../lib/theme';
 
 const icon = (name: keyof typeof Feather.glyphMap) => ({ color }: { color: ColorValue }) => (
@@ -12,6 +14,10 @@ const icon = (name: keyof typeof Feather.glyphMap) => ({ color }: { color: Color
 
 export default function BarberLayout() {
   const { session, profile, shop, loading } = useAuth();
+  // בעל המספרה מקבל התראה כשמישהו נכנס לרשימת ההמתנה
+  useEffect(() => {
+    if (shop && session && profile?.role === 'barber') registerPush(shop.id, session.user.id);
+  }, [shop, session, profile]);
   if (loading) return <Loading />;
   if (!session || profile?.role !== 'barber' || !shop) return <Redirect href="/(customer)" />;
 
