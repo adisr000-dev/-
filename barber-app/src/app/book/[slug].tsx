@@ -1,13 +1,14 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
 import {
   addDays, availableSlotsByStaffHours, hoursForStaff, mergeHours, staffForService, dayLabel, fmtDate, fmtTime, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
+import { customerSignUpOrIn } from '../../lib/customerAuth';
 import { friendlyError, supabase, type BusySlot, type Service, type ServiceStaff, type Shop, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
@@ -34,6 +35,7 @@ export default function Book() {
   const setSlot = (v: null) => setPicked(v);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -135,17 +137,17 @@ export default function Book() {
     setError('');
     if (name.trim().length < 2) return setError('נא למלא שם.');
     if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return setError('נא למלא מספר טלפון תקין.');
+    if (!session && password.length < 6) return setError('נא לבחור סיסמה של 6 תווים לפחות.');
     setSending(true);
-    // לקוח חדש: יוצרים לו חשבון מהיר (שם + טלפון בלבד) כדי שהתור יופיע אצלו ב"התורים שלי"
+    // לא מחובר: נרשם (או נכנס, אם הטלפון כבר רשום) עם טלפון + סיסמה — כדי שהתור יישמר אצלו בכל מכשיר
     if (!session) {
-      const { error: se } = await supabase.auth.signInAnonymously({
-        options: { data: { full_name: name.trim(), phone: phone.trim() } },
-      });
-      if (se && Platform.OS !== 'web') {
+      try {
+        await customerSignUpOrIn(name, phone, password);
+        await refresh();
+      } catch (se) {
         setSending(false);
         return setError(friendlyError(se));
       }
-      if (!se) await refresh();
     }
     const { error: e } = await supabase.rpc('book_appointment', {
       p_shop_id: shop!.id, p_service_id: service!.id, p_starts_at: slot!.toISOString(),
@@ -253,6 +255,12 @@ export default function Book() {
                   <>
                     <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
                     <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+                    {!session && (
+                      <>
+                        <Field label="סיסמה (6 תווים לפחות)" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+                        <Muted style={{ fontSize: 13 }}>נרשמתם כבר? הקלידו את הסיסמה שלכם. חדשים? בחרו סיסמה — כך התורים יישמרו לכם בכל טלפון.</Muted>
+                      </>
+                    )}
                     {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
                     <Button title="אישור וקביעת התור" onPress={confirm} loading={sending} />
                   </>

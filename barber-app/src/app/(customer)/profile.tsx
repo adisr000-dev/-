@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { isPhoneAccount, phoneFromEmail } from '../../lib/customerAuth';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { ask, notify } from '../../lib/dialog';
 
@@ -42,7 +43,7 @@ export default function Profile() {
       <Screen>
         <Card>
           <Title>ברוכים הבאים</Title>
-          <Muted>רק שם וטלפון — ואפשר לקבוע תור.</Muted>
+          <Muted>נרשמים פעם אחת עם שם, טלפון וסיסמה — ומאז נכנסים מכל טלפון.</Muted>
           <Button title="כניסה" onPress={() => router.push('/login')} />
         </Card>
       </Screen>
@@ -52,7 +53,9 @@ export default function Profile() {
   return (
     <Screen>
       <Title>הפרטים שלי</Title>
-      {session?.user.email ? <Muted>{session.user.email}</Muted> : null}
+      {session?.user.email ? (
+        <Muted>{isPhoneAccount(session.user.email) ? `נכנסים עם הטלפון ${phoneFromEmail(session.user.email)} והסיסמה שלך` : session.user.email}</Muted>
+      ) : null}
       <Field label="שם מלא" value={fullName} onChangeText={setFullName} />
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Button title="שמירה" onPress={save} loading={saving} />

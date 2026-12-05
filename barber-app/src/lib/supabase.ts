@@ -124,9 +124,13 @@ const ERRORS: Record<string, string> = {
   'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'appointments_customer_phone_check': 'נא למלא מספר טלפון תקין.',
   'appointments_customer_name_check': 'נא למלא שם (לפחות 2 אותיות).',
-  'Anonymous sign-ins are disabled': 'ההרשמה המהירה עדיין לא הופעלה במערכת. פנו למספרה.',
-  'Invalid login credentials': 'פרטי הכניסה שגויים.',
-  'User already registered': 'המשתמש כבר קיים. נסו להתחבר.',
+  EMAIL_CONFIRM_ON: 'ההרשמה עדיין לא הופעלה במערכת (צריך לכבות "Confirm email" ב-Supabase). פנו למספרה.',
+  'confirmation email': 'ההרשמה עדיין לא הופעלה במערכת (צריך לכבות "Confirm email" ב-Supabase). פנו למספרה.',
+  'invalid_email': 'ההרשמה עדיין לא הופעלה במערכת (צריך לכבות "Confirm email" ב-Supabase). פנו למספרה.',
+  PHONE_TAKEN_WRONG_PASSWORD: 'המספר הזה כבר רשום, והסיסמה לא נכונה. שכחתם סיסמה? פנו למספרה.',
+  'Password should be at least': 'הסיסמה צריכה להיות באורך 6 תווים לפחות.',
+  'Invalid login credentials': 'הטלפון או הסיסמה לא נכונים.',
+  'User already registered': 'המספר הזה כבר רשום. עברו ל"כניסה".',
   'duplicate key value violates unique constraint "shops_slug_key"': 'הכתובת הזו תפוסה. בחרו כתובת אחרת.',
 };
 

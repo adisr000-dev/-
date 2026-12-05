@@ -89,3 +89,16 @@ SHOP=moshe eas submit --platform ios
 4. גבייה חודשית מהעסקים (דרך אתר, לא בתוך האפליקציה)
 4. תזכורות ב-WhatsApp או SMS (בתשלום לפי הודעה)
 5. בחירת שפה (עברית / אנגלית / ערבית)
+
+## לקוחות: כניסה עם טלפון + סיסמה
+
+לקוחות נרשמים עם שם מלא, טלפון וסיסמה (בלי אימייל ובלי SMS).
+צריך פעם אחת ב-Supabase: Authentication → Sign In / Providers → Email → לכבות **Confirm email** → Save.
+
+**לקוח שכח סיסמה** — ב-SQL Editor (מחליפים את הטלפון והסיסמה החדשה):
+
+```sql
+update auth.users
+set encrypted_password = extensions.crypt('123456', extensions.gen_salt('bf'))
+where email = '0501234567@phone.invalid';
+```
