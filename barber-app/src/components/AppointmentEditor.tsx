@@ -1,9 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { findCustomers, type Customer } from '../lib/customers';
 import { ask } from '../lib/dialog';
 import {
-  dayLabel, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, nextDays, startOfDay, toMin,
+  addDays, dayLabel, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, nextDays, startOfDay, toMin,
 } from '../lib/slots';
 import { friendlyError, supabase, type Appointment, type Service, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -11,7 +12,7 @@ import { Button, Chip, Field, Muted } from './ui';
 
 export type EditorTarget =
   | { appt: Appointment }
-  | { start: Date; staffId: string | null; kind?: 'booking' | 'block' };
+  | { start: Date; staffId: string | null; kind?: 'booking' | 'block'; customer?: { name: string; phone: string } };
 
 type Props = {
   target: EditorTarget | null;
@@ -42,6 +43,9 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   const [blockLen, setBlockLen] = useState(30);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [dayAppts, setDayAppts] = useState<Appointment[]>([]);
+  const [suggest, setSuggest] = useState<Customer[]>([]);
+  const typed = useRef(false); // השם הוקלד ידנית (ולא נבחר מהרשימה)
 
   // ממלאים את הטופס כשנפתח
   useEffect(() => {
@@ -62,17 +66,64 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       setBlockLen(Math.round((e.getTime() - s.getTime()) / 60000));
     } else {
       setKind(target.kind ?? 'booking');
-      setName(''); setPhone(''); setNote('');
+      setName(target.customer?.name ?? ''); setPhone(target.customer?.phone ?? ''); setNote('');
       setServiceId(services[0]?.id ?? null);
       setStaffId(target.staffId ?? activeTeam[0]?.id ?? '');
       setDay(startOfDay(target.start));
       setMinute(minutesOfDay(target.start));
       setBlockLen(30);
     }
+    typed.current = false;
+    setSuggest([]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
 
   const service = services.find((s) => s.id === serviceId) ?? null;
+
+  // השלמה אוטומטית: מקלידים כמה אותיות מהשם ומקבלים את הלקוחות הקיימים עם הטלפון שלהם
+  useEffect(() => {
+    if (!target || kind !== 'booking' || !typed.current || name.trim().length < 1) return setSuggest([]);
+    let alive = true;
+    const t = setTimeout(async () => {
+      const list = await findCustomers(shopId, name);
+      if (alive) setSuggest(list.filter((c) => !(c.name === name.trim() && c.phone === phone.trim())).slice(0, 6));
+    }, 250);
+    return () => { alive = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, kind, shopId, target]);
+
+  function pickCustomer(c: Customer) {
+    typed.current = false;
+    setName(c.name);
+    setPhone(c.phone);
+    setSuggest([]);
+  }
+
+  // התורים של אותו יום אצל איש הצוות שנבחר — כדי להראות מה תפוס ומה פנוי
+  useEffect(() => {
+    if (!target || !staffId) return setDayAppts([]);
+    let alive = true;
+    let q = supabase.from('appointments').select('*')
+      .eq('shop_id', shopId).eq('status', 'booked')
+      .lt('starts_at', addDays(day, 1).toISOString()).gt('ends_at', day.toISOString());
+    if (staffId !== 'all') q = q.eq('staff_id', staffId);
+    q.then(({ data }) => {
+      if (alive) setDayAppts(((data as Appointment[]) ?? []).filter((a) => a.id !== existing?.id));
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, staffId, day.getTime(), shopId]);
+
+  const dur = kind === 'booking' ? (service?.duration_min ?? blockLen) : blockLen;
+  // מצב כל משבצת: תפוסה (ומי קבע), אין מספיק זמן עד התור הבא, או פנויה
+  const slotState = (m: number): { taken?: Appointment; tight?: boolean } => {
+    const s = day.getTime() + m * 60000;
+    const e = s + dur * 60000;
+    const taken = dayAppts.find((a) => new Date(a.starts_at).getTime() <= s && new Date(a.ends_at).getTime() > s);
+    if (taken) return { taken };
+    const tight = dayAppts.some((a) => new Date(a.starts_at).getTime() < e && new Date(a.ends_at).getTime() > s);
+    return { tight };
+  };
 
   // שעות היום שנבחר (כל 15 דקות), כולל השעה הנוכחית של התור גם אם היא מחוץ לשעות הפעילות
   const times = useMemo(() => {
@@ -168,7 +219,25 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
 
           {kind === 'booking' ? (
             <>
-              <Field label="שם הלקוח" value={name} onChangeText={setName} />
+              <View style={{ gap: 0 }}>
+                <Field
+                  label="שם הלקוח"
+                  value={name}
+                  placeholder="מקלידים כמה אותיות…"
+                  onChangeText={(t) => { typed.current = true; setName(t); }}
+                />
+                {suggest.length > 0 && (
+                  <View style={styles.suggest}>
+                    {suggest.map((c, i) => (
+                      <Pressable key={c.phone} onPress={() => pickCustomer(c)} style={[styles.suggestRow, i > 0 && styles.suggestLine]}>
+                        <Feather name="user" size={16} color={colors.muted} />
+                        <Text style={styles.suggestName} numberOfLines={1}>{c.name}</Text>
+                        <Text style={styles.suggestPhone}>{c.phone}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </View>
               <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
               {existing && phone ? (
                 <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -217,11 +286,41 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
           </ScrollView>
 
           <Label>שעה</Label>
-          <Wrap>
-            {times.map((m) => (
-              <Chip key={m} label={fmtMin(m)} selected={m === minute} onPress={() => setMinute(m)} />
+          <View style={styles.legend}>
+            <View style={[styles.dot, { backgroundColor: FREE }]} /><Text style={styles.legendText}>פנוי</Text>
+            <View style={[styles.dot, { backgroundColor: TAKEN }]} /><Text style={styles.legendText}>תפוס</Text>
+            <View style={[styles.dot, { backgroundColor: colors.primary }]} /><Text style={styles.legendText}>נבחר</Text>
+          </View>
+          <View style={{ gap: 6 }}>
+            {[...new Set(times.map((m) => Math.floor(m / 60)))].map((h) => (
+              <View key={h} style={styles.timeRow}>
+                {[0, 15, 30, 45].map((q) => {
+                  const m = h * 60 + q;
+                  if (!times.includes(m)) return <View key={q} style={styles.timeCell} />;
+                  const { taken, tight } = slotState(m);
+                  const on = m === minute;
+                  const block = taken?.kind === 'block';
+                  return (
+                    <Pressable
+                      key={q}
+                      disabled={(!!taken || !!tight) && !on}
+                      onPress={() => setMinute(m)}
+                      style={[styles.timeCell, styles.timeBox, taken ? styles.timeTaken : tight ? styles.timeTight : styles.timeFree, on && styles.timeOn]}
+                    >
+                      <Text style={[styles.timeText, on && { color: colors.primaryText }]}>{fmtMin(m)}</Text>
+                      <Text style={[styles.timeSub, on && { color: colors.primaryText }]} numberOfLines={1}>
+                        {on
+                          ? 'נבחר'
+                          : taken
+                          ? `${block ? '🔒 ' : ''}${staffId === 'all' && taken.staff_name ? taken.staff_name + ': ' : ''}${taken.customer_name}`
+                          : tight ? 'אין מספיק זמן' : 'פנוי'}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
             ))}
-          </Wrap>
+          </View>
 
           {error ? <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 15 }}>{error}</Text> : null}
 
@@ -267,7 +366,30 @@ function Small({ icon, label, onPress }: { icon: 'phone' | 'message-circle'; lab
 // לשימוש חיצוני: תאריך + דקות מתחילת היום
 export const atMinute = (day: Date, m: number) => { const d = startOfDay(day); d.setMinutes(m); return d; };
 
+const FREE = '#DDF3E4';
+const TAKEN = '#E2E2E2';
+
 const styles = StyleSheet.create({
+  suggest: {
+    marginTop: 4, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
+    shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14 },
+  suggestLine: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  suggestName: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text },
+  suggestPhone: { fontSize: 14, color: colors.muted, fontWeight: '600' },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -8 },
+  dot: { width: 12, height: 12, borderRadius: 3, marginStart: 6 },
+  legendText: { fontSize: 13, color: colors.muted, fontWeight: '600' },
+  timeRow: { flexDirection: 'row', gap: 6 },
+  timeCell: { flex: 1, minHeight: 52 },
+  timeBox: { borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 6, borderWidth: 1 },
+  timeFree: { backgroundColor: FREE, borderColor: '#A9DDB9' },
+  timeTight: { backgroundColor: '#F4F4F4', borderColor: '#E0E0E0', opacity: 0.7 },
+  timeTaken: { backgroundColor: TAKEN, borderColor: '#CFCFCF' },
+  timeOn: { backgroundColor: colors.primary, borderColor: colors.primary, opacity: 1 },
+  timeText: { fontSize: 15, fontWeight: '800', color: colors.text },
+  timeSub: { fontSize: 11, fontWeight: '600', color: colors.muted, marginTop: 1 },
   sheet: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingBottom: 8 },
   title: { fontSize: 24, fontWeight: '800', color: colors.text },

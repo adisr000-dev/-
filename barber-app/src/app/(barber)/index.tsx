@@ -1,10 +1,11 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
 import { Card, Chip, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { customersFrom, samePhone, searchBookings, type Customer } from '../../lib/customers';
 import { notify } from '../../lib/dialog';
 import {
   addDays, DAY_LETTERS, dayLabel, fmtDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, startOfDay, toMin, weekStart,
@@ -13,7 +14,9 @@ import { friendlyError, supabase, type Appointment, type Service, type Staff, ty
 import { colors } from '../../lib/theme';
 
 const STEP = 15;
-const ROW_H = 26; // גובה של רבע שעה
+const ROW_H = 60; // גובה של רבע שעה — גדול וקריא, כמו ביומן
+const FREE = '#E6F6EA'; // משבצת פנויה
+const CLOSED = '#FBE6EC'; // מחוץ לשעות הפעילות
 const TIME_W = 46;
 
 export default function Calendar() {
@@ -30,7 +33,8 @@ export default function Calendar() {
   const [refreshing, setRefreshing] = useState(false);
   const [editor, setEditor] = useState<EditorTarget | null>(null);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Appointment[] | null>(null);
+  const [found, setFound] = useState<Appointment[] | null>(null); // כל התורים של הלקוחות שמתאימים לחיפוש
+  const [picked, setPicked] = useState<Customer | null>(null);
 
   const from = mode === 'week' ? weekStart(anchor) : anchor;
   const to = addDays(from, mode === 'week' ? 7 : 1);
@@ -71,23 +75,24 @@ export default function Calendar() {
   useFocusEffect(useCallback(() => { loadSetup(); }, [loadSetup]));
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  // חיפוש לקוח: כל התורים העתידיים שלו
+  // חיפוש לקוח: מספיקה אות אחת — מציגים את הלקוחות שמתאימים ואת התורים שלהם
   const search = useCallback(async (q: string) => {
-    const clean = q.replace(/[,()%*\\]/g, ' ').trim();
-    if (!shop || clean.length < 2) return setResults(null);
-    const { data } = await supabase
-      .from('appointments').select('*')
-      .eq('shop_id', shop.id).eq('status', 'booked').eq('kind', 'booking')
-      .gte('starts_at', startOfDay(new Date()).toISOString())
-      .or(`customer_name.ilike.%${clean}%,customer_phone.ilike.%${clean}%`)
-      .order('starts_at').limit(50);
-    setResults((data as Appointment[]) ?? []);
+    if (!shop || !q.trim()) return setFound(null);
+    setFound(await searchBookings(shop.id, q));
   }, [shop]);
 
   useEffect(() => {
-    const t = setTimeout(() => search(query), 300);
+    setPicked(null);
+    const t = setTimeout(() => search(query), 200);
     return () => clearTimeout(t);
   }, [query, search]);
+
+  const today0 = startOfDay(new Date()).getTime();
+  const upcoming = (found ?? [])
+    .filter((a) => a.status === 'booked' && new Date(a.starts_at).getTime() >= today0 && (!picked || samePhone(a.customer_phone, picked.phone)))
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const customers = found ? customersFrom(found, query) : [];
+  const futureCount = (c: Customer) => (found ?? []).filter((a) => a.status === 'booked' && new Date(a.starts_at).getTime() >= today0 && samePhone(a.customer_phone, c.phone)).length;
 
   const activeTeam = team.filter((t) => t.active);
   const lanes = who ? team.filter((t) => t.id === who) : activeTeam.length ? activeTeam : team;
@@ -150,7 +155,7 @@ export default function Calendar() {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="חיפוש לקוח לפי שם או טלפון"
+          placeholder="חיפוש לקוח — מקלידים כמה אותיות מהשם"
           placeholderTextColor={colors.muted}
           style={styles.searchInput}
         />
@@ -161,10 +166,48 @@ export default function Calendar() {
         ) : null}
       </View>
 
-      {results ? (
+      {found ? (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-          <Muted>{results.length === 0 ? 'לא נמצאו תורים עתידיים' : `${results.length} תורים עתידיים`}</Muted>
-          {results.map((a) => {
+          {picked ? (
+            <Card style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={styles.avatar}><Text style={styles.avatarText}>{picked.name.trim()[0] ?? '?'}</Text></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.resultName}>{picked.name}</Text>
+                  <Text style={{ color: colors.accent, fontWeight: '700' }}>{picked.phone}</Text>
+                </View>
+                <Pressable onPress={() => setPicked(null)} hitSlop={10}><Feather name="x" size={20} color={colors.muted} /></Pressable>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <SmallBtn icon="plus" label="תור חדש" primary onPress={() => setEditor({ start: nextQuarter(), staffId: who ?? lanes[0]?.id ?? null, customer: { name: picked.name, phone: picked.phone } })} />
+                <SmallBtn icon="phone" label="התקשר" onPress={() => Linking.openURL(`tel:${picked.phone}`)} />
+                <SmallBtn icon="message-circle" label="וואטסאפ" onPress={() => Linking.openURL(`https://wa.me/${picked.phone.replace(/\D/g, '').replace(/^0/, '972')}`)} />
+              </View>
+            </Card>
+          ) : (
+            <>
+              <Muted>{customers.length === 0 ? 'לא נמצאו לקוחות' : 'לקוחות'}</Muted>
+              {customers.slice(0, 12).map((c) => {
+                const n = futureCount(c);
+                return (
+                  <Pressable key={c.phone} onPress={() => setPicked(c)}>
+                    <Card style={styles.resultRow}>
+                      <View style={styles.avatar}><Text style={styles.avatarText}>{c.name.trim()[0] ?? '?'}</Text></View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={styles.resultName}>{c.name}</Text>
+                        <Text style={{ color: colors.accent, fontWeight: '600' }}>{c.phone}</Text>
+                      </View>
+                      {n > 0 ? <Text style={styles.badge}>{n === 1 ? 'תור אחד' : `${n} תורים`}</Text> : null}
+                      <Feather name="chevron-left" size={20} color={colors.muted} />
+                    </Card>
+                  </Pressable>
+                );
+              })}
+            </>
+          )}
+
+          <Muted style={{ marginTop: 6 }}>{upcoming.length === 0 ? 'אין תורים עתידיים' : 'תורים קרובים'}</Muted>
+          {upcoming.slice(0, 50).map((a) => {
             const s = new Date(a.starts_at);
             return (
               <Pressable key={a.id} onPress={() => setEditor({ appt: a })}>
@@ -176,7 +219,6 @@ export default function Calendar() {
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.resultName}>{a.customer_name}</Text>
                     <Muted>{a.service_name}{team.length > 1 ? ` · ${a.staff_name}` : ''}</Muted>
-                    <Text style={{ color: colors.accent, fontWeight: '600' }}>{a.customer_phone}</Text>
                   </View>
                   <Feather name="edit-2" size={18} color={colors.muted} />
                 </Card>
@@ -243,12 +285,10 @@ export default function Calendar() {
                     <Pressable
                       key={m}
                       onPress={() => openNew(atMinute(d, m))}
-                      style={[
-                        styles.slot,
-                        m % 60 === 0 && styles.slotHour,
-                        !isOpenAt(d, m) && styles.slotClosed,
-                      ]}
-                    />
+                      style={[styles.slot, m % 60 === 0 && styles.slotHour, isOpenAt(d, m) ? styles.slotFree : styles.slotClosed]}
+                    >
+                      {isOpenAt(d, m) ? <Text style={styles.plus}>+</Text> : null}
+                    </Pressable>
                   ))}
 
                   {/* התורים */}
@@ -272,11 +312,11 @@ export default function Calendar() {
                             { top, height, right: `${(lane / n) * 100}%`, width: `${100 / n}%` },
                           ]}
                         >
-                          <Text style={styles.apptTime} numberOfLines={1}>{fmtTime(s)}</Text>
-                          <Text style={[styles.apptName, block && { color: colors.muted }]} numberOfLines={height > 40 ? 2 : 1}>
+                          <Text style={styles.apptTime} numberOfLines={1}>{mode === 'day' && n < 3 ? `${fmtTime(s)}–${fmtTime(e)}` : fmtTime(s)}</Text>
+                          <Text style={[styles.apptName, block && { color: colors.muted }]} numberOfLines={height > 90 ? 2 : 1}>
                             {block ? `🔒 ${a.customer_name}` : a.customer_name}
                           </Text>
-                          {!block && height > 56 ? <Text style={styles.apptSub} numberOfLines={1}>{a.service_name}</Text> : null}
+                          {!block ? <Text style={styles.apptSub} numberOfLines={1}>{a.service_name}</Text> : null}
                         </Pressable>
                       );
                     })}
@@ -308,7 +348,7 @@ export default function Calendar() {
         hours={hours}
         staffHours={staffHours}
         onClose={() => setEditor(null)}
-        onSaved={() => { load(); if (results) search(query); }}
+        onSaved={() => { load(); if (found) search(query); }}
       />
     </View>
   );
@@ -319,6 +359,15 @@ function nextQuarter() {
   d.setSeconds(0, 0);
   d.setMinutes(Math.ceil((d.getMinutes() + 1) / STEP) * STEP);
   return d;
+}
+
+function SmallBtn({ icon, label, onPress, primary }: { icon: 'plus' | 'phone' | 'message-circle'; label: string; onPress: () => void; primary?: boolean }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.smallBtn, primary && { backgroundColor: colors.primary, borderColor: colors.primary }]}>
+      <Feather name={icon} size={16} color={primary ? colors.primaryText : colors.text} />
+      <Text style={{ fontWeight: '700', color: primary ? colors.primaryText : colors.text }}>{label}</Text>
+    </Pressable>
+  );
 }
 
 function Seg({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
@@ -362,16 +411,28 @@ const styles = StyleSheet.create({
   headDate: { fontSize: 18, fontWeight: '800', color: colors.text },
   today: { color: colors.accent },
   hour: { fontSize: 11, color: colors.muted, fontWeight: '600', textAlign: 'center', marginTop: -6 },
-  dayCol: { flex: 1, position: 'relative', borderRightWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  slot: { height: ROW_H, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border + '80', backgroundColor: colors.card },
-  slotHour: { borderTopWidth: 1, borderColor: colors.border },
-  slotClosed: { backgroundColor: colors.bg },
-  appt: { position: 'absolute', borderRadius: 6, paddingHorizontal: 3, paddingVertical: 2, overflow: 'hidden', borderWidth: 1 },
-  booking: { backgroundColor: colors.accent + '40', borderColor: colors.accent },
+  dayCol: { flex: 1, position: 'relative', borderRightWidth: 1.5, borderColor: '#FFFFFF' },
+  slot: { height: ROW_H, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  slotHour: { borderTopWidth: 1.5, borderColor: '#FFFFFF' },
+  slotFree: { backgroundColor: FREE },
+  slotClosed: { backgroundColor: CLOSED },
+  plus: { fontSize: 18, color: '#9CCFAB', fontWeight: '300' },
+  appt: {
+    position: 'absolute', borderRadius: 8, paddingHorizontal: 4, paddingVertical: 3, overflow: 'hidden', borderWidth: 1, gap: 1,
+    marginHorizontal: 1,
+  },
+  booking: { backgroundColor: '#FFFFFF', borderColor: colors.accent, borderRightWidth: 4 },
   block: { backgroundColor: '#E4E4E4', borderColor: '#BDBDBD', borderStyle: 'dashed' },
-  apptTime: { fontSize: 10, fontWeight: '700', color: colors.muted },
-  apptName: { fontSize: 12, fontWeight: '800', color: colors.text },
+  apptTime: { fontSize: 10, fontWeight: '700', color: colors.muted, writingDirection: 'rtl' },
+  apptName: { fontSize: 13, fontWeight: '800', color: colors.text },
   apptSub: { fontSize: 10, color: colors.muted },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent + '33', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 18, fontWeight: '800', color: colors.text },
+  badge: { fontSize: 12, fontWeight: '700', color: colors.text, backgroundColor: FREE, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
+  smallBtn: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 999,
+    backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
+  },
   fabs: { position: 'absolute', bottom: 24, left: 20, gap: 12, alignItems: 'center' },
   fab: {
     width: 58, height: 58, borderRadius: 29, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
