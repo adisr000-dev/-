@@ -6,11 +6,11 @@ import { Stepper } from '../../components/AppointmentEditor';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
 import {
-  addDays, availableSlotsByStaffHours, DAY_LETTERS, hoursForStaff, isoDate, mergeHours, staffForService, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
+  addDays, availableSlotsByStaffHours, DAY_LETTERS, durationFor, durationRange, hoursForStaff, isoDate, mergeHours, staffForService, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
 import { customerSignUpOrIn } from '../../lib/customerAuth';
-import { friendlyError, supabase, type BusySlot, type Service, type ServiceStaff, type Shop, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
+import { friendlyError, supabase, type BusySlot, type Service, type ServiceDuration, type ServiceStaff, type Shop, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 // דף ציבורי ללקוחות — עובד גם באפליקציה וגם כאתר (בלי הורדה)
@@ -22,6 +22,7 @@ export default function Book() {
   const [hours, setHours] = useState<WorkingHours[]>([]);
   const [team, setTeam] = useState<Staff[]>([]);
   const [links, setLinks] = useState<ServiceStaff[]>([]);
+  const [durs, setDurs] = useState<ServiceDuration[]>([]); // זמן אישי של איש צוות לשירות
   const [staffHours, setStaffHours] = useState<StaffHours[]>([]);
   // null = טרם נבחר, 'any' = "תמצא לי תור מהיר"
   const [member, setMember] = useState<string | null>(staffParam ?? null);
@@ -60,18 +61,20 @@ export default function Book() {
       const { data: s } = await supabase.from('shops').select('*').eq('slug', String(slug).toLowerCase()).maybeSingle();
       if (!s) return setNotFound(true);
       setShop(s as Shop);
-      const [sv, hr, st, ln, sh] = await Promise.all([
+      const [sv, hr, st, ln, sh, du] = await Promise.all([
         supabase.from('services').select('*').eq('shop_id', s.id).eq('active', true).order('created_at'),
         supabase.from('working_hours').select('*').eq('shop_id', s.id),
         supabase.from('staff').select('*').eq('shop_id', s.id).eq('active', true).order('sort').order('created_at'),
         supabase.from('service_staff').select('*').eq('shop_id', s.id),
         supabase.from('staff_hours').select('*').eq('shop_id', s.id),
+        supabase.from('service_durations').select('*').eq('shop_id', s.id),
       ]);
       setServices((sv.data as Service[]) ?? []);
       setHours((hr.data as WorkingHours[]) ?? []);
       setTeam((st.data as Staff[]) ?? []);
       setLinks((ln.data as ServiceStaff[]) ?? []);
       setStaffHours((sh.data as StaffHours[]) ?? []);
+      setDurs((du.error ? [] : (du.data as ServiceDuration[])) ?? []);
     })();
   }, [slug]);
 
@@ -119,10 +122,10 @@ export default function Book() {
     const limit = addDays(new Date(), 60);
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(week, i);
-      const people = chosen.map((t) => ({ id: t.id, hours: hoursForStaff(t.id, d.getDay(), staffHours, hours) }));
+      const people = chosen.map((t) => ({ id: t.id, hours: hoursForStaff(t.id, d.getDay(), staffHours, hours), duration: durationFor(service, t.id, durs) * count }));
       return availableSlotsByStaffHours(d, people, service.duration_min * count, busy).filter((x) => x.start <= limit);
     });
-  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count]);
+  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count, durs]);
 
   const thisWeek = weekStart(new Date());
 
@@ -162,10 +165,11 @@ export default function Book() {
     if (err) { setSending(false); return setError(err); }
     // כמה תורים ברצף, אצל אותו איש צוות. אם אחד נכשל — מבטלים את מה שכבר נקבע
     const ids: string[] = [];
+    const len = durationFor(service!, picked!.staffId, durs);
     for (let k = 0; k < count; k++) {
       const { data, error: e } = await supabase.rpc('book_appointment', {
         p_shop_id: shop!.id, p_service_id: service!.id,
-        p_starts_at: new Date(slot!.getTime() + k * service!.duration_min * 60000).toISOString(),
+        p_starts_at: new Date(slot!.getTime() + k * len * 60000).toISOString(),
         p_staff_id: count > 1 ? picked!.staffId : member === 'any' ? null : member,
         p_customer_name: name.trim(), p_customer_phone: phone.trim(),
       });
@@ -211,7 +215,7 @@ export default function Book() {
         <Title>התור נקבע ✓</Title>
         <Card>
           <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{count > 1 ? `${count} × ${service.name}` : service.name}</Text>
-          <Muted>{dayLabel(slot)} {fmtDate(slot)} בשעה {fmtTime(slot)}{count > 1 ? ` (עד ${fmtTime(new Date(slot.getTime() + count * service.duration_min * 60000))})` : ''}</Muted>
+          <Muted>{dayLabel(slot)} {fmtDate(slot)} בשעה {fmtTime(slot)}{count > 1 ? ` (עד ${fmtTime(new Date(slot.getTime() + count * durationFor(service, picked?.staffId, durs) * 60000))})` : ''}</Muted>
           {picked && team.length > 1 ? <Muted>אצל {memberName(picked.staffId)}</Muted> : null}
           {shop.address ? <Muted>{shop.address}</Muted> : null}
           {shop.phone ? <Muted>לשינוי או ביטול: {shop.phone}</Muted> : null}
@@ -243,7 +247,7 @@ export default function Book() {
                 <Pressable key={s.id} onPress={() => { setService(s); setSlot(null); }}>
                   <Card style={service?.id === s.id ? { borderColor: colors.primary, borderWidth: 2 } : undefined}>
                     <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text }}>{s.name}</Text>
-                    <Muted>₪{s.price} · {s.duration_min} דק׳</Muted>
+                    <Muted>₪{s.price} · {durationRange(s, (member && member !== 'any' ? [member] : staffForService(s.id, team, links).map((t) => t.id)), durs)} דק׳</Muted>
                   </Card>
                 </Pressable>
               ))}
@@ -341,7 +345,7 @@ export default function Book() {
             {slot && service && (
               <>
                 <Text style={sheet.title}>{`${dayLabel(slot)} ${fmtDate(slot)} · ${fmtTime(slot)}`}</Text>
-                <Muted>{`${count > 1 ? `${count} × ` : ''}${service.name} · ${service.duration_min * count} דק׳ · ₪${service.price * count}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
+                <Muted>{`${count > 1 ? `${count} × ` : ''}${service.name} · ${durationFor(service, picked?.staffId, durs) * count} דק׳ · ₪${service.price * count}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
                   <>
                     <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
                     <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />

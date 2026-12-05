@@ -77,6 +77,9 @@ export type Service = {
 /** מי מבצע איזה שירות. שירות בלי שורות = כל הצוות */
 export type ServiceStaff = { shop_id: string; service_id: string; staff_id: string };
 
+/** משך אישי של איש צוות לשירות. בלי שורה = משך השירות */
+export type ServiceDuration = { shop_id: string; service_id: string; staff_id: string; duration_min: number };
+
 /** שעות אישיות של איש צוות. בלי שורות = שעות המספרה */
 export type StaffHours = {
   shop_id: string;

@@ -149,7 +149,7 @@ export function staffForService<T extends { id: string }>(serviceId: string, tea
 /** שעות פנויות כשלכל איש צוות יש שעות משלו. מחזיר לכל שעה את הראשון שפנוי בה */
 export function availableSlotsByStaffHours(
   day: Date,
-  staff: { id: string; hours: DayHours | undefined }[],
+  staff: { id: string; hours: DayHours | undefined; duration?: number }[],
   durationMin: number,
   busy: (Range & { staffId: string })[],
   now: Date = new Date(),
@@ -157,11 +157,31 @@ export function availableSlotsByStaffHours(
   const byTime = new Map<number, string>();
   for (const s of staff) {
     const mine = busy.filter((b) => b.staffId === s.id);
-    for (const t of availableSlots(day, s.hours, durationMin, mine, now)) {
+    for (const t of availableSlots(day, s.hours, s.duration ?? durationMin, mine, now)) {
       if (!byTime.has(t.getTime())) byTime.set(t.getTime(), s.id);
     }
   }
   return [...byTime.entries()].sort((a, b) => a[0] - b[0]).map(([t, staffId]) => ({ start: new Date(t), staffId }));
+}
+
+/** משך השירות אצל איש צוות מסוים: זמן אישי אם הוגדר, אחרת משך השירות */
+export function durationFor(
+  service: { id: string; duration_min: number },
+  staffId: string | null | undefined,
+  durations: { service_id: string; staff_id: string; duration_min: number }[],
+): number {
+  return durations.find((d) => d.service_id === service.id && d.staff_id === staffId)?.duration_min ?? service.duration_min;
+}
+
+/** טווח הזמנים של שירות בין אנשי הצוות, לתצוגה: "15–20" או "30" */
+export function durationRange(
+  service: { id: string; duration_min: number },
+  staffIds: string[],
+  durations: { service_id: string; staff_id: string; duration_min: number }[],
+): string {
+  const all = staffIds.length ? staffIds.map((id) => durationFor(service, id, durations)) : [service.duration_min];
+  const a = Math.min(...all), b = Math.max(...all);
+  return a === b ? String(a) : `${a}–${b}`;
 }
 
 /** איחוד שעות של כמה אנשי צוות ליום אחד (לצביעת הלוח): מהפתיחה המוקדמת ועד הסגירה המאוחרת */

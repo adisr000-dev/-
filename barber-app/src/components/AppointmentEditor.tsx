@@ -4,9 +4,9 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { findCustomers, type Customer } from '../lib/customers';
 import { ask } from '../lib/dialog';
 import {
-  addDays, DAY_LETTERS, dayLabel, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, monthName, startOfDay, toMin, weekStart,
+  addDays, DAY_LETTERS, dayLabel, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, monthName, startOfDay, toMin, weekStart,
 } from '../lib/slots';
-import { friendlyError, supabase, type Appointment, type Service, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
+import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
 import { colors } from '../lib/theme';
 import { Button, Chip, Field, Muted } from './ui';
 
@@ -42,6 +42,9 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   const [minute, setMinute] = useState<number | null>(null); // null = לא נבחרה שעה חדשה (בעריכה: נשאר בשעה המקורית)
   const [conflict, setConflict] = useState<Appointment | null>(null); // תור של מישהו אחר שנלחץ
   const [blockLen, setBlockLen] = useState(30);
+  const [apptLen, setApptLen] = useState(30); // משך התור — לפי השירות ואיש הצוות, ובעל המספרה יכול לשנות
+  const [durs, setDurs] = useState<ServiceDuration[]>([]);
+  const lenKey = useRef(''); // שירות|איש צוות שהמשך שלהם כבר נקבע (בעריכה: של התור המקורי)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [weekAppts, setWeekAppts] = useState<Appointment[]>([]);
@@ -69,6 +72,8 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       setWeek(weekStart(s));
       setMinute(null); // בעריכה לא מסמנים כלום — התור המקורי צבוע בנפרד
       setBlockLen(Math.round((e.getTime() - s.getTime()) / 60000));
+      setApptLen(Math.round((e.getTime() - s.getTime()) / 60000));
+      lenKey.current = `${existing.service_id}|${existing.staff_id}`;
     } else {
       setKind(target.kind ?? 'booking');
       setName(target.customer?.name ?? ''); setPhone(target.customer?.phone ?? ''); setNote('');
@@ -78,6 +83,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       setWeek(weekStart(target.start));
       setMinute(minutesOfDay(target.start));
       setBlockLen(30);
+      lenKey.current = '';
     }
     typed.current = false;
     setSuggest([]);
@@ -93,6 +99,22 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   }, [target]);
 
   const service = services.find((s) => s.id === serviceId) ?? null;
+
+  // זמנים אישיים של אנשי הצוות לכל שירות
+  useEffect(() => {
+    if (!target) return;
+    supabase.from('service_durations').select('*').eq('shop_id', shopId)
+      .then(({ data, error: e }) => setDurs(e ? [] : ((data as ServiceDuration[]) ?? [])));
+  }, [target, shopId]);
+
+  // כשמחליפים שירות או איש צוות — המשך מתעדכן לפי מה שהוגדר (ואפשר לשנות ידנית)
+  useEffect(() => {
+    if (!service) return;
+    const key = `${service.id}|${staffId}`;
+    if (key === lenKey.current) return;
+    setApptLen(durationFor(service, staffId, durs));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serviceId, staffId, durs]);
 
   // השלמה אוטומטית: מקלידים כמה אותיות מהשם ומקבלים את הלקוחות הקיימים עם הטלפון שלהם
   useEffect(() => {
@@ -129,7 +151,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   }, [target, staffId, week.getTime(), shopId]);
 
   const isNewBooking = !existing && kind === 'booking';
-  const dur = kind === 'booking' ? (service?.duration_min ?? blockLen) : blockLen;
+  const dur = kind === 'booking' ? apptLen : blockLen;
   const totalDur = dur * (isNewBooking ? count : 1);
   // מצב כל משבצת: תפוסה (ומי קבע), אין מספיק זמן עד התור הבא, או פנויה
   const slotState = (d: Date, m: number): { taken?: Appointment; tight?: boolean } => {
@@ -181,7 +203,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
       if (name.trim().length < 2) return 'נא למלא שם לקוח.';
       if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return 'נא למלא מספר טלפון תקין.';
       if (!service && !existing) return 'נא לבחור שירות.';
-      length = service?.duration_min ?? blockLen;
+      length = apptLen;
     }
 
     const staffIds = sid ? [sid] : staffId === 'all' ? activeTeam.map((t) => t.id) : [staffId];
@@ -368,9 +390,13 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
               <Label>שירות</Label>
               <Wrap>
                 {services.map((s) => (
-                  <Chip key={s.id} label={`${s.name} · ${s.duration_min} ד׳`} selected={serviceId === s.id} onPress={() => setServiceId(s.id)} />
+                  <Chip key={s.id} label={`${s.name} · ${durationFor(s, staffId, durs)} ד׳`} selected={serviceId === s.id} onPress={() => setServiceId(s.id)} />
                 ))}
               </Wrap>
+              <View style={styles.countRow}>
+                <Text style={styles.label}>משך התור</Text>
+                <Stepper value={apptLen} onChange={setApptLen} min={5} max={240} step={5} format={(n) => `${n} דק׳`} />
+              </View>
               {!existing && (
                 <View style={styles.countRow}>
                   <Text style={styles.label}>כמה תורים?</Text>
@@ -556,14 +582,14 @@ function Highlight({ text, q }: { text: string; q: string }) {
 }
 
 // פלוס / מינוס
-export function Stepper({ value, onChange, min = 1, max = 6 }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {
+export function Stepper({ value, onChange, min = 1, max = 6, step = 1, format }: { value: number; onChange: (n: number) => void; min?: number; max?: number; step?: number; format?: (n: number) => string }) {
   return (
     <View style={styles.stepper}>
-      <Pressable onPress={() => onChange(Math.min(max, value + 1))} disabled={value >= max} style={[styles.stepBtn, value >= max && { opacity: 0.3 }]} hitSlop={6}>
+      <Pressable onPress={() => onChange(Math.min(max, value + step))} disabled={value >= max} style={[styles.stepBtn, value >= max && { opacity: 0.3 }]} hitSlop={6}>
         <Feather name="plus" size={20} color={colors.text} />
       </Pressable>
-      <Text style={styles.stepValue}>{value}</Text>
-      <Pressable onPress={() => onChange(Math.max(min, value - 1))} disabled={value <= min} style={[styles.stepBtn, value <= min && { opacity: 0.3 }]} hitSlop={6}>
+      <Text style={[styles.stepValue, format && { minWidth: 70, fontSize: 18 }]}>{format ? format(value) : value}</Text>
+      <Pressable onPress={() => onChange(Math.max(min, value - step))} disabled={value <= min} style={[styles.stepBtn, value <= min && { opacity: 0.3 }]} hitSlop={6}>
         <Feather name="minus" size={20} color={colors.text} />
       </Pressable>
     </View>

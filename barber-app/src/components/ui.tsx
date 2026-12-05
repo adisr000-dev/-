@@ -49,7 +49,7 @@ export function Button({
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.label}>{label}</Text>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput placeholderTextColor={colors.muted} {...props} style={[styles.input, props.style]} />
     </View>
   );

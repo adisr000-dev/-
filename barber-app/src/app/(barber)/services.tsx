@@ -4,32 +4,36 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Chip, Field, Muted, Screen, Toggle } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { ask, notify } from '../../lib/dialog';
-import { friendlyError, supabase, type Service, type ServiceStaff, type Staff } from '../../lib/supabase';
-import { staffForService } from '../../lib/slots';
+import { friendlyError, supabase, type Service, type ServiceDuration, type ServiceStaff, type Staff } from '../../lib/supabase';
+import { durationRange, staffForService } from '../../lib/slots';
 import { colors } from '../../lib/theme';
 
-type Draft = { name: string; duration: string; price: string; category: string; staff: string[] };
-const empty: Draft = { name: '', duration: '30', price: '', category: '', staff: [] };
+// durations: זמן אישי לכל איש צוות (ריק = משך השירות)
+type Draft = { name: string; duration: string; price: string; category: string; staff: string[]; durations: Record<string, string> };
+const empty: Draft = { name: '', duration: '30', price: '', category: '', staff: [], durations: {} };
 
 export default function Services() {
   const { shop } = useAuth();
   const [list, setList] = useState<Service[]>([]);
   const [team, setTeam] = useState<Staff[]>([]);
   const [links, setLinks] = useState<ServiceStaff[]>([]);
+  const [durs, setDurs] = useState<ServiceDuration[]>([]);
   const [openId, setOpenId] = useState<string | null>(null); // שירות בעריכה, או 'new'
   const [draft, setDraft] = useState<Draft>(empty);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     if (!shop) return;
-    const [sv, st, ln] = await Promise.all([
+    const [sv, st, ln, du] = await Promise.all([
       supabase.from('services').select('*').eq('shop_id', shop.id).order('created_at'),
       supabase.from('staff').select('*').eq('shop_id', shop.id).order('sort').order('created_at'),
       supabase.from('service_staff').select('*').eq('shop_id', shop.id),
+      supabase.from('service_durations').select('*').eq('shop_id', shop.id),
     ]);
     setList((sv.data as Service[]) ?? []);
     setTeam((st.data as Staff[]) ?? []);
     setLinks((ln.data as ServiceStaff[]) ?? []);
+    setDurs((du.data as ServiceDuration[]) ?? []);
   }, [shop]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -43,7 +47,8 @@ export default function Services() {
       setDraft(empty);
       setOpenId('new');
     } else {
-      setDraft({ name: s.name, duration: String(s.duration_min), price: String(s.price), category: s.category ?? '', staff: staffOf(s.id) });
+      const durations = Object.fromEntries(durs.filter((d) => d.service_id === s.id).map((d) => [d.staff_id, String(d.duration_min)]));
+      setDraft({ name: s.name, duration: String(s.duration_min), price: String(s.price), category: s.category ?? '', staff: staffOf(s.id), durations });
       setOpenId(s.id);
     }
   }
@@ -52,6 +57,10 @@ export default function Services() {
     const d = parseInt(draft.duration, 10);
     const p = parseFloat(draft.price || '0');
     if (!draft.name.trim() || !d || d < 5) return notify('בדקו את הפרטים', 'צריך שם ומשך של 5 דקות לפחות.');
+    // זמנים אישיים: רק של מי שמבצע את השירות, ורק אם שונה מהמשך הרגיל
+    const personal = doers().map((t) => ({ staff_id: t.id, m: parseInt(draft.durations[t.id] ?? '', 10) }))
+      .filter((x) => x.m && x.m !== d);
+    if (personal.some((x) => x.m < 5 || x.m > 600)) return notify('בדקו את הפרטים', 'זמן אישי צריך להיות בין 5 ל-600 דקות.');
     setSaving(true);
     try {
       const row = { name: draft.name.trim(), duration_min: d, price: p, category: draft.category.trim() || null };
@@ -71,6 +80,14 @@ export default function Services() {
         const { error: e2 } = await supabase.from('service_staff')
           .insert(draft.staff.map((staff_id) => ({ shop_id: shop!.id, service_id: id, staff_id })));
         if (e2) throw e2;
+      }
+      // זמן אישי לכל איש צוות: מוחקים ומכניסים מחדש
+      const { error: e3 } = await supabase.from('service_durations').delete().eq('service_id', id);
+      if (e3) throw e3;
+      if (personal.length) {
+        const { error: e4 } = await supabase.from('service_durations')
+          .insert(personal.map((x) => ({ shop_id: shop!.id, service_id: id, staff_id: x.staff_id, duration_min: x.m })));
+        if (e4) throw e4;
       }
       setOpenId(null);
       load();
@@ -94,6 +111,14 @@ export default function Services() {
     setOpenId(null);
     load();
   }
+
+  // מי מבצע את השירות לפי הטיוטה (מסומנים, או אם אף אחד לא מסומן — אנשי הצוות הכלליים)
+  const doers = () => {
+    const active = team.filter((t) => t.active);
+    if (draft.staff.length) return active.filter((t) => draft.staff.includes(t.id));
+    const others = links.filter((l) => l.service_id !== openId);
+    return staffForService('__draft__', active, others);
+  };
 
   const toggleStaff = (id: string) =>
     setDraft((d) => ({ ...d, staff: d.staff.includes(id) ? d.staff.filter((x) => x !== id) : [...d.staff, id] }));
@@ -121,6 +146,28 @@ export default function Services() {
           <Muted style={{ fontSize: 13 }}>{draft.staff.length ? 'רק מי שמסומן יופיע ללקוח בשירות הזה' : 'אף אחד לא מסומן = כל מי שלא שויך לשירותים מסוימים (למשל לא נופר, אם היא משויכת ללייזר)'}</Muted>
         </>
       )}
+      {team.filter((t) => t.active).length > 1 && doers().length > 0 && (
+        <>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: colors.text }}>זמן לכל איש צוות</Text>
+          <Muted style={{ fontSize: 13 }}>{`ריק = ${parseInt(draft.duration, 10) || '?'} דקות (המשך הרגיל). למשל: בר 20, מתן 15.`}</Muted>
+          {doers().map((t) => (
+            <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: colors.text }}>{t.name}</Text>
+              <View style={{ width: 110 }}>
+                <Field
+                  label=""
+                  value={draft.durations[t.id] ?? ''}
+                  onChangeText={(v) => setDraft({ ...draft, durations: { ...draft.durations, [t.id]: v.replace(/\D/g, '') } })}
+                  placeholder={draft.duration || '30'}
+                  keyboardType="number-pad"
+                  maxLength={3}
+                />
+              </View>
+              <Muted>דק׳</Muted>
+            </View>
+          ))}
+        </>
+      )}
       <Button title={s ? 'שמירה' : 'הוספת השירות'} onPress={save} loading={saving} />
       {s && <Button title="מחיקת השירות" variant="outline" onPress={() => remove(s)} />}
       <Text onPress={() => setOpenId(null)} style={{ textAlign: 'center', color: colors.muted, fontWeight: '600', padding: 6 }}>סגירה</Text>
@@ -129,13 +176,13 @@ export default function Services() {
 
   return (
     <Screen>
-      <Muted>לחיצה על שירות פותחת עריכה: מחיר, משך, קטגוריה ומי מבצע אותו.</Muted>
+      <Muted>לחיצה על שירות פותחת עריכה: מחיר, משך, קטגוריה, מי מבצע אותו וכמה זמן לוקח לכל אחד.</Muted>
       {list.map((s) => (
         <Card key={s.id}>
           <Pressable onPress={() => (openId === s.id ? setOpenId(null) : open(s))} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ fontSize: 17, fontWeight: '700', color: s.active ? colors.text : colors.muted }}>{s.name} ✎</Text>
-              <Muted>{s.duration_min} דק׳ · ₪{s.price}{s.category ? ` · ${s.category}` : ''}</Muted>
+              <Muted>{durationRange(s, staffForService(s.id, team.filter((t) => t.active), links).map((t) => t.id), durs)} דק׳ · ₪{s.price}{s.category ? ` · ${s.category}` : ''}</Muted>
               {team.length > 1 ? <Muted style={{ fontSize: 13 }}>{staffNames(s.id)}</Muted> : null}
             </View>
             <Toggle value={s.active} onValueChange={() => toggle(s)} />
