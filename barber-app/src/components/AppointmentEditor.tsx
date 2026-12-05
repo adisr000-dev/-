@@ -316,6 +316,19 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
           </Pressable>
         </View>
 
+        {/* כפתור השמירה קבוע למעלה — לא צריך לגלול עד הסוף */}
+        <View style={styles.saveBar}>
+          {error ? <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 15, textAlign: 'center' }}>{error}</Text> : null}
+          <Text style={styles.chosen}>
+            {minute !== null ? `נבחר: ${dayLabel(day)} ${fmtDate(day)} בשעה ${fmtMin(minute)}` : existing ? 'השעה לא משתנה (או בחרו שעה אחרת)' : 'בחרו שעה בלוח למטה'}
+          </Text>
+          <Button
+            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : count > 1 ? `קביעת ${count} תורים` : 'קביעת התור'}
+            onPress={save}
+            loading={saving}
+          />
+        </View>
+
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           {!existing && (
             <View style={styles.segment}>
@@ -485,17 +498,6 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
               </View>
             ))}
           </View>
-          {minute !== null ? (
-            <Text style={styles.chosen}>{`נבחר: ${dayLabel(day)} ${fmtDate(day)} בשעה ${fmtMin(minute)}`}</Text>
-          ) : null}
-
-          {error ? <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 15 }}>{error}</Text> : null}
-
-          <Button
-            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : count > 1 ? `קביעת ${count} תורים` : 'קביעת התור'}
-            onPress={save}
-            loading={saving}
-          />
           {existing && (
             <Button title={existing.kind === 'block' ? 'ביטול החסימה' : 'ביטול התור'} variant="danger" onPress={remove} />
           )}
@@ -626,6 +628,7 @@ const styles = StyleSheet.create({
   gridCell: { flex: 1, height: 40, borderRadius: 7, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
   cellClosed: { backgroundColor: '#FBE6EC', borderColor: '#FBE6EC' },
   cellText: { fontSize: 10, fontWeight: '600', color: colors.muted, textAlign: 'center' },
+  saveBar: { paddingHorizontal: 20, paddingBottom: 12, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   chosen: { fontSize: 15, fontWeight: '800', color: colors.text, textAlign: 'center' },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 999, borderWidth: 1, borderColor: colors.border, padding: 4 },
