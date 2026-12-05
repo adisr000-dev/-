@@ -395,6 +395,8 @@ export default function Calendar() {
         shopId={shop.id}
         team={team}
         services={services}
+        links={links}
+        durs={durs}
         hours={hours}
         staffHours={staffHours}
         onClose={() => setEditor(null)}

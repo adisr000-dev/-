@@ -4,7 +4,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { findCustomers, type Customer } from '../lib/customers';
 import { ask } from '../lib/dialog';
 import {
-  addDays, DAY_LETTERS, dayLabel, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
+  addDays, DAY_LETTERS, dayLabel, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, staffForService, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../lib/slots';
 import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -19,6 +19,8 @@ type Props = {
   shopId: string;
   team: Staff[];
   services: Service[];
+  links: ServiceStaff[]; // מי מבצע איזה שירות
+  durs: ServiceDuration[]; // זמן אישי של איש צוות לשירות
   hours: WorkingHours[];
   staffHours: StaffHours[];
   onClose: () => void;
@@ -28,7 +30,7 @@ type Props = {
 const BLOCK_LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240];
 
 // חלון לקביעה, עריכה, העברה וביטול של תור — ולחסימת שעות ("תור שמור")
-export function AppointmentEditor({ target, shopId, team, services, hours, staffHours, onClose, onSaved }: Props) {
+export function AppointmentEditor({ target, shopId, team, services, links, durs, hours, staffHours, onClose, onSaved }: Props) {
   const existing = target && 'appt' in target ? target.appt : null;
   const activeTeam = team.filter((t) => t.active || t.id === existing?.staff_id);
 
@@ -43,8 +45,6 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
   const [conflict, setConflict] = useState<Appointment | null>(null); // תור של מישהו אחר שנלחץ
   const [blockLen, setBlockLen] = useState(30);
   const [apptLen, setApptLen] = useState(30); // משך התור — לפי השירות ואיש הצוות, ובעל המספרה יכול לשנות
-  const [durs, setDurs] = useState<ServiceDuration[]>([]);
-  const [links, setLinks] = useState<ServiceStaff[]>([]);
   const lenKey = useRef(''); // שירות|איש צוות שהמשך שלהם כבר נקבע (בעריכה: של התור המקורי)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -101,14 +101,24 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
 
   const service = services.find((s) => s.id === serviceId) ?? null;
 
-  // זמנים אישיים של אנשי הצוות לכל שירות
+  // השירותים שאיש הצוות שנבחר מבצע (למשל בר — בלי לייזר)
+  const staffServices = useMemo(() => {
+    if (!staffId || staffId === 'all') return services;
+    const act = team.filter((t) => t.active || t.id === staffId);
+    return services.filter((sv) => staffForService(sv.id, act, links).some((t) => t.id === staffId));
+  }, [services, links, staffId, team]);
+  // בתור קיים משאירים את השירות שלו ברשימה, גם אם הוא לא של איש הצוות
+  const serviceChoices = existing?.service_id && !staffServices.some((sv) => sv.id === existing.service_id)
+    ? [...services.filter((sv) => sv.id === existing.service_id), ...staffServices]
+    : staffServices;
+
+  // מחליפים איש צוות והשירות שנבחר לא שלו — עוברים לשירות הראשון שהוא כן מבצע
   useEffect(() => {
-    if (!target) return;
-    supabase.from('service_durations').select('*').eq('shop_id', shopId)
-      .then(({ data, error: e }) => setDurs(e ? [] : ((data as ServiceDuration[]) ?? [])));
-    supabase.from('service_staff').select('*').eq('shop_id', shopId)
-      .then(({ data }) => setLinks((data as ServiceStaff[]) ?? []));
-  }, [target, shopId]);
+    if (!target || kind !== 'booking' || !staffServices.length) return;
+    if (existing && staffId === existing.staff_id) return;
+    if (!staffServices.some((sv) => sv.id === serviceId)) setServiceId(staffServices[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, staffServices, kind]);
 
   // כשמחליפים שירות או איש צוות — המשך מתעדכן לפי מה שהוגדר (ואפשר לשנות ידנית)
   useEffect(() => {
@@ -397,7 +407,7 @@ export function AppointmentEditor({ target, shopId, team, services, hours, staff
               ) : null}
               <Label>שירות</Label>
               <Wrap>
-                {services.map((s) => (
+                {serviceChoices.map((s) => (
                   <Chip key={s.id} label={`${s.name} · ${durationFor(s, staffId, durs)} ד׳`} selected={serviceId === s.id} onPress={() => setServiceId(s.id)} />
                 ))}
               </Wrap>
