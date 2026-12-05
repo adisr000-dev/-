@@ -17,7 +17,7 @@ const STEP = 15;
 const ROW_H = 60; // גובה של רבע שעה — גדול וקריא, כמו ביומן
 const FREE = '#E6F6EA'; // משבצת פנויה
 const CLOSED = '#FBE6EC'; // מחוץ לשעות הפעילות
-const TIME_W = 46;
+const TIME_W = 52;
 
 export default function Calendar() {
   const { shop } = useAuth();
@@ -273,7 +273,7 @@ export default function Calendar() {
               <View style={{ width: TIME_W }}>
                 {rows.map((m) => (
                   <View key={m} style={{ height: ROW_H }}>
-                    {m % 60 === 0 ? <Text style={styles.hour}>{fmtMin(m)}</Text> : null}
+                    <Text style={[styles.hour, m % 60 !== 0 && styles.quarter]}>{fmtMin(m)}</Text>
                   </View>
                 ))}
               </View>
@@ -410,7 +410,8 @@ const styles = StyleSheet.create({
   headDay: { fontSize: 13, fontWeight: '700', color: colors.muted },
   headDate: { fontSize: 18, fontWeight: '800', color: colors.text },
   today: { color: colors.accent },
-  hour: { fontSize: 11, color: colors.muted, fontWeight: '600', textAlign: 'center', marginTop: -6 },
+  hour: { fontSize: 13, color: colors.text, fontWeight: '800', textAlign: 'center', marginTop: -8 },
+  quarter: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   dayCol: { flex: 1, position: 'relative', borderRightWidth: 1.5, borderColor: '#FFFFFF' },
   slot: { height: ROW_H, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   slotHour: { borderTopWidth: 1.5, borderColor: '#FFFFFF' },
