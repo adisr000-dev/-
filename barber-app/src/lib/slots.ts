@@ -174,22 +174,23 @@ export function durationFor(
 }
 
 /**
- * הקפיצות ביומן של איש צוות: אם הוגדר לו זמן אישי לשירות (למשל בר — תספורת 20 דקות),
- * היומן שלו מחולק לפי הזמן הזה (9:00, 9:20, 9:40...). אחרת — כל רבע שעה.
+ * הקפיצות ביומן של איש צוות: לפי הזמן של השירותים שהוא מבצע (הקצר מביניהם).
+ * למשל בר — תספורת 20 דקות → 9:00, 9:20, 9:40. נופר — לייזר 30 דקות → 9:00, 9:30.
+ * זמן אישי (מסך שירותים) גובר על משך השירות. בלי שירותים — כל רבע שעה.
  */
 export function staffStep(
   staffId: string | null | undefined,
-  services: { id: string }[],
+  services: { id: string; duration_min: number }[],
   links: { service_id: string; staff_id: string }[],
   durations: { service_id: string; staff_id: string; duration_min: number }[],
   team: { id: string }[],
 ): number {
   if (!staffId) return SLOT_STEP_MIN;
-  for (const sv of services) {
-    const d = durations.find((x) => x.service_id === sv.id && x.staff_id === staffId);
-    if (d && staffForService(sv.id, team, links).some((t) => t.id === staffId)) return Math.min(60, Math.max(5, d.duration_min));
-  }
-  return SLOT_STEP_MIN;
+  const mine = services
+    .filter((sv) => staffForService(sv.id, team, links).some((t) => t.id === staffId))
+    .map((sv) => durationFor(sv, staffId, durations));
+  if (!mine.length) return SLOT_STEP_MIN;
+  return Math.min(60, Math.max(5, Math.min(...mine)));
 }
 
 /** טווח הזמנים של שירות בין אנשי הצוות, לתצוגה: "15–20" או "30" */
