@@ -1,3 +1,4 @@
+import { BitButton } from '../../components/BitButton';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -90,7 +91,7 @@ export default function MyAppointments() {
           <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>תשלום</Text>
           <Muted>{upcoming.length > 1 ? `סה״כ על ${upcoming.length} התורים הקרובים` : 'על התור הקרוב'}</Muted>
           <Text style={{ fontSize: 34, fontWeight: '900', color: colors.text }}>₪{total}</Text>
-          <Button title={`לתשלום בביט ₪${total}`} onPress={() => Linking.openURL(bitUrl)} />
+          <BitButton url={bitUrl} amount={total} />
           <Muted>באפליקציית ביט מקלידים את הסכום: ₪{total}</Muted>
         </Card>
       ) : null}

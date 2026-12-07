@@ -1,7 +1,8 @@
+import { BitButton } from '../../components/BitButton';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stepper } from '../../components/AppointmentEditor';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
@@ -282,7 +283,7 @@ export default function Book() {
         {shop.bit_url && feature(shop, 'bit') && service.price > 0 ? (
           <Card style={{ gap: 8 }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>לתשלום: ₪{service.price * count}</Text>
-            <Button title={`לתשלום בביט ₪${service.price * count}`} onPress={() => Linking.openURL(shop.bit_url!)} />
+            <BitButton url={shop.bit_url!} amount={service.price * count} />
             <Muted>באפליקציית ביט מקלידים את הסכום: ₪{service.price * count}</Muted>
           </Card>
         ) : null}
