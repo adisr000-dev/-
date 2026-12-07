@@ -9,6 +9,7 @@ import { AnnouncementBanner } from '../../components/Announcements';
 import { Loading, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { registerPush } from '../../lib/push';
+import { supabase } from '../../lib/supabase';
 import { dayName } from '../../lib/slots';
 import { SHOP } from '../../lib/shop';
 import { useShopData } from '../../lib/useShop';
@@ -25,6 +26,8 @@ export default function Home() {
   // לקוח מחובר באפליקציה — נרשם לקבלת התראות מהמספרה
   useEffect(() => {
     if (shop && session) registerPush(shop.id, session.user.id);
+    // נכנס למאגר הלקוחות של המספרה (גם בלי לקבוע תור)
+    if (shop && session) supabase.rpc('register_shop_customer', { p_shop_id: shop.id }).then(() => {});
   }, [shop, session]);
   if (!loaded) return <Loading />;
 

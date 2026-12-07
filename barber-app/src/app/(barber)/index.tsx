@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
@@ -43,6 +43,21 @@ export default function Calendar() {
   const [jump, setJump] = useState(false);
   const [waitOpen, setWaitOpen] = useState(false);
   const [waitCount, setWaitCount] = useState(0);
+
+  // הגעה מתפריט הצד או מכרטיס לקוח: פתיחת רשימת ההמתנה / תור חדש ללקוח
+  const params = useLocalSearchParams<{ wait?: string; bookName?: string; bookPhone?: string; t?: string }>();
+  useEffect(() => {
+    if (params.wait) { setWaitOpen(true); router.setParams({ wait: undefined }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.wait, params.t]);
+  const pendingBook = useRef<{ name: string; phone: string } | null>(null);
+  useEffect(() => {
+    if (params.bookPhone) {
+      pendingBook.current = { name: params.bookName ?? '', phone: params.bookPhone };
+      router.setParams({ bookName: undefined, bookPhone: undefined });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.bookPhone, params.t]);
 
   const from = mode === 'week' ? weekStart(anchor) : anchor;
   const to = addDays(from, mode === 'week' ? 7 : 1);
@@ -173,6 +188,14 @@ export default function Calendar() {
   const isCurrent = mode === 'week'
     ? weekStart(new Date()).getTime() === from.getTime()
     : startOfDay(new Date()).getTime() === anchor.getTime();
+
+  useEffect(() => {
+    if (!pendingBook.current || !team.length) return;
+    const c = pendingBook.current;
+    pendingBook.current = null;
+    setEditor({ start: nextQuarter(), staffId: who ?? lanes[0]?.id ?? null, customer: c });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [team, params.t]);
 
   const openNew = (start: Date, kind: 'booking' | 'block' = 'booking') =>
     setEditor({ start, staffId: who ?? lanes[0]?.id ?? null, kind });

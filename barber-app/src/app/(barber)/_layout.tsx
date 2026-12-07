@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import Feather from '@expo/vector-icons/Feather';
 import { type ColorValue } from 'react-native';
+import { MenuButton } from '../../components/SideMenu';
 import { Loading } from '../../components/ui';
 import { useEffect } from 'react';
 import { useAuth } from '../../lib/auth';
@@ -31,9 +32,12 @@ export default function BarberLayout() {
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
         sceneStyle: { backgroundColor: colors.bg },
+        // תפריט צד עם כל האפשרויות (☰)
+        headerLeft: () => <MenuButton />,
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'יומן', tabBarIcon: icon('calendar') }} />
+      <Tabs.Screen name="customers" options={{ title: 'לקוחות', tabBarIcon: icon('book-open') }} />
       <Tabs.Screen name="services" options={{ title: 'שירותים', tabBarIcon: icon('scissors') }} />
       <Tabs.Screen name="hours" options={{ title: 'שעות', tabBarIcon: icon('clock') }} />
       <Tabs.Screen name="team" options={{ title: 'צוות', tabBarIcon: icon('users') }} />

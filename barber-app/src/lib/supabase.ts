@@ -106,6 +106,20 @@ export type WaitlistEntry = {
   created_at: string;
 };
 
+/** לקוח במאגר של המספרה (מתוך shop_customer_list) */
+export type ShopCustomer = {
+  phone_key: string;
+  name: string;
+  phone: string;
+  note: string;
+  blocked: boolean;
+  registered: boolean;
+  created_at: string;
+  visits: number;
+  last_visit: string | null;
+  next_visit: string | null;
+};
+
 export type Announcement = {
   id: string;
   shop_id: string;
@@ -150,6 +164,8 @@ const ERRORS: Record<string, string> = {
   SERVICE_NOT_FOUND: 'השירות לא נמצא.',
   STAFF_NOT_FOR_SERVICE: 'איש הצוות שנבחר לא מבצע את השירות הזה.',
   BAD_PHONE: 'נא למלא מספר טלפון תקין.',
+  CUSTOMER_BLOCKED: 'אי אפשר לקבוע תור אונליין. נא לפנות למספרה.',
+  NOT_ALLOWED: 'אין הרשאה לפעולה הזו.',
   'appointments_staff_id_tstzrange_excl': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'appointments_customer_phone_check': 'נא למלא מספר טלפון תקין.',
