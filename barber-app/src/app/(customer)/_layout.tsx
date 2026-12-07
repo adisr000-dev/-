@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { FloatingTabBar } from '../../components/TabBar';
 import { Loading } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
-import { SHOP } from '../../lib/shop';
+import { hasShop } from '../../lib/currentShop';
+import { IS_MULTI, SHOP } from '../../lib/shop';
 import { supabase } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
@@ -13,12 +14,14 @@ export default function CustomerLayout() {
   const [logo, setLogo] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!SHOP.slug) return;
     supabase.from('shops').select('logo_url').eq('slug', SHOP.slug).maybeSingle()
       .then(({ data }) => setLogo(data?.logo_url ?? null));
   }, []);
 
   if (loading) return <Loading />;
   if (profile?.role === 'barber' && shop) return <Redirect href="/(barber)" />;
+  if (IS_MULTI && !hasShop()) return <Redirect href="/pick" />;
 
   return (
     <Tabs

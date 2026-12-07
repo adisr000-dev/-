@@ -13,7 +13,7 @@ import { supabase } from '../../lib/supabase';
 import { dayName } from '../../lib/slots';
 import { SHOP } from '../../lib/shop';
 import { useShopData } from '../../lib/useShop';
-import { colors, radius } from '../../lib/theme';
+import { colors, radius, themed } from '../../lib/theme';
 
 const waze = (address: string) => `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
 const whatsapp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '972')}`;
@@ -157,7 +157,7 @@ function RoundBtn({ icon, label, color, onPress }: { icon: keyof typeof Feather.
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   header: { backgroundColor: colors.primary, alignItems: 'center', paddingBottom: 14 },
   headerTitle: { color: colors.primaryText, fontSize: 26, fontWeight: '800', letterSpacing: 0.5 },
   cover: { height: 300, backgroundColor: colors.primary },
@@ -181,4 +181,4 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius + 8, padding: 18, gap: 10, borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
   rowText: { fontSize: 16, color: colors.text },
-});
+}));

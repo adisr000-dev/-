@@ -3,7 +3,7 @@ import {
   ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
-import { colors, radius } from '../lib/theme';
+import { colors, radius, themed } from '../lib/theme';
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
   if (!scroll) return <View style={styles.screen}>{children}</View>;
@@ -77,7 +77,7 @@ export function Loading() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { padding: 20, gap: 16, backgroundColor: colors.bg, flexGrow: 1 },
   title: { fontSize: 26, fontWeight: '800', color: colors.text },
   muted: { fontSize: 15, color: colors.muted },
@@ -95,4 +95,4 @@ const styles = StyleSheet.create({
   },
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 15, fontWeight: '600', color: colors.text },
-});
+}));

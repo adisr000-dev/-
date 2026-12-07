@@ -10,8 +10,10 @@ import {
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
 import { customerEnter } from '../../lib/customerAuth';
+import { chooseShop, feature } from '../../lib/currentShop';
+import { IS_MULTI, SHOP } from '../../lib/shop';
 import { friendlyError, supabase, type Appointment, type BusySlot, type Service, type ServiceDuration, type ServiceStaff, type Shop, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
-import { colors } from '../../lib/theme';
+import { colors, themed } from '../../lib/theme';
 
 // דף ציבורי ללקוחות — עובד גם באפליקציה וגם כאתר (בלי הורדה)
 export default function Book() {
@@ -63,6 +65,8 @@ export default function Book() {
     (async () => {
       const { data: s } = await supabase.from('shops').select('*').eq('slug', String(slug).toLowerCase()).maybeSingle();
       if (!s) return setNotFound(true);
+      // Torim: לקוח שהגיע מקישור של עסק — האפליקציה עוברת לעסק הזה
+      if (IS_MULTI && SHOP.slug !== s.slug) await chooseShop(s as Shop);
       setShop(s as Shop);
       const [sv, hr, st, ln, sh, du] = await Promise.all([
         supabase.from('services').select('*').eq('shop_id', s.id).eq('active', true).order('created_at'),
@@ -275,7 +279,7 @@ export default function Book() {
             <Muted>המספר שלך רשום מטלפון אחר. שלחנו ל{shop.name} בקשה לאשר את הטלפון הזה — אחרי האישור התורים יופיעו גם כאן.</Muted>
           </Card>
         ) : null}
-        {shop.bit_url && service.price > 0 ? (
+        {shop.bit_url && feature(shop, 'bit') && service.price > 0 ? (
           <Card style={{ gap: 8 }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>לתשלום: ₪{service.price * count}</Text>
             <Button title={`לתשלום בביט ₪${service.price * count}`} onPress={() => Linking.openURL(shop.bit_url!)} />
@@ -365,10 +369,10 @@ export default function Book() {
             onPrev={canPrev ? () => { setWeek(addDays(week, -7)); setSlot(null); } : undefined}
             onNext={canNext ? () => { setWeek(addDays(week, 7)); setSlot(null); } : undefined}
           />
-          <Pressable onPress={() => { setError(''); setWaitDone(false); setWaitDay('week'); setWaitOpen(true); }} style={sheet.waitLink}>
+          {feature(shop, 'waitlist') && <Pressable onPress={() => { setError(''); setWaitDone(false); setWaitDay('week'); setWaitOpen(true); }} style={sheet.waitLink}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>לא מצאתם תור שמתאים?</Text>
             <Muted>הצטרפו לרשימת ההמתנה — נעדכן אתכם כשמתפנה תור</Muted>
-          </Pressable>
+          </Pressable>}
         </Section>
       )}
 
@@ -470,7 +474,7 @@ function StaffRow({ label, photo, fast, selected, onPress }: { label: string; ph
   );
 }
 
-const sheet = StyleSheet.create({
+const sheet = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   card: {
     backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, paddingBottom: 40, gap: 12,
@@ -478,7 +482,7 @@ const sheet = StyleSheet.create({
   },
   title: { fontSize: 22, fontWeight: '800', color: colors.text },
   waitLink: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', padding: 14, gap: 2 },
-});
+}));
 
 // מקבץ שירותים לפי קטגוריה, בסדר שבו הקטגוריות מופיעות
 function groupByCategory(list: Service[]): [string, Service[]][] {

@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { I18nManager, Platform } from 'react-native';
+import { Loading } from '../components/ui';
 import { AuthProvider } from '../lib/auth';
+import { useCurrentShop } from '../lib/currentShop';
 import { colors } from '../lib/theme';
 
 // האפליקציה כולה בעברית — מימין לשמאל
@@ -15,6 +17,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 }
 
 export default function RootLayout() {
+  // Torim: מחכים שהעסק שנבחר בפעם הקודמת ייטען (שם וצבעים) לפני שמציגים מסכים
+  const { ready } = useCurrentShop();
+  if (!ready) return <Loading />;
   return (
     <AuthProvider>
       <StatusBar style="dark" />
@@ -32,6 +37,8 @@ export default function RootLayout() {
         <Stack.Screen name="(barber)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: '', presentation: 'modal' }} />
         <Stack.Screen name="admin" options={{ title: 'כניסת בעל העסק' }} />
+        <Stack.Screen name="pick" options={{ headerShown: false }} />
+        <Stack.Screen name="platform" options={{ title: 'Torim — ניהול ראשי' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'קביעת תור' }} />
       </Stack>
     </AuthProvider>

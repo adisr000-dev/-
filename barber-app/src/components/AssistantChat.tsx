@@ -6,7 +6,7 @@ import { dayHours, EXAMPLES, HELP, parse, type Ctx, type Plan } from '../lib/ass
 import { useAuth } from '../lib/auth';
 import { dataChanged } from '../lib/events';
 import { friendlyError, supabase, type Appointment, type ShopCustomer } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 
 type Msg = { id: number; from: 'me' | 'bot'; text: string; plan?: Exclude<Plan, { kind: 'reply' }>; state?: 'ask' | 'done' | 'no' };
 
@@ -278,7 +278,7 @@ async function swap(a: Appointment, b: Appointment): Promise<string | null> {
   return null;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fab: {
     position: 'absolute', right: 18, width: 58, height: 58, borderRadius: 29, backgroundColor: colors.accent,
     alignItems: 'center', justifyContent: 'center', elevation: 6,
@@ -302,4 +302,4 @@ const styles = StyleSheet.create({
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.card },
   input: { flex: 1, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, color: colors.text, textAlign: 'right' },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-});
+}));

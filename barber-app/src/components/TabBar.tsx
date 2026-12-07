@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHOP } from '../lib/shop';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 
 type Props = {
   state: { index: number; routes: { key: string; name: string }[] };
@@ -57,7 +57,7 @@ export function FloatingTabBar({ state, navigation, logoUrl }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: 16, right: 16 },
   bar: {
     height: 72, borderRadius: 36, backgroundColor: '#1C1C1E', flexDirection: 'row', alignItems: 'center',
@@ -72,4 +72,4 @@ const styles = StyleSheet.create({
   },
   logo: { width: '100%', height: '100%' },
   logoText: { color: '#fff', fontSize: 22, fontWeight: '900' },
-});
+}));

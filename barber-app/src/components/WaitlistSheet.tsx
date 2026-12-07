@@ -4,7 +4,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { notify } from '../lib/dialog';
 import { fmtDate, isoDate, startOfDay } from '../lib/slots';
 import { friendlyError, supabase, type WaitlistEntry } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 import { Card, Muted } from './ui';
 
 type Props = {
@@ -86,7 +86,7 @@ function Btn({ icon, label, onPress, primary }: { icon: keyof typeof Feather.gly
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, paddingBottom: 8 },
   title: { fontSize: 24, fontWeight: '800', color: colors.text },
   close: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
@@ -95,4 +95,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 999,
     backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
   },
-});
+}));

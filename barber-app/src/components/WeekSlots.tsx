@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { addDays, DAY_LETTERS, fmtTime, minutesOfDay, monthName, toMin, type StaffSlot } from '../lib/slots';
 import type { WorkingHours } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 import { Muted } from './ui';
 
 type Props = {
@@ -96,7 +96,7 @@ function NavButton({ icon, onPress }: { icon: 'chevron-right' | 'chevron-left'; 
 }
 
 const ROW_H = 36;
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 8, gap: 2 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 4 },
   navBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
@@ -113,4 +113,4 @@ const styles = StyleSheet.create({
   free: { flex: 1, borderRadius: 8, backgroundColor: colors.accent + '33', alignItems: 'center', justifyContent: 'center' },
   freeOn: { backgroundColor: colors.primary },
   freeText: { fontSize: 11, fontWeight: '700', color: colors.text },
-});
+}));

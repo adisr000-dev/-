@@ -4,9 +4,10 @@ import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../lib/auth';
+import { clearShop } from '../lib/currentShop';
 import { ask } from '../lib/dialog';
 import { supabase } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 
 type Item = { icon: keyof typeof Feather.glyphMap; label: string; go: () => void; path?: string };
 
@@ -61,8 +62,9 @@ function SideMenu({ onClose }: { onClose: () => void }) {
             if (!(await ask('התנתקות', 'להתנתק מחשבון המספרה?', 'התנתקות'))) return;
             onClose();
             await supabase.auth.signOut();
+            await clearShop(); // Torim: בחזרה למסך החיפוש (באפליקציה של עסק אחד — לא משנה כלום)
             await refresh();
-            router.replace('/(customer)');
+            router.replace('/');
           },
         },
       ],
@@ -108,7 +110,7 @@ function SideMenu({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   burger: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginHorizontal: 8 },
   wrap: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.45)' },
   panel: { width: '82%', maxWidth: 360, backgroundColor: colors.bg, height: '100%' },
@@ -120,4 +122,4 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingVertical: 14 },
   itemOn: { backgroundColor: colors.card },
   label: { fontSize: 17, fontWeight: '600', color: colors.text },
-});
+}));

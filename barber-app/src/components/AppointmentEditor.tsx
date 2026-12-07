@@ -7,7 +7,7 @@ import {
   addDays, DAY_LETTERS, dayLabel, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, staffForService, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../lib/slots';
 import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 import { Button, Chip, Field, Muted } from './ui';
 
 export type EditorTarget =
@@ -641,7 +641,7 @@ const FREE = '#DDF3E4';
 const TAKEN = '#E2E2E2';
 const ORIG = '#FFE7A8'; // התור המקורי
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   suggest: {
     marginTop: 4, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
     shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3,
@@ -699,4 +699,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999,
     backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
   },
-});
+}));

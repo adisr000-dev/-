@@ -14,7 +14,7 @@ import {
   addDays, DAY_LETTERS, fmtDate, isoDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../../lib/slots';
 import { friendlyError, supabase, type Appointment, type RescheduleRequest, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
-import { colors } from '../../lib/theme';
+import { colors, themed } from '../../lib/theme';
 
 const DEFAULT_STEP = 15;
 const ROW_H = 60; // גובה של רבע שעה — גדול וקריא, כמו ביומן
@@ -509,7 +509,7 @@ function IconBtn({ icon, onPress, dim }: { icon: 'chevron-right' | 'chevron-left
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   searchBar: {
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 46,
     backgroundColor: colors.card, borderRadius: 23, borderWidth: 1, borderColor: colors.border,
@@ -585,4 +585,4 @@ const styles = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
   fabLight: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-});
+}));

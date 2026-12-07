@@ -53,6 +53,10 @@ export type Shop = {
   logo_url: string | null;
   cover_url: string | null;
   bit_url?: string | null;
+  primary_color?: string | null;
+  accent_color?: string | null;
+  background_color?: string | null;
+  features?: Record<string, unknown> | null;
 };
 
 /** בקשה של לקוח לשנות תור שבשעה הקרובה — מחכה לאישור בעל המספרה */
@@ -186,6 +190,12 @@ const ERRORS: Record<string, string> = {
   CUSTOMER_BLOCKED: 'אי אפשר לקבוע תור אונליין. נא לפנות למספרה.',
   NOT_ALLOWED: 'אין הרשאה לפעולה הזו.',
   TOO_MANY: 'יותר מדי ניסיונות. נסו שוב בעוד שעה או פנו למספרה.',
+  NAME_TAKEN: 'כבר יש עסק עם השם הזה. הוסיפו משהו לשם (למשל עיר).',
+  CODE_TAKEN: 'הקוד הזה כבר תפוס. בחרו קוד אחר.',
+  USERNAME_TAKEN: 'שם המשתמש הזה כבר תפוס. בחרו שם משתמש אחר.',
+  BAD_CODE: 'קוד העסק: 3–30 אותיות באנגלית קטנות, ספרות או מקף (למשל matan).',
+  BAD_USERNAME: 'שם משתמש: 3–30 אותיות באנגלית, ספרות, נקודה או מקף.',
+  BAD_NAME: 'נא למלא שם עסק.',
   NEEDS_APPROVAL: 'התור בשעה הקרובה — השינוי צריך אישור של המספרה.',
   'appointments_staff_id_tstzrange_excl': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
@@ -206,3 +216,9 @@ export function friendlyError(e: unknown): string {
   for (const key of Object.keys(ERRORS)) if (msg.includes(key)) return ERRORS[key];
   return 'משהו השתבש: ' + msg;
 }
+
+/** חיבור נפרד שלא שומר כניסה — כדי שהמנהל הראשי יפתח משתמש לבעל עסק בלי לצאת מהחשבון שלו */
+export const makeDetachedClient = () =>
+  createClient(url || 'https://placeholder.supabase.co', anonKey || 'placeholder', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'torim-detached' },
+  });

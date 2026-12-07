@@ -8,7 +8,7 @@ import { useAuth } from '../../lib/auth';
 import { notify } from '../../lib/dialog';
 import { fmtDate } from '../../lib/slots';
 import { friendlyError, supabase, type ShopCustomer } from '../../lib/supabase';
-import { colors } from '../../lib/theme';
+import { colors, themed } from '../../lib/theme';
 
 type Filter = 'all' | 'next' | 'app' | 'blocked';
 
@@ -133,7 +133,7 @@ function Badge({ label, color }: { label: string; color: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   search: {
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 999,
     borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, height: 48,
@@ -155,4 +155,4 @@ const styles = StyleSheet.create({
     width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: colors.border,
     alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg,
   },
-});
+}));

@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
+import { clearShop } from '../../lib/currentShop';
 import { isPhoneAccount, phoneFromEmail } from '../../lib/customerAuth';
+import { IS_MULTI, SHOP } from '../../lib/shop';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { ask, notify } from '../../lib/dialog';
 
@@ -38,6 +40,18 @@ export default function Profile() {
     router.replace('/(customer)');
   }
 
+  // Torim: מעבר לעסק אחר (החשבון של הלקוח נשאר)
+  const switchShop = IS_MULTI ? (
+    <Card>
+      <Muted>{`העסק הנוכחי: ${SHOP.name}`}</Muted>
+      <Button title="החלפת עסק" variant="outline" onPress={async () => {
+        if (!(await ask('החלפת עסק', 'לעבור לעסק אחר? אפשר לחזור לכאן בכל רגע עם השם של העסק.', 'כן, להחליף'))) return;
+        await clearShop();
+        router.replace('/pick');
+      }} />
+    </Card>
+  ) : null;
+
   if (!session) {
     return (
       <Screen>
@@ -46,6 +60,7 @@ export default function Profile() {
           <Muted>נכנסים עם שם וטלפון בלבד — בלי סיסמה.</Muted>
           <Button title="כניסה" onPress={() => router.push('/login')} />
         </Card>
+        {switchShop}
       </Screen>
     );
   }
@@ -60,6 +75,7 @@ export default function Profile() {
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Button title="שמירה" onPress={save} loading={saving} />
       <Button title="התנתקות" variant="outline" onPress={logout} />
+      {switchShop}
     </Screen>
   );
 }

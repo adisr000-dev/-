@@ -1,0 +1,10 @@
+{
+  "slug": "",
+  "name": "Torim",
+  "appId": "app.torim",
+  "primaryColor": "#111111",
+  "accentColor": "#C8A04A",
+  "backgroundColor": "#F6F4F0",
+  "icon": "./assets/icon.png",
+  "multi": true
+}

@@ -5,8 +5,9 @@ import { Button, Card, Muted, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { dayLabel, dayName, fmtDate, fmtTime } from '../../lib/slots';
 import { SHOP } from '../../lib/shop';
+import { feature } from '../../lib/currentShop';
 import { friendlyError, supabase, type MyAppointment, type RescheduleRequest } from '../../lib/supabase';
-import { colors } from '../../lib/theme';
+import { colors, themed } from '../../lib/theme';
 import { notify, ask } from '../../lib/dialog';
 
 export default function MyAppointments() {
@@ -14,6 +15,7 @@ export default function MyAppointments() {
   const [items, setItems] = useState<MyAppointment[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [bitUrl, setBitUrl] = useState<string | null>(null);
+  const [features, setFeatures] = useState<Record<string, unknown> | null>(null);
   const [requests, setRequests] = useState<RescheduleRequest[]>([]);
 
   const load = useCallback(async () => {
@@ -25,10 +27,12 @@ export default function MyAppointments() {
     setItems(((data as MyAppointment[]) ?? []).filter((a) => a.shop_slug === SHOP.slug));
     // קישור התשלום של המספרה + בקשות לשינוי תור שעוד מחכות (אם עדכון 008 לא הורץ — פשוט בלי)
     const [shopRes, reqRes] = await Promise.all([
-      supabase.from('shops').select('bit_url').eq('slug', SHOP.slug).maybeSingle(),
+      supabase.from('shops').select('*').eq('slug', SHOP.slug).maybeSingle(),
       supabase.from('reschedule_requests').select('*').order('created_at', { ascending: false }).limit(50),
     ]);
-    setBitUrl((shopRes.data as { bit_url?: string | null } | null)?.bit_url ?? null);
+    const sd = shopRes.data as { bit_url?: string | null; features?: Record<string, unknown> | null } | null;
+    setBitUrl(feature(sd, 'bit') ? sd?.bit_url ?? null : null);
+    setFeatures(sd?.features ?? null);
     setRequests(reqRes.error ? [] : ((reqRes.data as RescheduleRequest[]) ?? []));
   }, [session]);
 
@@ -118,9 +122,11 @@ export default function MyAppointments() {
               return null;
             })()}
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Button title="שינוי תור" onPress={() => change(a)} />
-              </View>
+              {feature({ features }, 'reschedule') ? (
+                <View style={{ flex: 1 }}>
+                  <Button title="שינוי תור" onPress={() => change(a)} />
+                </View>
+              ) : null}
               <View style={{ flex: 1 }}>
                 <Button title="ביטול התור" variant="outline" onPress={() => cancel(a)} />
               </View>
@@ -160,7 +166,7 @@ function Stat({ n, label, color }: { n: number; label: string; color: string }) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   stats: { flexDirection: 'row', paddingVertical: 20 },
   pending: { color: '#8A5A00', backgroundColor: '#FFF4D6', borderRadius: 10, padding: 10, fontWeight: '700', fontSize: 14, textAlign: 'right' },
   h: { fontSize: 19, fontWeight: '800', color: colors.text, marginTop: 6 },
@@ -168,4 +174,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingVertical: 12,
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
-});
+}));

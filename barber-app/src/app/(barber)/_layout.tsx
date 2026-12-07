@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import Feather from '@expo/vector-icons/Feather';
 import { type ColorValue, View } from 'react-native';
 import { AssistantButton } from '../../components/AssistantChat';
+import { feature } from '../../lib/currentShop';
 import { MenuButton } from '../../components/SideMenu';
 import { Loading } from '../../components/ui';
 import { useEffect } from 'react';
@@ -46,7 +47,7 @@ export default function BarberLayout() {
       <Tabs.Screen name="settings" options={{ title: 'המספרה', tabBarIcon: icon('home') }} />
     </Tabs>
     {/* עוזר הפקודות — כפתור צף בכל מסכי המנהל */}
-    <AssistantButton />
+    {feature(shop, 'assistant') ? <AssistantButton /> : null}
     </View>
   );
 }

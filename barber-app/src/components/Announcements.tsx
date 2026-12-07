@@ -5,7 +5,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ask, notify } from '../lib/dialog';
 import { fmtDate } from '../lib/slots';
 import { friendlyError, supabase, type Announcement } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 import { Button, Card, Field, Muted, Toggle } from './ui';
 
 // ---------- אצל הלקוח: חלון שקופץ בפתיחת האפליקציה + פס הודעה בדף הבית ----------
@@ -131,7 +131,7 @@ function Row({ label, value, onChange }: { label: string; value: boolean; onChan
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   banner: {
     flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, marginBottom: 16, padding: 14,
     backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.accent,
@@ -142,4 +142,4 @@ const styles = StyleSheet.create({
   popupTitle: { fontSize: 24, fontWeight: '900', color: colors.text, textAlign: 'center' },
   popupBody: { fontSize: 17, color: colors.text, textAlign: 'center', lineHeight: 25 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-});
+}));

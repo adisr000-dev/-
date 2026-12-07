@@ -5,7 +5,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'r
 import { ask, notify } from '../lib/dialog';
 import { dayLabel, fmtDate, fmtTime } from '../lib/slots';
 import { friendlyError, supabase, type Appointment, type ShopCustomer } from '../lib/supabase';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 import { Button, Field, Muted, Toggle } from './ui';
 
 type Page = 'menu' | 'details' | 'history' | 'notes';
@@ -207,7 +207,7 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%', overflow: 'hidden', width: '100%', maxWidth: 640, alignSelf: 'center' },
   head: { backgroundColor: '#111', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, gap: 10 },
@@ -224,4 +224,4 @@ const styles = StyleSheet.create({
   },
   histDate: { fontSize: 15, fontWeight: '700', color: colors.text },
   status: { fontWeight: '800', fontSize: 13 },
-});
+}));

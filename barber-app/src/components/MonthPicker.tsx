@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { DAY_LETTERS, monthName, startOfDay } from '../lib/slots';
-import { colors } from '../lib/theme';
+import { colors, themed } from '../lib/theme';
 
 type Props = {
   visible: boolean;
@@ -70,7 +70,7 @@ export function MonthPicker({ visible, value, onPick, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 20 },
   card: { backgroundColor: colors.card, borderRadius: 20, padding: 16, gap: 4, maxWidth: 420, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
@@ -84,4 +84,4 @@ const styles = StyleSheet.create({
   on: { backgroundColor: colors.primary },
   dayText: { fontSize: 16, fontWeight: '600', color: colors.text },
   todayBtn: { alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: colors.border, marginTop: 6 },
-});
+}));
