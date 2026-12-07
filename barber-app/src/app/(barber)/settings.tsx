@@ -21,13 +21,14 @@ export default function Settings() {
   const [whatsapp, setWhatsapp] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [bit, setBit] = useState('');
   const [gallery, setGallery] = useState<GalleryImage[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     if (!shop) return;
     setAbout(shop.about ?? ''); setInstagram(shop.instagram ?? ''); setWhatsapp(shop.whatsapp ?? '');
-    setPhone(shop.phone ?? ''); setAddress(shop.address ?? '');
+    setPhone(shop.phone ?? ''); setAddress(shop.address ?? ''); setBit(shop.bit_url ?? '');
   }, [shop]);
 
   const loadGallery = useCallback(async () => {
@@ -74,8 +75,11 @@ export default function Settings() {
 
   async function saveDetails() {
     try {
+      const bitUrl = bit.trim();
+      if (bitUrl && !/^https:\/\//.test(bitUrl)) { notify('קישור Bit לא תקין', 'הקישור צריך להתחיל ב-https://'); return; }
       setBusy('details');
       await save({
+        bit_url: bitUrl || null,
         about: about.trim() || null, instagram: instagram.trim().replace(/^@/, '') || null,
         whatsapp: whatsapp.trim() || null, phone: phone.trim() || null, address: address.trim() || null,
       });
@@ -125,6 +129,7 @@ export default function Settings() {
         <Field label="וואטסאפ (אם שונה מהטלפון)" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" />
         <Field label="אינסטגרם (שם משתמש)" value={instagram} onChangeText={setInstagram} autoCapitalize="none" />
         <Field label="כתובת (לניווט בוויז)" value={address} onChangeText={setAddress} />
+        <Field label="קישור לתשלום ב-Bit (מהברקוד של ביט)" value={bit} onChangeText={setBit} autoCapitalize="none" placeholder="https://www.bitpay.co.il/app/me/..." />
         <Button title="שמירה" onPress={saveDetails} loading={busy === 'details'} />
       </Card>
 

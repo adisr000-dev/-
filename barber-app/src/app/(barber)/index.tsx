@@ -13,7 +13,7 @@ import { onDataChanged } from '../../lib/events';
 import {
   addDays, DAY_LETTERS, fmtDate, isoDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../../lib/slots';
-import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
+import { friendlyError, supabase, type Appointment, type RescheduleRequest, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 const DEFAULT_STEP = 15;
@@ -44,6 +44,7 @@ export default function Calendar() {
   const [jump, setJump] = useState(false);
   const [waitOpen, setWaitOpen] = useState(false);
   const [waitCount, setWaitCount] = useState(0);
+  const [requests, setRequests] = useState<RescheduleRequest[]>([]); // לקוחות שמבקשים לשנות תור בשעה הקרובה
 
   // הגעה מתפריט הצד או מכרטיס לקוח: פתיחת רשימת ההמתנה / תור חדש ללקוח
   const params = useLocalSearchParams<{ wait?: string; bookName?: string; bookPhone?: string; t?: string }>();
@@ -99,11 +100,13 @@ export default function Calendar() {
     const list = (data as Appointment[]) ?? [];
     setItems(list);
     const ids = list.map((a) => a.id);
-    const [nt, wl] = await Promise.all([
+    const [nt, wl, rq] = await Promise.all([
       ids.length ? supabase.from('appointment_notes').select('appointment_id, note').in('appointment_id', ids) : Promise.resolve({ data: [] }),
       supabase.from('waitlist').select('id', { count: 'exact', head: true })
         .eq('shop_id', shop.id).eq('status', 'waiting').gte('to_date', isoDate(new Date())),
+      supabase.from('reschedule_requests').select('*').eq('shop_id', shop.id).eq('status', 'pending').order('created_at'),
     ]);
+    setRequests(rq.error ? [] : ((rq.data as RescheduleRequest[]) ?? []));
     setNotes(Object.fromEntries(((nt.data as { appointment_id: string; note: string }[]) ?? []).map((n) => [n.appointment_id, n.note])));
     setWaitCount(wl.count ?? 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,6 +114,8 @@ export default function Calendar() {
 
   useFocusEffect(useCallback(() => { loadSetup(); }, [loadSetup]));
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // בדיקה כל דקה: בקשות חדשות לשינוי תור / תורים חדשים
+  useFocusEffect(useCallback(() => { const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]));
   // העוזר שינה משהו — מרעננים את היומן
   useEffect(() => onDataChanged(() => { loadSetup(); load(); }), [loadSetup, load]);
 
@@ -231,6 +236,25 @@ export default function Calendar() {
           ) : null}
         </Pressable>
       </View>
+
+      {requests.map((r) => {
+        const o = new Date(r.old_starts_at), n = new Date(r.new_starts_at);
+        const decide = async (approve: boolean) => {
+          const { error } = await supabase.rpc('decide_reschedule', { p_id: r.id, p_approve: approve });
+          if (error) notify('אי אפשר לאשר', friendlyError(error));
+          load();
+        };
+        return (
+          <View key={r.id} style={styles.request}>
+            <Text style={styles.requestTitle}>🔔 {r.customer_name} רוצה לשנות תור בשעה הקרובה</Text>
+            <Text style={styles.requestText}>{`${r.service_name} · ${fmtTime(o)} ← ${n.toDateString() === o.toDateString() ? '' : fmtDate(n) + ' '}${fmtTime(n)} · אצל ${r.new_staff_name}`}</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable style={[styles.requestBtn, { backgroundColor: colors.success }]} onPress={() => decide(true)}><Text style={styles.requestBtnText}>אישור</Text></Pressable>
+              <Pressable style={[styles.requestBtn, { backgroundColor: colors.danger }]} onPress={() => decide(false)}><Text style={styles.requestBtnText}>דחייה</Text></Pressable>
+            </View>
+          </View>
+        );
+      })}
 
       {found ? (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -505,6 +529,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, height: 46, paddingHorizontal: 14, borderRadius: 23,
     backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
   },
+  request: { marginHorizontal: 16, marginBottom: 8, backgroundColor: '#FFF4D6', borderColor: '#E8C25A', borderWidth: 1, borderRadius: 14, padding: 12, gap: 6 },
+  requestTitle: { fontSize: 15, fontWeight: '800', color: '#5C3D00', textAlign: 'right' },
+  requestText: { fontSize: 14, color: '#5C3D00', textAlign: 'right' },
+  requestBtn: { flex: 1, borderRadius: 10, paddingVertical: 9, alignItems: 'center' },
+  requestBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   waitCount: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   quarter: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   dayCol: { flex: 1, position: 'relative', borderRightWidth: 1.5, borderColor: '#FFFFFF' },

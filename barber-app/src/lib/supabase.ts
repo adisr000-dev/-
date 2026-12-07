@@ -35,6 +35,9 @@ export type MyAppointment = {
   shop_slug: string;
   shop_address: string | null;
   shop_phone: string | null;
+  service_id: string | null;
+  staff_id: string | null;
+  price: number;
 };
 
 export type Shop = {
@@ -49,6 +52,22 @@ export type Shop = {
   whatsapp: string | null;
   logo_url: string | null;
   cover_url: string | null;
+  bit_url?: string | null;
+};
+
+/** בקשה של לקוח לשנות תור שבשעה הקרובה — מחכה לאישור בעל המספרה */
+export type RescheduleRequest = {
+  id: string;
+  shop_id: string;
+  appointment_id: string;
+  customer_name: string;
+  service_name: string;
+  old_starts_at: string;
+  new_starts_at: string;
+  new_staff_id: string;
+  new_staff_name: string;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
 };
 
 export type Staff = {
@@ -166,6 +185,7 @@ const ERRORS: Record<string, string> = {
   BAD_PHONE: 'נא למלא מספר טלפון תקין.',
   CUSTOMER_BLOCKED: 'אי אפשר לקבוע תור אונליין. נא לפנות למספרה.',
   NOT_ALLOWED: 'אין הרשאה לפעולה הזו.',
+  NEEDS_APPROVAL: 'התור בשעה הקרובה — השינוי צריך אישור של המספרה.',
   'appointments_staff_id_tstzrange_excl': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'appointments_customer_phone_check': 'נא למלא מספר טלפון תקין.',

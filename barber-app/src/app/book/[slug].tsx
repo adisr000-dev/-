@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stepper } from '../../components/AppointmentEditor';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
@@ -10,12 +10,12 @@ import {
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
 import { customerSignUpOrIn } from '../../lib/customerAuth';
-import { friendlyError, supabase, type BusySlot, type Service, type ServiceDuration, type ServiceStaff, type Shop, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
+import { friendlyError, supabase, type Appointment, type BusySlot, type Service, type ServiceDuration, type ServiceStaff, type Shop, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
 // דף ציבורי ללקוחות — עובד גם באפליקציה וגם כאתר (בלי הורדה)
 export default function Book() {
-  const { slug, staff: staffParam } = useLocalSearchParams<{ slug: string; staff?: string }>();
+  const { slug, staff: staffParam, move } = useLocalSearchParams<{ slug: string; staff?: string; move?: string }>();
   const { session, profile, refresh } = useAuth();
   const [shop, setShop] = useState<Shop | null>(null);
   const [services, setServices] = useState<Service[]>([]);
@@ -41,6 +41,9 @@ export default function Book() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  // שינוי תור קיים (הגיע מ"התורים שלי"): התור הישן, והאם השינוי עבר לאישור המספרה
+  const [moving, setMoving] = useState<Appointment | null>(null);
+  const [requested, setRequested] = useState(false);
   const [count, setCount] = useState(1); // כמה תורים ברצף (למשל אבא ושני ילדים)
   // רשימת המתנה
   const [waitOpen, setWaitOpen] = useState(false);
@@ -78,14 +81,32 @@ export default function Book() {
     })();
   }, [slug]);
 
+  // מצב שינוי תור: טוענים את התור הישן ובוחרים מראש את השירות ואיש הצוות שלו
+  useEffect(() => {
+    if (!move || !session || !services.length) return;
+    (async () => {
+      const { data } = await supabase.from('appointments').select('*').eq('id', move).eq('status', 'booked').maybeSingle();
+      const a = data as Appointment | null;
+      if (!a) return setError('התור לא נמצא (אולי הוא כבר בוטל).');
+      setMoving(a);
+      const sv = services.find((x) => x.id === a.service_id);
+      if (sv) setService(sv);
+      setMember(a.staff_id);
+    })();
+  }, [move, session, services]);
+  const movingSoon = !!moving && new Date(moving.starts_at).getTime() - Date.now() <= 60 * 60000;
+
   const loadBusy = useCallback(async () => {
     if (!shop) return;
     const { data } = await supabase.rpc('get_busy_slots', {
       p_shop_id: shop.id, p_from: week.toISOString(), p_to: addDays(week, 7).toISOString(),
     });
-    setBusy(((data as BusySlot[]) ?? []).map((b) => ({ staffId: b.staff_id, start: new Date(b.starts_at), end: new Date(b.ends_at) })));
+    setBusy(((data as BusySlot[]) ?? [])
+      // התור הישן של הלקוח לא חוסם את השעות שלידו (הוא יתבטל כשהשינוי יאושר)
+      .filter((b) => !(moving && b.staff_id === moving.staff_id && new Date(b.starts_at).getTime() === new Date(moving.starts_at).getTime()))
+      .map((b) => ({ staffId: b.staff_id, start: new Date(b.starts_at), end: new Date(b.ends_at) })));
     setBusyFor(week.getTime());
-  }, [shop, week]);
+  }, [shop, week, moving]);
 
   useEffect(() => { loadBusy(); }, [loadBusy]);
 
@@ -161,6 +182,15 @@ export default function Book() {
   async function confirm() {
     setError('');
     setSending(true);
+    if (moving) {
+      const args = { p_id: moving.id, p_starts_at: slot!.toISOString(), p_staff_id: member === 'any' ? null : picked?.staffId ?? member };
+      const { error: e } = await supabase.rpc(movingSoon ? 'request_reschedule' : 'reschedule_my_appointment', args);
+      setSending(false);
+      if (e) { setError(friendlyError(e)); loadBusy(); return; }
+      setRequested(movingSoon);
+      setDone(true);
+      return;
+    }
     const err = await ensureSession();
     if (err) { setSending(false); return setError(err); }
     // כמה תורים ברצף, אצל אותו איש צוות. אם אחד נכשל — מבטלים את מה שכבר נקבע
@@ -208,6 +238,21 @@ export default function Book() {
   if (notFound) return <Screen><Title>המספרה לא נמצאה</Title><Muted>בדקו את הקישור.</Muted></Screen>;
   if (!shop) return <Loading />;
 
+  if (done && slot && service && moving) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: shop.name }} />
+        <Title>{requested ? 'הבקשה נשלחה ⏳' : 'התור שונה ✓'}</Title>
+        <Card>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{service.name}</Text>
+          <Muted>{requested ? 'ביקשת לשנות ל' : ''}{dayLabel(slot)} {fmtDate(slot)} בשעה {fmtTime(slot)}</Muted>
+          {requested ? <Muted>התור שלך בשעה הקרובה, לכן השינוי עבר לאישור המספרה. תקבל/י הודעה כשיאשרו. עד אז התור הקודם נשאר.</Muted> : null}
+        </Card>
+        <Button title="לתורים שלי" onPress={() => router.replace('/(customer)/appointments')} />
+      </Screen>
+    );
+  }
+
   if (done && slot && service) {
     return (
       <Screen>
@@ -220,6 +265,13 @@ export default function Book() {
           {shop.address ? <Muted>{shop.address}</Muted> : null}
           {shop.phone ? <Muted>לשינוי או ביטול: {shop.phone}</Muted> : null}
         </Card>
+        {shop.bit_url && service.price > 0 ? (
+          <Card style={{ gap: 8 }}>
+            <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>לתשלום: ₪{service.price * count}</Text>
+            <Button title={`לתשלום בביט ₪${service.price * count}`} onPress={() => Linking.openURL(shop.bit_url!)} />
+            <Muted>באפליקציית ביט מקלידים את הסכום: ₪{service.price * count}</Muted>
+          </Card>
+        ) : null}
         {session && profile?.role === 'customer' ? (
           <Button title="לתורים שלי" onPress={() => router.replace('/(customer)/appointments')} />
         ) : (
@@ -238,7 +290,19 @@ export default function Book() {
       <Title>{shop.name}</Title>
       {shop.address ? <Muted>{shop.address}</Muted> : null}
 
-      <Section n={1} title="בחרו שירות">
+      {move ? (
+        <Card style={{ borderColor: colors.accent, borderWidth: 2, gap: 6 }}>
+          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>שינוי תור</Text>
+          {moving ? <Muted>{`התור הנוכחי: ${moving.service_name} · ${dayLabel(new Date(moving.starts_at))} ${fmtDate(new Date(moving.starts_at))} · ${fmtTime(new Date(moving.starts_at))} · אצל ${moving.staff_name}`}</Muted> : null}
+          {!session ? <Muted>צריך להתחבר כדי לשנות תור.</Muted> : null}
+          {movingSoon ? (
+            <Text style={{ color: '#8A5A00', backgroundColor: '#FFF4D6', borderRadius: 10, padding: 10, fontWeight: '700' }}>
+              התור שלך בטווח של השעה הקרובה — השינוי יעבור לאישור המספרה.
+            </Text>
+          ) : <Muted>בחרו שעה חדשה. התור הקודם יתבטל אוטומטית.</Muted>}
+        </Card>
+      ) : null}
+      {!move && <Section n={1} title="בחרו שירות">
         <View style={{ gap: 8 }}>
           {groupByCategory(visibleServices).map(([cat, list]) => (
             <View key={cat || '-'} style={{ gap: 8 }}>
@@ -263,7 +327,7 @@ export default function Book() {
             </View>
           )}
         </View>
-      </Section>
+      </Section>}
 
       {service && team.length > 1 && eligible.length > 0 && (
         <Section n={2} title="אצל מי?">
@@ -346,7 +410,13 @@ export default function Book() {
               <>
                 <Text style={sheet.title}>{`${dayLabel(slot)} ${fmtDate(slot)} · ${fmtTime(slot)}`}</Text>
                 <Muted>{`${count > 1 ? `${count} × ` : ''}${service.name} · ${durationFor(service, picked?.staffId, durs) * count} דק׳ · ₪${service.price * count}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
-                  <>
+                  {moving ? (
+                    <>
+                      {movingSoon ? <Muted>התור בשעה הקרובה — הבקשה תישלח לאישור המספרה.</Muted> : <Muted>התור הקודם ({fmtTime(new Date(moving.starts_at))}) יתבטל.</Muted>}
+                      {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
+                      <Button title={movingSoon ? 'שליחת בקשה לשינוי' : 'אישור שינוי התור'} onPress={confirm} loading={sending} />
+                    </>
+                  ) : <>
                     <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
                     <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
                     {!session && (
@@ -357,7 +427,7 @@ export default function Book() {
                     )}
                     {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
                     <Button title={count > 1 ? `אישור וקביעת ${count} תורים` : 'אישור וקביעת התור'} onPress={confirm} loading={sending} />
-                  </>
+                  </>}
                 <Button title="בחירת שעה אחרת" variant="outline" onPress={() => setSlot(null)} />
               </>
             )}
