@@ -44,7 +44,7 @@ export default function Pick() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#0F0F10' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-        <View style={styles.logo}><Feather name="calendar" size={34} color="#0F0F10" /></View>
+        <Image source={require('../../assets/torim-mark.png')} style={styles.logo} contentFit="contain" />
         <Text style={styles.brand}>{PLATFORM_NAME}</Text>
         <Text style={styles.tag}>קביעת תורים בקליק</Text>
 
@@ -95,7 +95,7 @@ export default function Pick() {
 
 const styles = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 10, alignItems: 'stretch', maxWidth: 520, width: '100%', alignSelf: 'center' },
-  logo: { width: 72, height: 72, borderRadius: 22, backgroundColor: GOLD, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  logo: { width: 84, height: 84, alignSelf: 'center' },
   brand: { color: '#fff', fontSize: 40, fontWeight: '900', textAlign: 'center', letterSpacing: 1 },
   tag: { color: '#AAA', fontSize: 16, textAlign: 'center', marginBottom: 18 },
   card: { backgroundColor: '#fff', borderRadius: 24, padding: 20, gap: 12 },

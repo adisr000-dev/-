@@ -5,7 +5,7 @@
   "primaryColor": "#111111",
   "accentColor": "#C8A04A",
   "backgroundColor": "#F6F4F0",
-  "icon": "./assets/icon.png",
+  "icon": "./assets/torim-icon.png",
   "multi": true,
   "easProjectId": "af21cf7b-390f-458d-8588-1aff463ccd17",
   "easSlug": "torim",
