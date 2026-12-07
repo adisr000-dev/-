@@ -77,10 +77,11 @@ export function useCurrentShop() {
 export const feature = (shop: { features?: Record<string, unknown> | null } | null | undefined, key: FeatureKey) =>
   shop?.features?.[key] !== false;
 
-export type FeatureKey = 'bit' | 'reschedule' | 'waitlist' | 'assistant';
+export type FeatureKey = 'bit' | 'reschedule' | 'waitlist' | 'assistant' | 'reminders';
 export const FEATURES: { key: FeatureKey; label: string }[] = [
   { key: 'bit', label: 'תשלום בביט' },
   { key: 'reschedule', label: 'שינוי תור על ידי הלקוח' },
   { key: 'waitlist', label: 'רשימת המתנה' },
   { key: 'assistant', label: 'עוזר הצ׳אט למנהל' },
+  { key: 'reminders', label: 'תזכורות ללקוחות (יום ושעה לפני)' },
 ];

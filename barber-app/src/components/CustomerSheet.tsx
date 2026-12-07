@@ -8,7 +8,7 @@ import { friendlyError, supabase, type Appointment, type ShopCustomer } from '..
 import { colors, themed } from '../lib/theme';
 import { Button, Field, Muted, Toggle } from './ui';
 
-type Page = 'menu' | 'details' | 'history' | 'notes';
+type Page = 'menu' | 'details' | 'history' | 'notes' | 'message';
 
 type Props = {
   shopId: string;
@@ -27,6 +27,7 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
   const [blocked, setBlocked] = useState(false);
   const [history, setHistory] = useState<Appointment[] | null>(null);
   const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
 
   useEffect(() => {
     if (!customer) return;
@@ -35,6 +36,7 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
     setNote(customer.note);
     setBlocked(customer.blocked);
     setHistory(null);
+    setMsg('');
   }, [customer]);
 
   if (!customer) return null;
@@ -47,6 +49,19 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
     if (error) { notify('שגיאה', friendlyError(error)); return false; }
     onChanged();
     return true;
+  }
+
+  // הודעה באפליקציה (פוש) ללקוח הזה
+  async function sendMessage() {
+    if (!msg.trim()) return notify('חסר טקסט', 'נא לכתוב את ההודעה.');
+    setSaving(true);
+    const { data, error } = await supabase.rpc('send_customer_message', { p_shop_id: shopId, p_key: c.phone_key, p_title: '', p_body: msg.trim() });
+    setSaving(false);
+    if (error) return notify('שגיאה', friendlyError(error));
+    if (!data) return notify('ההודעה לא נשלחה', `ל${c.name} אין את האפליקציה בטלפון (או שלא אישר התראות). אפשר לשלוח לו SMS או וואטסאפ.`);
+    setMsg('');
+    setPage('menu');
+    notify('ההודעה נשלחה ✓');
   }
 
   async function openHistory() {
@@ -87,7 +102,7 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
     router.navigate({ pathname: '/(barber)', params: { bookName: c.name, bookPhone: c.phone, t: String(Date.now()) } });
   }
 
-  const title = page === 'details' ? 'פרטי לקוח' : page === 'history' ? 'תיק לקוח' : page === 'notes' ? 'הערות לקוח' : 'אפשרויות לקוח';
+  const title = page === 'details' ? 'פרטי לקוח' : page === 'history' ? 'תיק לקוח' : page === 'notes' ? 'הערות לקוח' : page === 'message' ? 'הודעה ללקוח' : 'אפשרויות לקוח';
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
@@ -112,7 +127,8 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
                 <Row icon="file-text" label="הערות לקוח" hint={c.note ? 'יש הערה' : undefined} onPress={() => setPage('notes')} />
                 <Row icon="calendar" label="תור חדש" onPress={newBooking} />
                 <Row icon="phone" label="התקשר" onPress={() => Linking.openURL(`tel:${c.phone}`)} />
-                <Row icon="message-square" label="שליחת הודעה" onPress={() => Linking.openURL(`sms:${c.phone}`)} />
+                <Row icon="bell" label="הודעה באפליקציה" onPress={() => setPage('message')} />
+                <Row icon="message-square" label="שליחת SMS" onPress={() => Linking.openURL(`sms:${c.phone}`)} />
                 <Row icon="message-circle" label="שלח הודעת WhatsApp" onPress={() => Linking.openURL(wa(c.phone))} />
                 <Row icon="user-check" label="סטטוס לקוח" hint={blocked ? 'חסום — לא יכול לקבוע תור לבד' : 'פעיל'}
                   right={<Toggle value={!blocked} onValueChange={toggleBlocked} />} />
@@ -134,6 +150,16 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
                   if (name.trim().length < 2) return notify('חסר שם', 'נא למלא שם (לפחות 2 אותיות).');
                   if (await update({ name: name.trim() })) setPage('menu');
                 }} />
+              </View>
+            )}
+
+            {page === 'message' && (
+              <View style={{ padding: 20, gap: 14 }}>
+                <Muted>{`ההודעה תקפוץ בטלפון של ${c.name} כהתראה מהאפליקציה.`}</Muted>
+                <Field label="ההודעה" value={msg} onChangeText={setMsg} multiline maxLength={300}
+                  placeholder="למשל: היי, התפנה תור מחר ב-10:00 אם מתאים לך"
+                  style={{ minHeight: 120, textAlignVertical: 'top' }} />
+                <Button title="שליחה" loading={saving} onPress={sendMessage} />
               </View>
             )}
 
