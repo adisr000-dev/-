@@ -133,7 +133,7 @@ where email = '0501234567@phone.invalid';
    אימייל `adi@torim.app`, סיסמה שתבחרו, וסמנו Auto Confirm User.
 2. Supabase → SQL Editor → מריצים את `supabase/migrations/010_torim_platform.sql`.
 3. מריצים `deploy-torim.bat` (בתיקייה הראשית). זה מעלה את Torim לכתובת
-   `https://matan-sarusi--torim.expo.app` — האתר של מתן לא משתנה.
+   `https://torim.expo.app` (פרויקט נפרד ב-Expo) — האתר של מתן לא משתנה.
 4. נכנסים ל-Torim → "כניסה לבעלי עסקים" → שם משתמש `adi` + הסיסמה → דף ניהול ראשי.
 5. שם פותחים עסק חדש (שם, קוד, שם משתמש וסיסמה לבעל העסק), עורכים צבעים/Bit,
    מדליקים/מכבים אפשרויות לכל עסק ומאפסים סיסמאות.

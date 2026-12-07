@@ -6,10 +6,9 @@ git pull
 cd barber-app
 echo Building Torim website...
 set SHOP=torim
-set EXPO_PUBLIC_BOOKING_URL=https://matan-sarusi--torim.expo.app
+set EXPO_PUBLIC_BOOKING_URL=https://torim.expo.app
 call npx expo export --platform web
 echo Publishing Torim (Matan's site is not touched)...
-call npx --yes eas-cli@latest deploy --alias torim
+call npx --yes eas-cli@latest deploy --prod
 echo.
-echo Torim address: https://matan-sarusi--torim.expo.app
 pause
