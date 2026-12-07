@@ -533,7 +533,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
                           : mine
                           ? (m === orig!.min ? 'מקורי' : '')
                           : taken
-                          ? `${block ? '🔒' : ''}${taken.customer_name.split(' ')[0]}`
+                          ? `${block ? '🔒' : ''}${taken.customer_name}`
                           : tight ? '' : 'פנוי'}
                       </Text>
                     </Pressable>
@@ -671,7 +671,7 @@ const styles = themed(() => StyleSheet.create({
   gridHeadDate: { fontSize: 16, fontWeight: '800', color: colors.text },
   gridCell: { flex: 1, height: 40, borderRadius: 7, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1 },
   cellClosed: { backgroundColor: '#FBE6EC', borderColor: '#FBE6EC' },
-  cellText: { fontSize: 10, fontWeight: '600', color: colors.muted, textAlign: 'center' },
+  cellText: { fontSize: 10, lineHeight: 12, fontWeight: '600', color: colors.muted, textAlign: 'center' },
   saveBar: { paddingHorizontal: 20, paddingBottom: 12, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   chosen: { fontSize: 15, fontWeight: '800', color: colors.text, textAlign: 'center' },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
