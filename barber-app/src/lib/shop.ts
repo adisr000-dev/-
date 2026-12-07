@@ -13,6 +13,7 @@ export type ShopConfig = {
   about?: string;
   /** Torim: אפליקציה אחת לכמה עסקים — הלקוח בוחר עסק בפתיחה הראשונה */
   multi?: boolean;
+  supportEmail?: string; // מופיע במדיניות הפרטיות
 };
 
 // ב-Torim הערכים (slug, name, about...) מתחלפים לפי העסק שנבחר — ראו currentShop.ts

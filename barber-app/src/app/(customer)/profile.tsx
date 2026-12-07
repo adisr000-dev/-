@@ -72,6 +72,7 @@ export default function Profile() {
           <Button title="כניסה" onPress={() => router.push('/login')} />
         </Card>
         {switchShop}
+        <Button title="מדיניות פרטיות" variant="outline" onPress={() => router.push('/privacy')} />
       </Screen>
     );
   }
@@ -88,6 +89,7 @@ export default function Profile() {
       <Button title="התנתקות" variant="outline" onPress={logout} />
       {switchShop}
       <Button title="מחיקת החשבון" variant="danger" onPress={deleteAccount} />
+      <Button title="מדיניות פרטיות" variant="outline" onPress={() => router.push('/privacy')} />
     </Screen>
   );
 }
