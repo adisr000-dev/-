@@ -12,6 +12,7 @@ type ShopConfig = {
   primaryColor: string; accentColor: string; backgroundColor: string;
   icon?: string; instagram?: string; about?: string;
   easProjectId?: string; // מזהה הפרויקט ב-Expo (לבנייה ולאתר הקבוע)
+  easOwner?: string; // חשבון/צוות ב-Expo שהפרויקט שייך אליו
   easSlug?: string; // שם הפרויקט ב-Expo, כשמשתמשים בפרויקט של מספרה אחרת
 };
 
@@ -30,6 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: shop.name,
     slug: shop.easSlug ?? `barber-${key}`,
+    ...(shop.easOwner ? { owner: shop.easOwner } : {}),
     scheme: shop.appId.replace(/[^a-z0-9]/gi, '').toLowerCase(),
     icon: shop.icon ?? config.icon,
     ios: { ...config.ios, bundleIdentifier: shop.appId },

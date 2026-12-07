@@ -8,5 +8,6 @@
   "icon": "./assets/icon.png",
   "multi": true,
   "easProjectId": "af21cf7b-390f-458d-8588-1aff463ccd17",
-  "easSlug": "torim"
+  "easSlug": "torim",
+  "easOwner": "adisars-team"
 }
