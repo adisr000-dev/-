@@ -42,3 +42,7 @@ yarn-error.*
 
 dist/
 src/lib/current-shop.json
+
+# נוצרים אוטומטית לפי המספרה
+public/apple-touch-icon.png
+public/manifest.json

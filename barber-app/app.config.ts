@@ -27,6 +27,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const json = JSON.stringify(shop, null, 2) + '\n';
   if (!fs.existsSync(generated) || fs.readFileSync(generated, 'utf8') !== json) fs.writeFileSync(generated, json);
 
+  // לגרסת האתר: אייקון ושם ל"הוספה למסך הבית"
+  const pub = path.join(__dirname, 'public');
+  const iconSrc = path.join(__dirname, shop.icon ?? './assets/icon.png');
+  if (fs.existsSync(iconSrc)) fs.copyFileSync(iconSrc, path.join(pub, 'apple-touch-icon.png'));
+  const manifest = JSON.stringify({
+    name: shop.name, short_name: shop.name, start_url: '/', display: 'standalone', dir: 'rtl', lang: 'he',
+    background_color: shop.backgroundColor, theme_color: shop.primaryColor,
+    icons: [{ src: '/apple-touch-icon.png', sizes: '1024x1024', type: 'image/png' }],
+  }, null, 2) + '\n';
+  fs.writeFileSync(path.join(pub, 'manifest.json'), manifest);
+
   return {
     ...config,
     name: shop.name,
