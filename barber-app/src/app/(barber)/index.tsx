@@ -9,6 +9,7 @@ import { Card, Chip, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { customersFrom, samePhone, searchBookings, type Customer } from '../../lib/customers';
 import { notify } from '../../lib/dialog';
+import { onDataChanged } from '../../lib/events';
 import {
   addDays, DAY_LETTERS, fmtDate, isoDate, fmtMin, fmtTime, gridRange, hoursForStaff, mergeHours, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../../lib/slots';
@@ -110,6 +111,8 @@ export default function Calendar() {
 
   useFocusEffect(useCallback(() => { loadSetup(); }, [loadSetup]));
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // העוזר שינה משהו — מרעננים את היומן
+  useEffect(() => onDataChanged(() => { loadSetup(); load(); }), [loadSetup, load]);
 
   // חיפוש לקוח: מספיקה אות אחת — מציגים את הלקוחות שמתאימים ואת התורים שלהם
   const search = useCallback(async (q: string) => {

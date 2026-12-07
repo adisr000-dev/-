@@ -1,7 +1,8 @@
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import Feather from '@expo/vector-icons/Feather';
-import { type ColorValue } from 'react-native';
+import { type ColorValue, View } from 'react-native';
+import { AssistantButton } from '../../components/AssistantChat';
 import { MenuButton } from '../../components/SideMenu';
 import { Loading } from '../../components/ui';
 import { useEffect } from 'react';
@@ -23,6 +24,7 @@ export default function BarberLayout() {
   if (!session || profile?.role !== 'barber' || !shop) return <Redirect href="/(customer)" />;
 
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
@@ -43,5 +45,8 @@ export default function BarberLayout() {
       <Tabs.Screen name="team" options={{ title: 'צוות', tabBarIcon: icon('users') }} />
       <Tabs.Screen name="settings" options={{ title: 'המספרה', tabBarIcon: icon('home') }} />
     </Tabs>
+    {/* עוזר הפקודות — כפתור צף בכל מסכי המנהל */}
+    <AssistantButton />
+    </View>
   );
 }
