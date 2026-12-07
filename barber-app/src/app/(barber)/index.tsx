@@ -44,7 +44,8 @@ export default function Calendar() {
   const [jump, setJump] = useState(false);
   const [waitOpen, setWaitOpen] = useState(false);
   const [waitCount, setWaitCount] = useState(0);
-  const [requests, setRequests] = useState<RescheduleRequest[]>([]); // לקוחות שמבקשים לשנות תור בשעה הקרובה
+  const [requests, setRequests] = useState<RescheduleRequest[]>([]);
+  const [devices, setDevices] = useState<{ id: string; name: string; phone: string; created_at: string }[]>([]); // לקוחות שנכנסים מטלפון חדש // לקוחות שמבקשים לשנות תור בשעה הקרובה
 
   // הגעה מתפריט הצד או מכרטיס לקוח: פתיחת רשימת ההמתנה / תור חדש ללקוח
   const params = useLocalSearchParams<{ wait?: string; bookName?: string; bookPhone?: string; t?: string }>();
@@ -100,12 +101,14 @@ export default function Calendar() {
     const list = (data as Appointment[]) ?? [];
     setItems(list);
     const ids = list.map((a) => a.id);
-    const [nt, wl, rq] = await Promise.all([
+    const [nt, wl, rq, dv] = await Promise.all([
       ids.length ? supabase.from('appointment_notes').select('appointment_id, note').in('appointment_id', ids) : Promise.resolve({ data: [] }),
       supabase.from('waitlist').select('id', { count: 'exact', head: true })
         .eq('shop_id', shop.id).eq('status', 'waiting').gte('to_date', isoDate(new Date())),
       supabase.from('reschedule_requests').select('*').eq('shop_id', shop.id).eq('status', 'pending').order('created_at'),
+      supabase.from('device_requests').select('id, name, phone, created_at').eq('shop_id', shop.id).eq('status', 'pending').order('created_at'),
     ]);
+    setDevices(dv.error ? [] : ((dv.data as { id: string; name: string; phone: string; created_at: string }[]) ?? []));
     setRequests(rq.error ? [] : ((rq.data as RescheduleRequest[]) ?? []));
     setNotes(Object.fromEntries(((nt.data as { appointment_id: string; note: string }[]) ?? []).map((n) => [n.appointment_id, n.note])));
     setWaitCount(wl.count ?? 0);
@@ -236,6 +239,24 @@ export default function Calendar() {
           ) : null}
         </Pressable>
       </View>
+
+      {devices.map((r) => {
+        const decide = async (approve: boolean) => {
+          const { error } = await supabase.rpc('decide_device_login', { p_id: r.id, p_approve: approve });
+          if (error) notify('שגיאה', friendlyError(error));
+          load();
+        };
+        return (
+          <View key={r.id} style={styles.request}>
+            <Text style={styles.requestTitle}>📱 {r.name} ({r.phone}) נכנס/ת מטלפון חדש</Text>
+            <Text style={styles.requestText}>לאשר רק אם הלקוח באמת ביקש — אחרי האישור הוא יראה את התורים שלו בטלפון החדש.</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable style={[styles.requestBtn, { backgroundColor: colors.success }]} onPress={() => decide(true)}><Text style={styles.requestBtnText}>אישור</Text></Pressable>
+              <Pressable style={[styles.requestBtn, { backgroundColor: colors.danger }]} onPress={() => decide(false)}><Text style={styles.requestBtnText}>דחייה</Text></Pressable>
+            </View>
+          </View>
+        );
+      })}
 
       {requests.map((r) => {
         const o = new Date(r.old_starts_at), n = new Date(r.new_starts_at);

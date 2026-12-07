@@ -43,7 +43,7 @@ export default function Profile() {
       <Screen>
         <Card>
           <Title>ברוכים הבאים</Title>
-          <Muted>נרשמים פעם אחת עם שם, טלפון וסיסמה — ומאז נכנסים מכל טלפון.</Muted>
+          <Muted>נכנסים עם שם וטלפון בלבד — בלי סיסמה.</Muted>
           <Button title="כניסה" onPress={() => router.push('/login')} />
         </Card>
       </Screen>
@@ -54,7 +54,7 @@ export default function Profile() {
     <Screen>
       <Title>הפרטים שלי</Title>
       {session?.user.email ? (
-        <Muted>{isPhoneAccount(session.user.email) ? `נכנסים עם הטלפון ${phoneFromEmail(session.user.email)} והסיסמה שלך` : session.user.email}</Muted>
+        <Muted>{isPhoneAccount(session.user.email) ? `מחובר/ת עם הטלפון ${phoneFromEmail(session.user.email)}` : session.user.email}</Muted>
       ) : null}
       <Field label="שם מלא" value={fullName} onChangeText={setFullName} />
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />

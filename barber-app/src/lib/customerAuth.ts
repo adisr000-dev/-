@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
 
 // לקוחות נכנסים עם טלפון + סיסמה. מאחורי הקלעים הטלפון הופך לכתובת "אימייל" פנימית
@@ -43,4 +44,47 @@ export async function customerSignUpOrIn(name: string, phone: string, password: 
       throw new Error('PHONE_TAKEN_WRONG_PASSWORD');
     }
   }
+}
+
+// ---------- כניסה עם שם + טלפון בלבד ----------
+// כל מכשיר מקבל "מפתח" סודי ארוך שנשמר רק עליו ומשמש כסיסמה מאחורי הקלעים.
+// אותו מכשיר — נכנס אוטומטית. מכשיר חדש למספר שכבר רשום — בעל המספרה מאשר פעם אחת.
+const KEY_NAME = 'customer-device-key';
+
+export async function deviceKey(): Promise<string> {
+  const saved = await AsyncStorage.getItem(KEY_NAME);
+  if (saved && saved.length >= 20) return saved;
+  const chars = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(32);
+  const c = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
+  if (c?.getRandomValues) c.getRandomValues(bytes);
+  else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const key = Array.from(bytes, (b) => chars[b % chars.length]).join('');
+  await AsyncStorage.setItem(KEY_NAME, key);
+  return key;
+}
+
+/** נכנס עם המפתח של המכשיר הזה. true = הצליח */
+export async function deviceSignIn(phone: string): Promise<boolean> {
+  const { error } = await supabase.auth.signInWithPassword({ email: phoneEmail(phone), password: await deviceKey() });
+  return !error;
+}
+
+/**
+ * הרשמה / כניסה עם שם וטלפון.
+ * 'ok' = מחובר. 'pending' = המספר רשום ממכשיר אחר — נשלחה בקשה לאישור המספרה.
+ */
+export async function customerEnter(slug: string, name: string, phone: string): Promise<'ok' | 'pending'> {
+  const key = await deviceKey();
+  try {
+    await customerSignUp(name, phone, key);
+    return 'ok';
+  } catch (e) {
+    const msg = (e as { message?: string })?.message ?? '';
+    if (!msg.includes('already registered')) throw e;
+  }
+  if (await deviceSignIn(phone)) return 'ok';
+  const { error } = await supabase.rpc('request_device_login', { p_slug: slug, p_name: name.trim(), p_phone: normalizePhone(phone), p_key: key });
+  if (error) throw error;
+  return 'pending';
 }

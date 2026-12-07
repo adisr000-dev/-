@@ -1,40 +1,54 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
-import { Button, Field, Muted, Screen, Title } from '../components/ui';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Button, Card, Field, Muted, Screen, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
-import { customerSignIn, customerSignUp, isPhoneOk } from '../lib/customerAuth';
+import { customerEnter, customerSignIn, deviceSignIn, isPhoneOk } from '../lib/customerAuth';
 import { notify } from '../lib/dialog';
 import { SHOP } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
 
-// כניסת לקוחות: הרשמה עם שם מלא + טלפון + סיסמה, כניסה עם טלפון + סיסמה
+// כניסת לקוחות: שם מלא + טלפון, בלי סיסמה. (מי שנרשם בעבר עם סיסמה / אימייל — עדיין יכול)
 export default function Login() {
   const { refresh } = useAuth();
-  const [mode, setMode] = useState<'signup' | 'login' | 'email'>('signup');
+  const [mode, setMode] = useState<'enter' | 'password' | 'email'>('enter');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(false); // מחכים שהמספרה תאשר את המכשיר
+
+  async function finish() {
+    await refresh();
+    if (router.canGoBack()) router.back();
+    else router.replace('/(customer)');
+  }
+
+  // בזמן ההמתנה לאישור — בודקים כל 5 שניות אם אפשר כבר להיכנס
+  useEffect(() => {
+    if (!pending) return;
+    const t = setInterval(async () => { if (await deviceSignIn(phone)) { clearInterval(t); setPending(false); finish(); } }, 5000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
 
   async function submit() {
-    if (mode === 'signup' && fullName.trim().length < 2) return notify('בדקו את הפרטים', 'נא למלא שם מלא.');
+    if (mode === 'enter' && fullName.trim().length < 2) return notify('בדקו את הפרטים', 'נא למלא שם מלא.');
     if (mode !== 'email' && !isPhoneOk(phone)) return notify('בדקו את הפרטים', 'נא למלא מספר טלפון תקין.');
     if (mode === 'email' && !email.includes('@')) return notify('בדקו את הפרטים', 'נא למלא אימייל.');
-    if (password.length < 6) return notify('בדקו את הפרטים', 'הסיסמה צריכה להיות באורך 6 תווים לפחות.');
+    if (mode !== 'enter' && password.length < 6) return notify('בדקו את הפרטים', 'נא למלא סיסמה.');
     setBusy(true);
     try {
-      if (mode === 'signup') await customerSignUp(fullName, phone, password);
-      else if (mode === 'login') await customerSignIn(phone, password);
+      if (mode === 'enter') {
+        if ((await customerEnter(SHOP.slug, fullName, phone)) === 'pending') { setPending(true); return; }
+      } else if (mode === 'password') await customerSignIn(phone, password);
       else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       }
-      await refresh();
-      if (router.canGoBack()) router.back();
-      else router.replace('/(customer)');
+      await finish();
     } catch (e) {
       notify('שגיאה', friendlyError(e));
     } finally {
@@ -43,40 +57,49 @@ export default function Login() {
   }
 
   const link = (label: string, to: typeof mode) => (
-    <Pressable onPress={() => setMode(to)}>
+    <Pressable onPress={() => { setPending(false); setMode(to); }}>
       <Text style={{ color: colors.text, textAlign: 'center', fontWeight: '600', padding: 8 }}>{label}</Text>
     </Pressable>
   );
 
+  if (pending) {
+    return (
+      <Screen>
+        <Title>כמעט סיימנו ⏳</Title>
+        <Card style={{ gap: 10 }}>
+          <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>המספר {phone} כבר רשום מטלפון אחר</Text>
+          <Muted>שלחנו ל{SHOP.name} בקשה לאשר את הטלפון הזה. ברגע שיאשרו — תיכנסו אוטומטית, לא צריך לעשות כלום.</Muted>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ActivityIndicator color={colors.primary} />
+            <Muted>מחכים לאישור…</Muted>
+          </View>
+        </Card>
+        <Button title="בדיקה עכשיו" variant="outline" onPress={async () => { if (await deviceSignIn(phone)) { setPending(false); finish(); } else notify('עוד לא אושר', 'אפשר להתקשר למספרה כדי שיאשרו מהר.'); }} />
+        {link('יש לי סיסמה מההרשמה הקודמת', 'password')}
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
-      <Title>{mode === 'signup' ? `הצטרפות ל${SHOP.name}` : 'כניסה'}</Title>
+      <Title>{mode === 'enter' ? `כניסה ל${SHOP.name}` : 'כניסה'}</Title>
       <Muted>
-        {mode === 'signup'
-          ? 'נרשמים פעם אחת, ומאז נכנסים מכל טלפון עם המספר והסיסמה.'
-          : mode === 'login' ? 'נכנסים עם מספר הטלפון והסיסמה שבחרתם.' : 'למי שנרשם בעבר עם אימייל.'}
+        {mode === 'enter'
+          ? 'רק שם וטלפון — בלי סיסמה. בפעם הבאה תהיו מחוברים אוטומטית.'
+          : mode === 'password' ? 'למי שנרשם בעבר עם סיסמה.' : 'למי שנרשם בעבר עם אימייל.'}
       </Muted>
-      {mode === 'signup' && <Field label="שם מלא" value={fullName} onChangeText={setFullName} autoComplete="name" />}
+      {mode === 'enter' && <Field label="שם מלא" value={fullName} onChangeText={setFullName} autoComplete="name" />}
       {mode === 'email' ? (
         <Field label="אימייל" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       ) : (
         <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
       )}
-      <Field
-        label={mode === 'signup' ? 'בחרו סיסמה (6 תווים לפחות)' : 'סיסמה'}
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoComplete={mode === 'signup' ? 'new-password' : 'password'}
-      />
-      <Button title={mode === 'signup' ? 'הרשמה' : 'כניסה'} onPress={submit} loading={busy} />
-      {mode === 'signup' ? link('כבר נרשמתי? לכניסה', 'login') : link('עוד לא נרשמתי? להרשמה', 'signup')}
-      {mode === 'login' && (
-        <>
-          <Muted style={{ textAlign: 'center', fontSize: 13 }}>שכחתם סיסמה? פנו למספרה ונאפס לכם.</Muted>
-          {link('נרשמתי בעבר עם אימייל', 'email')}
-        </>
+      {mode !== 'enter' && (
+        <Field label="סיסמה" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
       )}
+      <Button title="כניסה" onPress={submit} loading={busy} />
+      {mode === 'enter' ? link('נרשמתי בעבר עם סיסמה', 'password') : link('חזרה לכניסה עם שם וטלפון', 'enter')}
+      {mode === 'password' && link('נרשמתי בעבר עם אימייל', 'email')}
     </Screen>
   );
 }

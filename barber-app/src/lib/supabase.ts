@@ -185,6 +185,7 @@ const ERRORS: Record<string, string> = {
   BAD_PHONE: 'נא למלא מספר טלפון תקין.',
   CUSTOMER_BLOCKED: 'אי אפשר לקבוע תור אונליין. נא לפנות למספרה.',
   NOT_ALLOWED: 'אין הרשאה לפעולה הזו.',
+  TOO_MANY: 'יותר מדי ניסיונות. נסו שוב בעוד שעה או פנו למספרה.',
   NEEDS_APPROVAL: 'התור בשעה הקרובה — השינוי צריך אישור של המספרה.',
   'appointments_staff_id_tstzrange_excl': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',

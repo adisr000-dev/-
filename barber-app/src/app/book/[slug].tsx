@@ -9,7 +9,7 @@ import {
   addDays, availableSlotsByStaffHours, DAY_LETTERS, durationFor, durationRange, hoursForStaff, isoDate, mergeHours, staffForService, staffStep, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
 import { useAuth } from '../../lib/auth';
-import { customerSignUpOrIn } from '../../lib/customerAuth';
+import { customerEnter } from '../../lib/customerAuth';
 import { friendlyError, supabase, type Appointment, type BusySlot, type Service, type ServiceDuration, type ServiceStaff, type Shop, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
 
@@ -37,7 +37,7 @@ export default function Book() {
   const setSlot = (v: null) => setPicked(v);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
+  const [guest, setGuest] = useState(false); // הטלפון רשום ממכשיר אחר — התור נקבע, והמכשיר מחכה לאישור המספרה
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -164,14 +164,19 @@ export default function Book() {
 
   const memberName = (id: string) => team.find((t) => t.id === id)?.name ?? '';
 
-  // מוודא שהלקוח מחובר: נרשם (או נכנס, אם הטלפון כבר רשום) עם טלפון + סיסמה — כדי שהתורים יישמרו אצלו בכל מכשיר
-  async function ensureSession(): Promise<string | null> {
+  // מוודא שהלקוח מחובר: שם + טלפון בלבד, בלי סיסמה (המכשיר נזכר אוטומטית).
+  // טלפון שרשום ממכשיר אחר: אפשר לקבוע תור בכל זאת, והמספרה מאשרת את המכשיר החדש
+  async function ensureSession(needAccount = false): Promise<string | null> {
     if (name.trim().length < 2) return 'נא למלא שם.';
     if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return 'נא למלא מספר טלפון תקין.';
     if (session) return null;
-    if (password.length < 6) return 'נא לבחור סיסמה של 6 תווים לפחות.';
     try {
-      await customerSignUpOrIn(name, phone, password);
+      const res = await customerEnter(shop!.slug, name, phone);
+      if (res === 'pending') {
+        setGuest(true);
+        if (needAccount) return 'המספר הזה רשום מטלפון אחר. שלחנו למספרה בקשה לאשר את הטלפון הזה — נסו שוב אחרי האישור.';
+        return null;
+      }
       await refresh();
       return null;
     } catch (se) {
@@ -219,7 +224,7 @@ export default function Book() {
   async function joinWaitlist() {
     setError('');
     setSending(true);
-    const err = await ensureSession();
+    const err = await ensureSession(true);
     if (err) { setSending(false); return setError(err); }
     const from = waitDay === 'week' ? (week < startOfDay(new Date()) ? startOfDay(new Date()) : week) : waitDay;
     const to = waitDay === 'week' ? addDays(week, 6) : waitDay;
@@ -265,6 +270,11 @@ export default function Book() {
           {shop.address ? <Muted>{shop.address}</Muted> : null}
           {shop.phone ? <Muted>לשינוי או ביטול: {shop.phone}</Muted> : null}
         </Card>
+        {guest ? (
+          <Card style={{ backgroundColor: '#FFF4D6' }}>
+            <Muted>המספר שלך רשום מטלפון אחר. שלחנו ל{shop.name} בקשה לאשר את הטלפון הזה — אחרי האישור התורים יופיעו גם כאן.</Muted>
+          </Card>
+        ) : null}
         {shop.bit_url && service.price > 0 ? (
           <Card style={{ gap: 8 }}>
             <Text style={{ fontSize: 17, fontWeight: '800', color: colors.text }}>לתשלום: ₪{service.price * count}</Text>
@@ -392,7 +402,6 @@ export default function Book() {
                 </View>
                 <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
                 <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-                {!session && <Field label="סיסמה (6 תווים לפחות)" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />}
                 <Field label="הערה (לא חובה)" value={waitNote} onChangeText={setWaitNote} placeholder="למשל: רק אחרי 16:00" />
                 {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
                 <Button title="הצטרפות לרשימת ההמתנה" onPress={joinWaitlist} loading={sending} />
@@ -419,12 +428,7 @@ export default function Book() {
                   ) : <>
                     <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
                     <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
-                    {!session && (
-                      <>
-                        <Field label="סיסמה (6 תווים לפחות)" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
-                        <Muted style={{ fontSize: 13 }}>נרשמתם כבר? הקלידו את הסיסמה שלכם. חדשים? בחרו סיסמה — כך התורים יישמרו לכם בכל טלפון.</Muted>
-                      </>
-                    )}
+                    {!session && <Muted style={{ fontSize: 13 }}>בלי סיסמה — בפעם הבאה תהיו מחוברים אוטומטית.</Muted>}
                     {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
                     <Button title={count > 1 ? `אישור וקביעת ${count} תורים` : 'אישור וקביעת התור'} onPress={confirm} loading={sending} />
                   </>}
