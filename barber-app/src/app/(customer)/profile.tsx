@@ -40,6 +40,17 @@ export default function Profile() {
     router.replace('/(customer)');
   }
 
+  // מחיקת חשבון — חובה של אפל וגוגל
+  async function deleteAccount() {
+    if (!(await ask('מחיקת חשבון', 'החשבון והפרטים שלך יימחקו לצמיתות, והתורים העתידיים שלך יבוטלו. אי אפשר לבטל את זה. למחוק?', 'כן, למחוק'))) return;
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) return notify('שגיאה', friendlyError(error));
+    await supabase.auth.signOut();
+    await refresh();
+    notify('החשבון נמחק');
+    router.replace('/(customer)');
+  }
+
   // Torim: מעבר לעסק אחר (החשבון של הלקוח נשאר)
   const switchShop = IS_MULTI ? (
     <Card>
@@ -76,6 +87,7 @@ export default function Profile() {
       <Button title="שמירה" onPress={save} loading={saving} />
       <Button title="התנתקות" variant="outline" onPress={logout} />
       {switchShop}
+      <Button title="מחיקת החשבון" variant="danger" onPress={deleteAccount} />
     </Screen>
   );
 }
