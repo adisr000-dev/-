@@ -70,7 +70,6 @@ export default function MyAppointments() {
   const past = items.filter((a) => !upcoming.includes(a));
   const came = items.filter((a) => a.status === 'booked' && new Date(a.ends_at).getTime() <= now).length;
   const cancelled = items.filter((a) => a.status === 'cancelled').length;
-  const total = upcoming.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
   // הבקשה האחרונה לכל תור (מחכה / לא אושרה)
   const lastRequest = (id: string) => requests.find((r) => r.appointment_id === id);
 
@@ -85,16 +84,6 @@ export default function MyAppointments() {
         <Stat n={came} label="הגעתי" color={colors.success} />
         <Stat n={cancelled} label="בוטלו" color={colors.danger} />
       </Card>
-
-      {bitUrl && upcoming.length > 0 && total > 0 ? (
-        <Card style={{ gap: 10 }}>
-          <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>תשלום</Text>
-          <Muted>{upcoming.length > 1 ? `סה״כ על ${upcoming.length} התורים הקרובים` : 'על התור הקרוב'}</Muted>
-          <Text style={{ fontSize: 34, fontWeight: '900', color: colors.text }}>₪{total}</Text>
-          <BitButton url={bitUrl} amount={total} />
-          <Muted>באפליקציית ביט מקלידים את הסכום: ₪{total}</Muted>
-        </Card>
-      ) : null}
 
       <Text style={styles.h}>תורים קרובים</Text>
       {upcoming.length === 0 && !refreshing ? (
@@ -132,6 +121,7 @@ export default function MyAppointments() {
                 <Button title="ביטול התור" variant="outline" onPress={() => cancel(a)} />
               </View>
             </View>
+            {bitUrl && Number(a.price) > 0 ? <BitButton url={bitUrl} amount={Number(a.price)} /> : null}
             {a.shop_phone ? (
               <Button title="התקשרות למספרה" variant="outline" onPress={() => Linking.openURL(`tel:${a.shop_phone}`)} />
             ) : null}
