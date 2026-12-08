@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { holidayOf, withHoliday } from '../../lib/holidays';
-import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
 import { MonthPicker } from '../../components/MonthPicker';
 import { WaitlistSheet } from '../../components/WaitlistSheet';
@@ -206,7 +206,10 @@ export default function Calendar() {
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
   const dayMode = mode === 'day';
-  const wide = split && !dayMode;
+  const { width: screenW } = useWindowDimensions();
+  const gridW = TIME_W + days.length * lanes.length * LANE_W + 8;
+  // שבועי + "כולם": אם אין מספיק רוחב (טלפון) — גוללים הצידה. במחשב הכל נכנס
+  const wide = split && !dayMode && gridW > screenW;
 
   const step = (n: number) => setAnchor(addDays(anchor, n * (mode === 'week' ? 7 : 1)));
   const last = addDays(from, mode === 'week' ? 6 : 0);
@@ -231,6 +234,13 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      {/* כל הדף נגלל יחד — החיפוש, הסרגל והיומן — כך שהיומן תופס את כל המסך */}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 140 }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={found ? undefined : <RefreshControl refreshing={refreshing} onRefresh={load} />}
+      >
       {/* חיפוש + רשימת המתנה */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, margin: 12, marginBottom: 8 }}>
       <View style={styles.searchBar}>
@@ -294,7 +304,7 @@ export default function Calendar() {
       })}
 
       {found ? (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <View style={{ padding: 16, gap: 10 }}>
           {picked ? (
             <Card style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -352,7 +362,7 @@ export default function Calendar() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </View>
       ) : (
         <>
           {/* סרגל ניווט */}
@@ -380,8 +390,9 @@ export default function Calendar() {
           )}
 
           {/* שבועי + "כולם": עמודה רחבה לכל איש צוות, גוללים הצידה */}
-          <GridWrap width={wide ? TIME_W + days.length * lanes.length * LANE_W + 8 : 0}>
-          {/* כותרות הימים */}
+          <GridWrap width={wide ? gridW : 0}>
+          {/* כותרות הימים (נשארות למעלה בגלילה) */}
+          <View style={wide ? null : styles.sticky}>
           <View style={[styles.row, styles.headRow]}>
             <View style={{ width: TIME_W, alignItems: 'center', justifyContent: 'flex-end' }}>
               <Text style={styles.monthLabel} numberOfLines={2}>{monthLabel}</Text>
@@ -412,11 +423,9 @@ export default function Calendar() {
               ))}
             </View>
           ) : null}
+          </View>
 
-          <ScrollView
-            contentContainerStyle={{ paddingTop: 8, paddingBottom: 140 }}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
-          >
+          <View style={{ paddingTop: 8 }}>
             <View style={styles.row}>
               {/* עמודת השעות */}
               <View style={{ width: TIME_W }}>
@@ -493,18 +502,21 @@ export default function Calendar() {
             <Muted style={{ textAlign: 'center', marginTop: 16, fontSize: 13 }}>
               לחיצה על משבצת ריקה = תור חדש או חסימה · לחיצה על תור = עריכה
             </Muted>
-          </ScrollView>
+          </View>
 
           </GridWrap>
-
-          {/* כפתורי פעולה */}
-          <View style={styles.fabs}>
-            <Pressable style={[styles.fab, styles.fabLight]} onPress={() => openNew(nextQuarter(), 'block')}>
-              <Feather name="lock" size={20} color={colors.text} />
-            </Pressable>
-          </View>
         </>
       )}
+      </ScrollView>
+
+      {/* כפתורי פעולה */}
+      {!found ? (
+        <View style={styles.fabs}>
+          <Pressable style={[styles.fab, styles.fabLight]} onPress={() => openNew(nextQuarter(), 'block')}>
+            <Feather name="lock" size={20} color={colors.text} />
+          </Pressable>
+        </View>
+      ) : null}
 
       <MonthPicker visible={jump} value={anchor} onPick={(d) => setAnchor(d)} onClose={() => setJump(false)} />
       <WaitlistSheet
@@ -534,8 +546,8 @@ export default function Calendar() {
 function GridWrap({ width, children }: { width: number; children: ReactNode }) {
   if (!width) return <>{children}</>;
   return (
-    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View style={{ width, flex: 1 }}>{children}</View>
+    <ScrollView horizontal>
+      <View style={{ width }}>{children}</View>
     </ScrollView>
   );
 }
@@ -591,6 +603,8 @@ const styles = themed(() => StyleSheet.create({
   navTitle: { fontSize: 16, fontWeight: '800', color: colors.text, minWidth: 96, textAlign: 'center' },
   iconBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row' },
+  // באתר: כותרות הימים נדבקות לראש המסך כשגוללים
+  sticky: Platform.OS === 'web' ? ({ position: 'sticky', top: 0, zIndex: 5, backgroundColor: colors.bg } as object) : {},
   headRow: { borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 6, paddingHorizontal: 4 },
   head: { flex: 1, alignItems: 'center' },
   headDay: { fontSize: 13, fontWeight: '700', color: colors.muted },
