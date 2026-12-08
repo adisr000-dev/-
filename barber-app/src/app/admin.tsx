@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Button, Field, Muted, Screen, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -12,10 +12,14 @@ import { notify } from '../lib/dialog';
 // אין כאן הרשמה: את המשתמש של בעל העסק פותחים רק ב-Supabase (ראו SETUP.md)
 
 export default function Admin() {
-  const { refresh } = useAuth();
+  const { refresh, loading, profile, shop, isPlatformAdmin } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // כבר מחובר (למשל נכנס מסימנייה לדף הכניסה) — ישר לניהול, בלי להתחבר שוב
+  if (!loading && !busy && profile?.role === 'barber' && shop) return <Redirect href="/(barber)" />;
+  if (!loading && !busy && isPlatformAdmin) return <Redirect href="/platform" />;
 
   async function submit() {
     if (!username.trim() || !password) return notify('חסרים פרטים', 'נא למלא שם משתמש וסיסמה.');
