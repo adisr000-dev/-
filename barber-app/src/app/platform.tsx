@@ -14,7 +14,7 @@ type Row = {
   id: string; name: string; slug: string; owner_username: string | null; logo_url: string | null;
   primary_color: string | null; accent_color: string | null; background_color: string | null;
   features: Record<string, unknown> | null; bit_url: string | null; created_at: string; customers: number; upcoming: number;
-  notify_sms: boolean; sms_quota: number; sms_used: number;
+  notify_sms?: boolean; sms_quota?: number | null; sms_used?: number;
 };
 
 const PRIMARIES = ['#111111', '#1F3A5F', '#0B5D4B', '#5B2A86', '#8B1E3F', '#7A4A1E', '#2D2D2D', '#0E4C92'];
@@ -23,9 +23,9 @@ const WEB = process.env.EXPO_PUBLIC_BOOKING_URL?.replace(/\/$/, '');
 
 type Draft = {
   id?: string; name: string; slug: string; username: string; password: string;
-  primary: string; accent: string; bit: string; features: Record<string, unknown>; smsQuota: string;
+  primary: string; accent: string; bit: string; features: Record<string, unknown>; smsQuota: string | null;
 };
-const empty = (): Draft => ({ name: '', slug: '', username: '', password: '', primary: PRIMARIES[0], accent: ACCENTS[0], bit: '', features: {}, smsQuota: '200' });
+const empty = (): Draft => ({ name: '', slug: '', username: '', password: '', primary: PRIMARIES[0], accent: ACCENTS[0], bit: '', features: {}, smsQuota: null });
 
 export default function Platform() {
   const { session, isPlatformAdmin, loading, refresh } = useAuth();
@@ -59,10 +59,13 @@ export default function Platform() {
           p_background: '', p_features: draft.features, p_bit_url: draft.bit.trim(),
         });
         if (e) throw e;
-        const q = Number(draft.smsQuota.trim() || '0');
-        if (!Number.isInteger(q) || q < 0) throw new Error('מכסת SMS: מספר שלם');
-        const { error: qe } = await supabase.rpc('platform_set_sms_quota', { p_shop_id: draft.id, p_quota: q });
-        if (qe) throw qe;
+        // מכסת SMS — רק אם כבר הורץ 016_sms.sql (אחרת אין עמודה כזו)
+        if (draft.smsQuota !== null) {
+          const q = Number(draft.smsQuota.trim() || '0');
+          if (!Number.isInteger(q) || q < 0) throw new Error('מכסת SMS: מספר שלם');
+          const { error: qe } = await supabase.rpc('platform_set_sms_quota', { p_shop_id: draft.id, p_quota: q });
+          if (qe) throw qe;
+        }
       } else {
         const username = draft.username.trim().toLowerCase();
         if (draft.password.length < 6) throw new Error('Password should be at least 6');
@@ -113,14 +116,14 @@ export default function Platform() {
             </View>
           </View>
           <Muted>{`${r.customers} לקוחות · ${r.upcoming} תורים קרובים`}</Muted>
-          <Muted>{r.notify_sms ? `SMS החודש: ${r.sms_used} מתוך ${r.sms_quota}` : 'SMS: כבוי אצל העסק'}</Muted>
+          {r.sms_quota != null ? <Muted>{r.notify_sms ? `SMS החודש: ${r.sms_used} מתוך ${r.sms_quota}` : 'SMS: כבוי אצל העסק'}</Muted> : null}
           <Muted>{FEATURES.map((f) => `${feature(r, f.key) ? '✓' : '✗'} ${f.label}`).join('   ')}</Muted>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Button title="עריכה" variant="outline" onPress={() => {
                 setError('');
                 setDraft({ id: r.id, name: r.name, slug: r.slug, username: r.owner_username ?? '', password: '',
-                  primary: r.primary_color || PRIMARIES[0], accent: r.accent_color || ACCENTS[0], bit: r.bit_url ?? '', features: r.features ?? {}, smsQuota: String(r.sms_quota ?? 200) });
+                  primary: r.primary_color || PRIMARIES[0], accent: r.accent_color || ACCENTS[0], bit: r.bit_url ?? '', features: r.features ?? {}, smsQuota: r.sms_quota == null ? null : String(r.sms_quota) });
               }} />
             </View>
             <View style={{ flex: 1 }}>
@@ -187,7 +190,9 @@ export default function Platform() {
                       </View>
                     ))}
                     <Field label="קישור לתשלום בביט (לא חובה)" value={draft.bit} onChangeText={(v) => set({ bit: v })} autoCapitalize="none" />
-                    <Field label="מכסת SMS לחודש (כמה הודעות העסק יכול לשלוח)" value={draft.smsQuota} onChangeText={(v) => set({ smsQuota: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                    {draft.smsQuota !== null ? (
+                      <Field label="מכסת SMS לחודש (כמה הודעות העסק יכול לשלוח)" value={draft.smsQuota} onChangeText={(v) => set({ smsQuota: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                    ) : null}
                   </>
                 ) : (
                   <Muted>לוגו, תמונות, שירותים, שעות וצוות — בעל העסק מעדכן בעצמו בדף המנהל שלו.</Muted>
