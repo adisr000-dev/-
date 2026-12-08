@@ -48,7 +48,7 @@ export async function customerSignUpOrIn(name: string, phone: string, password: 
 
 // ---------- כניסה עם שם + טלפון בלבד ----------
 // כל מכשיר מקבל "מפתח" סודי ארוך שנשמר רק עליו ומשמש כסיסמה מאחורי הקלעים.
-// אותו מכשיר — נכנס אוטומטית. מכשיר חדש למספר שכבר רשום — בעל המספרה מאשר פעם אחת.
+// אותו מכשיר — נכנס אוטומטית. מכשיר חדש למספר שכבר רשום — נכנס מיד (עדכון 015).
 const KEY_NAME = 'customer-device-key';
 
 export async function deviceKey(): Promise<string> {
@@ -86,5 +86,7 @@ export async function customerEnter(slug: string, name: string, phone: string): 
   if (await deviceSignIn(phone)) return 'ok';
   const { error } = await supabase.rpc('request_device_login', { p_slug: slug, p_name: name.trim(), p_phone: normalizePhone(phone), p_key: key });
   if (error) throw error;
+  // מאז עדכון 015 המכשיר מאושר מיד — נכנסים
+  if (await deviceSignIn(phone)) return 'ok';
   return 'pending';
 }

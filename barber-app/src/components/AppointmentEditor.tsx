@@ -29,7 +29,7 @@ type Props = {
   rules?: HolidayRules; // חגים וערבי חג
 };
 
-const BLOCK_LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240];
+const BLOCK_LENGTHS = [15, 20, 30, 60];
 
 // חלון לקביעה, עריכה, העברה וביטול של תור — ולחסימת שעות ("תור שמור")
 export function AppointmentEditor({ target, shopId, team, services, links, durs, hours, staffHours, onClose, onSaved, rules }: Props) {
@@ -46,6 +46,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
   const [minute, setMinute] = useState<number | null>(null); // null = לא נבחרה שעה חדשה (בעריכה: נשאר בשעה המקורית)
   const [conflict, setConflict] = useState<Appointment | null>(null); // תור של מישהו אחר שנלחץ
   const [blockLen, setBlockLen] = useState(30);
+  const [customLen, setCustomLen] = useState<string | null>(null); // זמן חסימה לפי בחירה (בדקות)
   const [apptLen, setApptLen] = useState(30); // משך התור — לפי השירות ואיש הצוות, ובעל המספרה יכול לשנות
   const lenKey = useRef(''); // שירות|איש צוות שהמשך שלהם כבר נקבע (בעריכה: של התור המקורי)
   const [saving, setSaving] = useState(false);
@@ -76,7 +77,9 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
       setDay(startOfDay(s));
       setWeek(weekStart(s));
       setMinute(null); // בעריכה לא מסמנים כלום — התור המקורי צבוע בנפרד
-      setBlockLen(Math.round((e.getTime() - s.getTime()) / 60000));
+      const len = Math.round((e.getTime() - s.getTime()) / 60000);
+      setBlockLen(len);
+      setCustomLen(BLOCK_LENGTHS.includes(len) ? null : String(len));
       setApptLen(Math.round((e.getTime() - s.getTime()) / 60000));
       lenKey.current = `${existing.service_id}|${existing.staff_id}`;
     } else {
@@ -88,6 +91,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
       setWeek(weekStart(target.start));
       setMinute(minutesOfDay(target.start));
       setBlockLen(30);
+      setCustomLen(null);
       lenKey.current = '';
     }
     typed.current = false;
@@ -223,6 +227,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
   // בונה את השורות לשמירה. מחזיר הודעת שגיאה אם חסר משהו
   function buildRows(starts: Date, sid?: string) {
     let length = blockLen;
+    if (kind === 'block' && customLen !== null && !(Number(customLen) >= 5 && Number(customLen) <= 720)) return 'זמן החסימה: בין 5 ל-720 דקות.';
     if (kind === 'booking') {
       if (name.trim().length < 2) return 'נא למלא שם לקוח.';
       if (!/^[0-9+\- ]{9,15}$/.test(phone.trim())) return 'נא למלא מספר טלפון תקין.';
@@ -499,9 +504,23 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
               <Label>לכמה זמן?</Label>
               <Wrap>
                 {BLOCK_LENGTHS.map((m) => (
-                  <Chip key={m} label={m < 60 ? `${m} דק׳` : `${m / 60} שע׳`} selected={blockLen === m} onPress={() => setBlockLen(m)} />
+                  <Chip key={m} label={m === 30 ? 'חצי שעה' : m === 60 ? 'שעה' : `${m} דק׳`} selected={customLen === null && blockLen === m} onPress={() => { setCustomLen(null); setBlockLen(m); }} />
                 ))}
+                <Chip label="זמן אחר" selected={customLen !== null} onPress={() => setCustomLen(customLen ?? String(blockLen))} />
               </Wrap>
+              {customLen !== null ? (
+                <Field
+                  label="כמה דקות? (למשל 45, 90, 180)"
+                  value={customLen}
+                  keyboardType="number-pad"
+                  onChangeText={(t) => {
+                    const v = t.replace(/\D/g, '').slice(0, 4);
+                    setCustomLen(v);
+                    const n = Number(v);
+                    if (n >= 5 && n <= 720) setBlockLen(n);
+                  }}
+                />
+              ) : null}
             </>
           )}
 

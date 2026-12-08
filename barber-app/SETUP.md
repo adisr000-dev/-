@@ -167,3 +167,7 @@ SQL Editor → מריצים את `supabase/migrations/013_holidays_series.sql` (
 ## איך ההודעות מגיעות ללקוחות
 SQL Editor → מריצים את `supabase/migrations/014_notify_channels.sql`.
 - הגדרות → "איך ההודעות מגיעות ללקוחות": מתג פוש (חינם). SMS ווואטסאפ מוצגים כ"בקרוב" — יופעלו כשיחובר ספק.
+
+## כניסה מטלפון חדש בלי אישור
+SQL Editor → מריצים את `supabase/migrations/015_device_auto.sql`.
+- לקוח שנכנס מטלפון נוסף נכנס מיד עם שם + טלפון, בלי אישור של בעל העסק.
