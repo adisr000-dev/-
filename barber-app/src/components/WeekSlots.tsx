@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { addDays, DAY_LETTERS, fmtTime, minutesOfDay, monthName, toMin, type StaffSlot } from '../lib/slots';
+import { holidayOf, withHoliday, type HolidayRules } from '../lib/holidays';
 import type { WorkingHours } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
 import { Muted } from './ui';
@@ -13,10 +14,11 @@ type Props = {
   onPick: (s: StaffSlot) => void;
   onPrev?: () => void;
   onNext?: () => void;
+  rules?: HolidayRules; // חגים וערבי חג של העסק
 };
 
 // לוח שבועי ללקוח: עמודה לכל יום, שורה לכל שעה. משבצת צבועה = תור פנוי
-export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNext }: Props) {
+export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNext, rules }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const end = days[6];
   const today = new Date();
@@ -24,10 +26,11 @@ export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNex
 
   // מציגים רק שורות של שעות שיש בהן לפחות תור פנוי אחד בשבוע, כדי שהלוח לא יהיה ארוך מדי
   const rows = [...new Set(slots.flat().map((s) => minutesOfDay(s.start)))].sort((a, b) => a - b);
-  const isOpen = (d: Date) => hours.find((h) => h.weekday === d.getDay())?.is_open ?? false;
+  const dayHours = (d: Date) => withHoliday(d, hours.find((h) => h.weekday === d.getDay()), rules);
+  const isOpen = (d: Date) => dayHours(d)?.is_open ?? false;
   // האם השעה הזו בתוך שעות הפעילות של אותו יום (מחוץ לשעות = אפור, בתוך השעות ולא צבוע = תפוס)
   const isOpenAt = (d: Date, m: number) => {
-    const h = hours.find((x) => x.weekday === d.getDay());
+    const h = dayHours(d);
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
 
@@ -52,6 +55,7 @@ export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNex
             <View key={i} style={[styles.head, !isOpen(d) && styles.closedHead]}>
               <Text style={[styles.headDay, isToday && { color: colors.accent }]}>{DAY_LETTERS[d.getDay()]}</Text>
               <Text style={[styles.headDate, isToday && { color: colors.accent }]}>{d.getDate()}</Text>
+              {holidayOf(d) ? <Text style={styles.holiday} numberOfLines={2}>{holidayOf(d)!.name}</Text> : null}
             </View>
           );
         })}
@@ -97,6 +101,7 @@ function NavButton({ icon, onPress }: { icon: 'chevron-right' | 'chevron-left'; 
 
 const ROW_H = 36;
 const styles = themed(() => StyleSheet.create({
+  holiday: { fontSize: 9, fontWeight: '700', color: colors.accent, textAlign: 'center' },
   wrap: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 8, gap: 2 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 4 },
   navBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },

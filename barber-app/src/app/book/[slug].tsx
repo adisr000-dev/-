@@ -6,6 +6,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stepper } from '../../components/AppointmentEditor';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
+import { withHoliday } from '../../lib/holidays';
 import {
   addDays, availableSlotsByStaffHours, DAY_LETTERS, durationFor, durationRange, hoursForStaff, isoDate, mergeHours, staffForService, staffStep, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
@@ -148,10 +149,10 @@ export default function Book() {
     const limit = addDays(new Date(), 60);
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(week, i);
-      const people = chosen.map((t) => ({ id: t.id, hours: hoursForStaff(t.id, d.getDay(), staffHours, hours), duration: durationFor(service, t.id, durs) * count, step: staffStep(t.id, services, links, durs, team) }));
+      const people = chosen.map((t) => ({ id: t.id, hours: withHoliday(d, hoursForStaff(t.id, d.getDay(), staffHours, hours), shop), duration: durationFor(service, t.id, durs) * count, step: staffStep(t.id, services, links, durs, team) }));
       return availableSlotsByStaffHours(d, people, service.duration_min * count, busy).filter((x) => x.start <= limit);
     });
-  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count, durs, services, links, team]);
+  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count, durs, services, links, team, shop]);
 
   const thisWeek = weekStart(new Date());
 
@@ -364,6 +365,7 @@ export default function Book() {
           <WeekSlots
             start={week}
             hours={gridHours}
+            rules={shop}
             slots={weekSlots}
             selected={slot}
             onPick={(p) => { setError(''); setPicked(p); }}

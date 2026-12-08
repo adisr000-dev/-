@@ -2,13 +2,14 @@ import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { findCustomers, type Customer } from '../lib/customers';
-import { ask } from '../lib/dialog';
+import { ask, notify } from '../lib/dialog';
+import { holidayOf, withHoliday, type HolidayRules } from '../lib/holidays';
 import {
-  addDays, DAY_LETTERS, dayLabel, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, staffForService, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
+  addDays, DAY_LETTERS, dayLabel, isoDate, durationFor, fmtDate, fmtMin, gridRange, hoursForStaff, staffForService, minutesOfDay, monthName, staffStep, startOfDay, toMin, weekStart,
 } from '../lib/slots';
 import { friendlyError, supabase, type Appointment, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
-import { Button, Chip, Field, Muted } from './ui';
+import { Button, Chip, Field, Muted, Toggle } from './ui';
 
 export type EditorTarget =
   | { appt: Appointment }
@@ -25,12 +26,13 @@ type Props = {
   staffHours: StaffHours[];
   onClose: () => void;
   onSaved: () => void;
+  rules?: HolidayRules; // חגים וערבי חג
 };
 
 const BLOCK_LENGTHS = [15, 30, 45, 60, 90, 120, 180, 240];
 
 // חלון לקביעה, עריכה, העברה וביטול של תור — ולחסימת שעות ("תור שמור")
-export function AppointmentEditor({ target, shopId, team, services, links, durs, hours, staffHours, onClose, onSaved }: Props) {
+export function AppointmentEditor({ target, shopId, team, services, links, durs, hours, staffHours, onClose, onSaved, rules }: Props) {
   const existing = target && 'appt' in target ? target.appt : null;
   const activeTeam = team.filter((t) => t.active || t.id === existing?.staff_id);
 
@@ -51,6 +53,8 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
   const [weekAppts, setWeekAppts] = useState<Appointment[]>([]);
   const [week, setWeek] = useState(() => weekStart(new Date())); // השבוע שמוצג בלוח הבחירה
   const [count, setCount] = useState(1); // כמה תורים ברצף (למשל אבא ושני ילדים)
+  const [repeat, setRepeat] = useState(0); // תור קבוע: כל כמה שבועות (0 = לא)
+  const [repeatCount, setRepeatCount] = useState(8); // כמה תורים קבועים לשמור
   const [memo, setMemo] = useState(''); // הערה פנימית — רק בעל המספרה רואה
   const [suggest, setSuggest] = useState<Customer[]>([]);
   const typed = useRef(false); // השם הוקלד ידנית (ולא נבחר מהרשימה)
@@ -90,6 +94,8 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
     setSuggest([]);
     setConflict(null);
     setCount(1);
+    setRepeat(0);
+    setRepeatCount(8);
     setMemo('');
     if ('appt' in target) {
       const id = target.appt.id;
@@ -193,7 +199,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
   const hoursOf = (wd: number) =>
     staffId && staffId !== 'all' ? hoursForStaff(staffId, wd, staffHours, hours) : hours.find((x) => x.weekday === wd);
   const openAt = (d: Date, m: number) => {
-    const h = hoursOf(d.getDay());
+    const h = withHoliday(d, hoursOf(d.getDay()), rules);
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(week, i));
@@ -267,10 +273,43 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
   async function save() {
     setError('');
     if (startMin === null) return setError('נא לבחור שעה.');
+    if (isNewBooking && repeat) return saveSeries(startMin);
     setSaving(true);
     const err = await write(atMinute(day, startMin));
     setSaving(false);
     if (err) return setError(err);
+    onSaved();
+    onClose();
+  }
+
+  // תור קבוע: כמה תורים באותו יום ושעה, כל כמה שבועות
+  async function saveSeries(m: number) {
+    if (name.trim().length < 2) return setError('נא למלא שם לקוח.');
+    if (phone.replace(/\D/g, '').length < 9) return setError('לתור קבוע צריך מספר טלפון.');
+    if (!serviceId) return setError('נא לבחור שירות.');
+    if (!staffId || staffId === 'all') return setError('נא לבחור איש צוות.');
+    setSaving(true);
+    const { data, error } = await supabase.rpc('create_series', {
+      p_shop_id: shopId, p_service_id: serviceId, p_staff_id: staffId,
+      p_customer_name: name.trim(), p_customer_phone: phone.trim(),
+      p_first: isoDate(day), p_time: fmtMin(m), p_every_weeks: repeat, p_count: repeatCount,
+    });
+    setSaving(false);
+    if (error) return setError(friendlyError(error));
+    const r = data as { created: number; skipped: string[] };
+    notify(`נקבעו ${r.created} תורים קבועים ✓`, r.skipped.length ? `לא נקבעו (השעה תפוסה): ${r.skipped.join(', ')}` : undefined);
+    onSaved();
+    onClose();
+  }
+
+  async function cancelSeries() {
+    if (!existing?.series_id) return;
+    if (!(await ask('ביטול תור קבוע', `לבטל את כל התורים הקבועים העתידיים של ${existing.customer_name}?`, 'ביטול כולם'))) return;
+    setSaving(true);
+    const { data, error } = await supabase.rpc('cancel_series', { p_series_id: existing.series_id });
+    setSaving(false);
+    if (error) return setError(friendlyError(error));
+    notify(`בוטלו ${data ?? 0} תורים`);
     onSaved();
     onClose();
   }
@@ -363,7 +402,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
             {minute !== null ? `נבחר: ${dayLabel(day)} ${fmtDate(day)} בשעה ${fmtMin(minute)}` : existing ? 'השעה לא משתנה (או בחרו שעה אחרת)' : 'בחרו שעה בלוח למטה'}
           </Text>
           <Button
-            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : count > 1 ? `קביעת ${count} תורים` : 'קביעת התור'}
+            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : repeat ? `קביעת ${repeatCount} תורים קבועים` : count > 1 ? `קביעת ${count} תורים` : 'קביעת התור'}
             onPress={save}
             loading={saving}
           />
@@ -415,12 +454,32 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
                 <Text style={styles.label}>משך התור</Text>
                 <Stepper value={apptLen} onChange={setApptLen} min={5} max={240} step={5} format={(n) => `${n} דק׳`} />
               </View>
-              {!existing && (
+              {!existing && !repeat && (
                 <View style={styles.countRow}>
                   <Text style={styles.label}>כמה תורים?</Text>
                   <Stepper value={count} onChange={setCount} />
                 </View>
               )}
+              {!existing && (
+                <View style={styles.countRow}>
+                  <Text style={styles.label}>תור קבוע</Text>
+                  <Toggle value={!!repeat} onValueChange={(v) => { setRepeat(v ? 1 : 0); if (v) setCount(1); }} />
+                </View>
+              )}
+              {!existing && repeat ? (
+                <>
+                  <Wrap>
+                    {[1, 2, 3, 4].map((n) => (
+                      <Chip key={n} label={n === 1 ? 'כל שבוע' : n === 2 ? 'כל שבועיים' : `כל ${n} שבועות`} selected={repeat === n} onPress={() => setRepeat(n)} />
+                    ))}
+                  </Wrap>
+                  <View style={styles.countRow}>
+                    <Text style={styles.label}>כמה תורים לשמור?</Text>
+                    <Stepper value={repeatCount} onChange={setRepeatCount} min={2} max={52} />
+                  </View>
+                  <Muted>בוחרים למטה את היום והשעה של התור הראשון. אם שעה מסוימת כבר תפוסה — היא תדולג.</Muted>
+                </>
+              ) : null}
               <Field
                 label="הערה פנימית (רק אתה רואה)"
                 value={memo}
@@ -488,6 +547,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
                   <View key={d.getTime()} style={styles.gridHead}>
                     <Text style={[styles.gridHeadDay, isToday && { color: colors.accent }, sel && { color: colors.text }]}>{DAY_LETTERS[d.getDay()]}</Text>
                     <Text style={[styles.gridHeadDate, isToday && { color: colors.accent }]}>{d.getDate()}</Text>
+                    {holidayOf(d) ? <Text style={styles.holiday} numberOfLines={2}>{holidayOf(d)!.name}</Text> : null}
                   </View>
                 );
               })}
@@ -545,6 +605,9 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
           {existing && (
             <Button title={existing.kind === 'block' ? 'ביטול החסימה' : 'ביטול התור'} variant="danger" onPress={remove} />
           )}
+          {existing?.series_id ? (
+            <Button title="ביטול כל התורים הקבועים של הלקוח" variant="outline" onPress={cancelSeries} />
+          ) : null}
           {existing && existing.kind !== 'block' && (
             <Muted style={{ textAlign: 'center' }}>
               {`נקבע ל${dayLabel(new Date(existing.starts_at))} ${fmtDate(new Date(existing.starts_at))} ${fmtMin(minutesOfDay(new Date(existing.starts_at)))} · ${existing.service_name}`}
@@ -642,6 +705,7 @@ const TAKEN = '#E2E2E2';
 const ORIG = '#FFE7A8'; // התור המקורי
 
 const styles = themed(() => StyleSheet.create({
+  holiday: { fontSize: 9, fontWeight: '700', color: colors.accent, textAlign: 'center' },
   suggest: {
     marginTop: 4, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
     shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3,

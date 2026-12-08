@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Share, Text, View } from 'react-native';
 import { AnnouncementsEditor } from '../../components/Announcements';
+import { ShopRules } from '../../components/ShopRules';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { pickAndUpload } from '../../lib/media';
@@ -132,6 +133,8 @@ export default function Settings() {
         <Field label="קישור לתשלום ב-Bit (מהברקוד של ביט)" value={bit} onChangeText={setBit} autoCapitalize="none" placeholder="https://www.bitpay.co.il/app/me/..." />
         <Button title="שמירה" onPress={saveDetails} loading={busy === 'details'} />
       </Card>
+
+      <ShopRules shop={shop} onSaved={refresh} />
 
       <Card>
         <Text style={styles.h}>קישור לקביעת תור מהדפדפן</Text>

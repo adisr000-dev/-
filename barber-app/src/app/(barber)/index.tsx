@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { holidayOf, withHoliday } from '../../lib/holidays';
 import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
 import { MonthPicker } from '../../components/MonthPicker';
@@ -143,7 +144,10 @@ export default function Calendar() {
 
   const activeTeam = team.filter((t) => t.active);
   const lanes = who ? team.filter((t) => t.id === who) : activeTeam.length ? activeTeam : team;
-  const shown = who ? items.filter((a) => a.staff_id === who) : items;
+  // ימים לשמירה: תורים ישנים יותר לא מוצגים ביומן (הם נשארים בתיק הלקוח)
+  const keepFrom = shop?.history_days == null ? 0 : today0 - shop.history_days * 86400000;
+  const kept = keepFrom ? items.filter((a) => new Date(a.starts_at).getTime() >= keepFrom) : items;
+  const shown = who ? kept.filter((a) => a.staff_id === who) : kept;
 
   // שעות הפעילות שמוצגות: של איש הצוות שנבחר, או איחוד של כל הצוות
   const effHours: WorkingHours[] = useMemo(
@@ -160,10 +164,10 @@ export default function Calendar() {
     const all = Array.from({ length: mode === 'week' ? 7 : 1 }, (_, i) => addDays(from, i));
     if (mode === 'day') return all;
     return all.filter((d) =>
-      effHours.find((h) => h.weekday === d.getDay())?.is_open ||
+      withHoliday(d, effHours.find((h) => h.weekday === d.getDay()), shop)?.is_open ||
       shown.some((a) => startOfDay(new Date(a.starts_at)).getTime() === d.getTime()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, from.getTime(), effHours, shown]);
+  }, [mode, from.getTime(), effHours, shown, shop]);
 
   // גודל משבצת: לפי הזמן של איש הצוות שנבחר (למשל בר — 20 דקות), אחרת רבע שעה
   const STEP = useMemo(
@@ -188,7 +192,7 @@ export default function Calendar() {
   const rows = Array.from({ length: (endMin - startMin) / STEP }, (_, i) => startMin + i * STEP);
 
   const isOpenAt = (d: Date, m: number) => {
-    const h = effHours.find((x) => x.weekday === d.getDay());
+    const h = withHoliday(d, effHours.find((x) => x.weekday === d.getDay()), shop);
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
 
@@ -375,6 +379,7 @@ export default function Calendar() {
                 <Pressable key={d.getTime()} style={styles.head} onPress={() => { setAnchor(d); setMode('day'); }}>
                   <Text style={[styles.headDay, today && styles.today]}>{DAY_LETTERS[d.getDay()]}</Text>
                   <Text style={[styles.headDate, today && styles.today]}>{d.getDate()}</Text>
+                  {holidayOf(d) ? <Text style={styles.holiday} numberOfLines={2}>{holidayOf(d)!.name}</Text> : null}
                 </Pressable>
               );
             })}
@@ -464,6 +469,7 @@ export default function Calendar() {
       <AppointmentEditor
         target={editor}
         shopId={shop.id}
+        rules={shop}
         team={team}
         services={services}
         links={links}
@@ -532,6 +538,7 @@ const styles = themed(() => StyleSheet.create({
   head: { flex: 1, alignItems: 'center' },
   headDay: { fontSize: 13, fontWeight: '700', color: colors.muted },
   headDate: { fontSize: 18, fontWeight: '800', color: colors.text },
+  holiday: { fontSize: 10, fontWeight: '700', color: colors.accent, textAlign: 'center', marginTop: 2 },
   today: { color: colors.accent },
   hour: { fontSize: 13, color: colors.text, fontWeight: '800', textAlign: 'center' },
   monthLabel: { fontSize: 12, fontWeight: '800', color: colors.accent, textAlign: 'center' },

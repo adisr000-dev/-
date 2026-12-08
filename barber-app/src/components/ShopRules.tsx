@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { notify } from '../lib/dialog';
+import { friendlyError, supabase, type Shop } from '../lib/supabase';
+import { colors, themed } from '../lib/theme';
+import { Button, Card, Field, Muted, Toggle } from './ui';
+
+const TAGS = '#שם#  #שירות#  #יום#  #שעה#  #צוות#  #עסק#  #תאריך#';
+
+// דוגמה איך ההודעה תיראה ללקוח
+function preview(tpl: string, shopName: string) {
+  return tpl
+    .replaceAll('#שם#', 'עדי').replaceAll('#שירות#', 'תספורת גבר').replaceAll('#יום#', 'מחר')
+    .replaceAll('#שעה#', '10:00').replaceAll('#צוות#', 'מתן').replaceAll('#עסק#', shopName).replaceAll('#תאריך#', '9 בדצמבר');
+}
+
+// חגים, שבת, תזכורות וימים לשמירה ביומן
+export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promise<void> | void }) {
+  const [closeHol, setCloseHol] = useState(true);
+  const [erev, setErev] = useState('');
+  const [noShabbat, setNoShabbat] = useState(true);
+  const [keep, setKeep] = useState('');
+  const [msgDay, setMsgDay] = useState('');
+  const [msgHour, setMsgHour] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setCloseHol(shop.close_on_holidays ?? true);
+    setErev(shop.erev_close ? shop.erev_close.slice(0, 5) : '');
+    setNoShabbat(shop.no_shabbat_msgs ?? true);
+    setKeep(shop.history_days == null ? '' : String(shop.history_days));
+    setMsgDay(shop.msg_day ?? '');
+    setMsgHour(shop.msg_hour ?? '');
+  }, [shop]);
+
+  async function save() {
+    const e = erev.trim();
+    if (e && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(e)) return notify('שעה לא תקינה', 'כתבו שעה כמו 14:00, או השאירו ריק.');
+    const k = keep.trim();
+    if (k && !(/^\d+$/.test(k) && +k <= 365)) return notify('מספר לא תקין', 'ימים לשמירה: מספר בין 0 ל-365, או ריק = תמיד.');
+    if (!msgDay.trim() || !msgHour.trim()) return notify('חסר נוסח', 'נא למלא את שתי ההודעות.');
+    setSaving(true);
+    const { error } = await supabase.from('shops').update({
+      close_on_holidays: closeHol,
+      erev_close: e ? e.padStart(5, '0') : null,
+      no_shabbat_msgs: noShabbat,
+      history_days: k === '' ? null : Number(k),
+      msg_day: msgDay.trim(),
+      msg_hour: msgHour.trim(),
+    }).eq('id', shop.id);
+    setSaving(false);
+    if (error) return notify('שגיאה', friendlyError(error));
+    await onSaved();
+    notify('נשמר ✓');
+  }
+
+  return (
+    <Card>
+      <Text style={styles.h}>חגים ושבת</Text>
+      <Row label="סגור בחגים (ראש השנה, כיפור, סוכות, פסח, שבועות)" value={closeHol} onChange={setCloseHol} />
+      <Field label="ערב חג — סגירה בשעה (ריק = כמו ביום רגיל)" value={erev} onChangeText={setErev} placeholder="14:00" keyboardType="numbers-and-punctuation" />
+      <Row label="לא לשלוח הודעות ללקוחות בשבת ובחג" value={noShabbat} onChange={setNoShabbat} />
+      <Muted>הלקוחות לא יוכלו לקבוע תור בחג או אחרי שעת הסגירה בערב חג. אתה עדיין יכול לקבוע ידנית.</Muted>
+
+      <View style={styles.sep} />
+      <Text style={styles.h}>יומן</Text>
+      <Field label="ימים לשמירה — כמה ימים אחורה רואים תורים שעברו (ריק = תמיד)" value={keep} onChangeText={setKeep} keyboardType="number-pad" placeholder="תמיד" />
+      <Muted>למשל 7: רואים ביומן מי הגיע בשבוע האחרון. התורים לא נמחקים — הם נשארים בתיק הלקוח.</Muted>
+
+      <View style={styles.sep} />
+      <Text style={styles.h}>נוסח התזכורות ללקוחות</Text>
+      <Muted>{`אפשר להשתמש ב: ${TAGS}`}</Muted>
+      <Field label="יום לפני התור" value={msgDay} onChangeText={setMsgDay} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
+      {msgDay.trim() ? <Text style={styles.preview}>{preview(msgDay, shop.name)}</Text> : null}
+      <Field label="שעה לפני התור" value={msgHour} onChangeText={setMsgHour} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
+      {msgHour.trim() ? <Text style={styles.preview}>{preview(msgHour, shop.name)}</Text> : null}
+
+      <Button title="שמירה" onPress={save} loading={saving} />
+    </Card>
+  );
+}
+
+function Row({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Text style={{ flex: 1, fontSize: 15, color: colors.text, textAlign: 'right' }}>{label}</Text>
+      <Toggle value={value} onValueChange={onChange} />
+    </View>
+  );
+}
+
+const styles = themed(() => StyleSheet.create({
+  h: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'right' },
+  sep: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  preview: { fontSize: 14, color: colors.text, backgroundColor: colors.bg, borderRadius: 12, padding: 12, textAlign: 'right', overflow: 'hidden' },
+}));

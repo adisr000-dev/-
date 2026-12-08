@@ -53,6 +53,12 @@ export type Shop = {
   logo_url: string | null;
   cover_url: string | null;
   bit_url?: string | null;
+  close_on_holidays?: boolean;
+  erev_close?: string | null;
+  no_shabbat_msgs?: boolean;
+  history_days?: number | null;
+  msg_day?: string;
+  msg_hour?: string;
   primary_color?: string | null;
   accent_color?: string | null;
   background_color?: string | null;
@@ -164,6 +170,7 @@ export type WorkingHours = {
 
 export type Appointment = {
   id: string;
+  series_id?: string | null; // תור קבוע
   shop_id: string;
   service_id: string | null;
   service_name: string;
