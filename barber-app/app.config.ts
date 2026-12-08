@@ -14,6 +14,7 @@ type ShopConfig = {
   easProjectId?: string; // מזהה הפרויקט ב-Expo (לבנייה ולאתר הקבוע)
   easOwner?: string; // חשבון/צוות ב-Expo שהפרויקט שייך אליו
   easSlug?: string; // שם הפרויקט ב-Expo, כשמשתמשים בפרויקט של מספרה אחרת
+  androidIcon?: { foreground: string; background: string; monochrome: string }; // אייקון אנדרואיד מותאם
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
@@ -49,7 +50,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: shop.appId,
-      adaptiveIcon: { ...config.android?.adaptiveIcon, backgroundColor: shop.backgroundColor },
+      adaptiveIcon: {
+        ...config.android?.adaptiveIcon,
+        backgroundColor: shop.backgroundColor,
+        ...(shop.androidIcon ? {
+          foregroundImage: shop.androidIcon.foreground,
+          backgroundImage: shop.androidIcon.background,
+          monochromeImage: shop.androidIcon.monochrome,
+        } : {}),
+      },
     },
     extra: {
       ...config.extra,

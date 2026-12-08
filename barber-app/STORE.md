@@ -4,6 +4,7 @@
 
 ## כתובות
 - מדיניות פרטיות (Privacy Policy URL): https://torim.expo.app/privacy
+- תנאי שימוש (Terms of Service URL): https://torim.expo.app/terms
 - אתר / תמיכה (Support URL / Website): https://torim.expo.app
 - מייל תמיכה / יצירת קשר (Support / Contact email): torimtorim4@gmail.com
 

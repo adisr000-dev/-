@@ -73,6 +73,7 @@ export default function Profile() {
         </Card>
         {switchShop}
         <Button title="מדיניות פרטיות" variant="outline" onPress={() => router.push('/privacy')} />
+      <Button title="תנאי שימוש" variant="outline" onPress={() => router.push('/terms')} />
       </Screen>
     );
   }
@@ -90,6 +91,7 @@ export default function Profile() {
       {switchShop}
       <Button title="מחיקת החשבון" variant="danger" onPress={deleteAccount} />
       <Button title="מדיניות פרטיות" variant="outline" onPress={() => router.push('/privacy')} />
+      <Button title="תנאי שימוש" variant="outline" onPress={() => router.push('/terms')} />
     </Screen>
   );
 }

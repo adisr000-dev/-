@@ -10,5 +10,10 @@
   "easProjectId": "af21cf7b-390f-458d-8588-1aff463ccd17",
   "easSlug": "torim",
   "easOwner": "adisars-team",
-  "supportEmail": "torimtorim4@gmail.com"
+  "supportEmail": "torimtorim4@gmail.com",
+  "androidIcon": {
+    "foreground": "./assets/torim-android-fg.png",
+    "background": "./assets/torim-android-bg.png",
+    "monochrome": "./assets/torim-android-mono.png"
+  }
 }

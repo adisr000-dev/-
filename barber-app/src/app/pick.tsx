@@ -91,6 +91,9 @@ export default function Pick() {
         <Pressable onPress={() => router.push('/privacy')} hitSlop={10}>
           <Text style={[styles.owner, { fontSize: 13, opacity: 0.6 }]}>מדיניות פרטיות</Text>
         </Pressable>
+        <Pressable onPress={() => router.push('/terms')} hitSlop={10}>
+          <Text style={[styles.owner, { fontSize: 13, opacity: 0.6 }]}>תנאי שימוש</Text>
+        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );

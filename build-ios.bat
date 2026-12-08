@@ -2,6 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo Updating...
+git checkout -- barber-app/app.json
 git pull
 cd barber-app
 call npm install
