@@ -33,6 +33,11 @@ jobs:
       - name: Install
         run: npm ci
 
+      - name: Prepare Torim config
+        env:
+          SHOP: torim
+        run: npx expo config --type public > /dev/null
+
       - name: Typecheck and tests
         run: npx tsc --noEmit && npm test
 
