@@ -195,6 +195,13 @@ export default function Calendar() {
     const h = withHoliday(d, effHours.find((x) => x.weekday === d.getDay()), shop);
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
+  // יומי + "כולם": היום מתחלק לעמודה לכל איש צוות, עם השם שלו למעלה
+  const split = !who && lanes.length > 1 && mode === 'day';
+  const laneOpenAt = (staffId: string, d: Date, m: number) => {
+    const h = withHoliday(d, hoursForStaff(staffId, d.getDay(), staffHours, hours) ?? undefined, shop);
+    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
+  };
+  const dayMode = mode === 'day';
 
   const step = (n: number) => setAnchor(addDays(anchor, n * (mode === 'week' ? 7 : 1)));
   const last = addDays(from, mode === 'week' ? 6 : 0);
@@ -212,8 +219,8 @@ export default function Calendar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [team, params.t]);
 
-  const openNew = (start: Date, kind: 'booking' | 'block' = 'booking') =>
-    setEditor({ start, staffId: who ?? lanes[0]?.id ?? null, kind });
+  const openNew = (start: Date, kind: 'booking' | 'block' = 'booking', staffId?: string) =>
+    setEditor({ start, staffId: staffId ?? who ?? lanes[0]?.id ?? null, kind });
 
   if (!shop) return null;
 
@@ -384,6 +391,20 @@ export default function Calendar() {
               );
             })}
           </View>
+          {split ? (
+            <View style={[styles.row, styles.laneHeadRow]}>
+              <View style={{ width: TIME_W }} />
+              {days.map((d) => (
+                <View key={d.getTime()} style={[styles.laneHeadDay, dayMode && styles.dayColStrong]}>
+                  {lanes.map((t, i) => (
+                    <View key={t.id} style={[styles.laneHead, i > 0 && styles.laneDivider, dayMode && i > 0 && styles.laneDividerStrong]}>
+                      <Text style={[styles.laneName, !dayMode && { fontSize: 10 }]} numberOfLines={1}>{dayMode ? t.name : t.name.slice(0, 2)}</Text>
+                    </View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           <ScrollView
             contentContainerStyle={{ paddingTop: 8, paddingBottom: 140 }}
@@ -400,13 +421,29 @@ export default function Calendar() {
               </View>
 
               {days.map((d) => (
-                <View key={d.getTime()} style={styles.dayCol}>
-                  {/* משבצות ריקות: לחיצה = תור חדש */}
-                  {rows.map((m) => (
+                <View key={d.getTime()} style={[styles.dayCol, dayMode && styles.dayColStrong]}>
+                  {/* משבצות ריקות: לחיצה = תור חדש. ב"כולם" — משבצת לכל איש צוות */}
+                  {split ? rows.map((m) => (
+                    <View key={m} style={styles.row}>
+                      {lanes.map((t, i) => {
+                        const open = laneOpenAt(t.id, d, m);
+                        return (
+                          <Pressable
+                            key={t.id}
+                            onPress={() => openNew(atMinute(d, m), 'booking', t.id)}
+                            style={[styles.slot, { flex: 1 }, m % 60 === 0 && styles.slotHour, dayMode && styles.slotStrong, dayMode && m % 60 === 0 && styles.slotHourStrong,
+                              i > 0 && styles.laneDivider, dayMode && i > 0 && styles.laneDividerStrong, open ? styles.slotFree : styles.slotClosed]}
+                          >
+                            {open && dayMode ? <Text style={styles.plus}>+</Text> : null}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  )) : rows.map((m) => (
                     <Pressable
                       key={m}
                       onPress={() => openNew(atMinute(d, m))}
-                      style={[styles.slot, m % 60 === 0 && styles.slotHour, isOpenAt(d, m) ? styles.slotFree : styles.slotClosed]}
+                      style={[styles.slot, m % 60 === 0 && styles.slotHour, dayMode && styles.slotStrong, dayMode && m % 60 === 0 && styles.slotHourStrong, isOpenAt(d, m) ? styles.slotFree : styles.slotClosed]}
                     >
                       {isOpenAt(d, m) ? <Text style={styles.plus}>+</Text> : null}
                     </Pressable>
@@ -568,6 +605,16 @@ const styles = themed(() => StyleSheet.create({
   slot: { height: ROW_H, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   slotHour: { borderTopWidth: 1.5, borderColor: '#FFFFFF' },
   slotFree: { backgroundColor: FREE },
+  // יומי: קווים ברורים יותר
+  slotStrong: { borderTopWidth: 1, borderColor: '#B9DCC3' },
+  slotHourStrong: { borderTopWidth: 2, borderColor: '#7FB894' },
+  dayColStrong: { borderRightWidth: 0 },
+  laneDivider: { borderRightWidth: 1, borderRightColor: '#FFFFFF' },
+  laneDividerStrong: { borderRightWidth: 2, borderRightColor: '#7FB894' },
+  laneHeadRow: { paddingHorizontal: 4, paddingVertical: 6, borderBottomWidth: 1, borderColor: colors.border },
+  laneHeadDay: { flex: 1, flexDirection: 'row' },
+  laneHead: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
+  laneName: { fontSize: 14, fontWeight: '800', color: colors.text },
   slotClosed: { backgroundColor: CLOSED },
   plus: { fontSize: 18, color: '#9CCFAB', fontWeight: '300' },
   appt: {
