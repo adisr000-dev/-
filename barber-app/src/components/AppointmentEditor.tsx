@@ -368,7 +368,7 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
     if (!existing) return;
     const isBlock = existing.kind === 'block';
     const ok = await ask(
-      isBlock ? 'ביטול חסימה' : 'ביטול תור',
+      isBlock ? 'שחרור חסימה' : 'ביטול תור',
       isBlock ? 'לפתוח מחדש את השעות האלה לקביעת תורים?' : `לבטל את התור של ${existing.customer_name}?`,
       isBlock ? 'כן, לפתוח' : 'כן, לבטל',
     );
@@ -397,6 +397,10 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
 
         {/* כפתור השמירה קבוע למעלה — לא צריך לגלול עד הסוף */}
         <View style={styles.saveBar}>
+          {/* חסימה קיימת: שחרור בלחיצה אחת, למעלה */}
+          {existing?.kind === 'block' ? (
+            <Button title="🔓 שחרור החסימה" variant="danger" onPress={remove} />
+          ) : null}
           {error ? <Text style={{ color: colors.danger, fontWeight: '700', fontSize: 15, textAlign: 'center' }}>{error}</Text> : null}
           <Text style={styles.chosen}>
             {minute !== null ? `נבחר: ${dayLabel(day)} ${fmtDate(day)} בשעה ${fmtMin(minute)}` : existing ? 'השעה לא משתנה (או בחרו שעה אחרת)' : 'בחרו שעה בלוח למטה'}
@@ -602,8 +606,8 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
               </View>
             ))}
           </View>
-          {existing && (
-            <Button title={existing.kind === 'block' ? 'ביטול החסימה' : 'ביטול התור'} variant="danger" onPress={remove} />
+          {existing && existing.kind !== 'block' && (
+            <Button title="ביטול התור" variant="danger" onPress={remove} />
           )}
           {existing?.series_id ? (
             <Button title="ביטול כל התורים הקבועים של הלקוח" variant="outline" onPress={cancelSeries} />
