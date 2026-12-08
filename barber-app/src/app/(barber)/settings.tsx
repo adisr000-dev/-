@@ -110,15 +110,20 @@ export default function Settings() {
 
       <Card>
         <Text style={styles.h}>גלריית עבודות</Text>
-        <Muted>לחיצה ארוכה על תמונה מוחקת אותה.</Muted>
+        <Muted>לחיצה על ה-X מוחקת תמונה.</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Pressable onPress={() => upload('gallery')} style={[styles.thumb, styles.add]}>
             <Text style={{ fontSize: 28, color: colors.muted }}>{busy === 'gallery' ? '…' : '+'}</Text>
           </Pressable>
           {gallery.map((g) => (
-            <Pressable key={g.id} onLongPress={() => removeImage(g)}>
-              <Image source={{ uri: g.url }} style={styles.thumb} contentFit="cover" />
-            </Pressable>
+            <View key={g.id}>
+              <Pressable onLongPress={() => removeImage(g)}>
+                <Image source={{ uri: g.url }} style={styles.thumb} contentFit="cover" />
+              </Pressable>
+              <Pressable onPress={() => removeImage(g)} hitSlop={8} style={styles.del} accessibilityLabel="מחיקת תמונה">
+                <Text style={styles.delText}>✕</Text>
+              </Pressable>
+            </View>
           ))}
         </View>
       </Card>
@@ -163,5 +168,10 @@ function ImageSlot({ label, url, round, loading, onPress }: { label: string; url
 const styles = {
   h: { fontSize: 18, fontWeight: '800' as const, color: colors.text },
   thumb: { width: 72, height: 72, borderRadius: 10 },
+  del: {
+    position: 'absolute' as const, top: -6, left: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: '#C0392B',
+    alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2, borderColor: '#fff',
+  },
+  delText: { color: '#fff', fontSize: 12, fontWeight: '900' as const, lineHeight: 14 },
   add: { borderWidth: 1, borderStyle: 'dashed' as const, borderColor: colors.muted, alignItems: 'center' as const, justifyContent: 'center' as const },
 };
