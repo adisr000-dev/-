@@ -1,6 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { holidayOf, withHoliday } from '../../lib/holidays';
 import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
@@ -23,6 +23,7 @@ const FREE = '#E6F6EA'; // משבצת פנויה
 const CLOSED = '#FBE6EC'; // מחוץ לשעות הפעילות
 const TIME_W = 52;
 // צבע לכל איש צוות (בתצוגת "כולם")
+const LANE_W = 62; // רוחב עמודה של איש צוות בשבועי + "כולם"
 const LANE_COLORS = ['#2563EB', '#DB2777', '#D97706', '#7C3AED', '#059669', '#DC2626'];
 
 export default function Calendar() {
@@ -205,6 +206,7 @@ export default function Calendar() {
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
   const dayMode = mode === 'day';
+  const wide = split && !dayMode;
 
   const step = (n: number) => setAnchor(addDays(anchor, n * (mode === 'week' ? 7 : 1)));
   const last = addDays(from, mode === 'week' ? 6 : 0);
@@ -377,6 +379,8 @@ export default function Calendar() {
             </ScrollView>
           )}
 
+          {/* שבועי + "כולם": עמודה רחבה לכל איש צוות, גוללים הצידה */}
+          <GridWrap width={wide ? TIME_W + days.length * lanes.length * LANE_W + 8 : 0}>
           {/* כותרות הימים */}
           <View style={[styles.row, styles.headRow]}>
             <View style={{ width: TIME_W, alignItems: 'center', justifyContent: 'flex-end' }}>
@@ -394,30 +398,15 @@ export default function Calendar() {
               );
             })}
           </View>
-          {split && !dayMode ? (
-            <View style={styles.legend}>
-              {lanes.map((t, i) => (
-                <View key={t.id} style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: LANE_COLORS[i % LANE_COLORS.length] }]} />
-                  <Text style={styles.legendText}>{t.name}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
           {split ? (
-            <View style={[styles.row, styles.laneHeadRow, !dayMode && { paddingVertical: 4 }]}>
+            <View style={[styles.row, styles.laneHeadRow]}>
               <View style={{ width: TIME_W }} />
               {days.map((d) => (
                 <View key={d.getTime()} style={[styles.laneHeadDay, dayMode ? styles.dayColStrong : styles.daySepHead]}>
                   {lanes.map((t, i) => (
-                    dayMode ? (
-                      <View key={t.id} style={[styles.laneHead, i > 0 && styles.laneDivider, i > 0 && styles.laneDividerStrong]}>
-                        <Text style={[styles.laneName, { color: LANE_COLORS[i % LANE_COLORS.length] }]} numberOfLines={1}>{t.name}</Text>
-                      </View>
-                    ) : (
-                      // שבועי: אין מקום לשמות — פס צבע לכל איש צוות, והמקרא למעלה
-                      <View key={t.id} style={[styles.laneStrip, { backgroundColor: LANE_COLORS[i % LANE_COLORS.length] }]} />
-                    )
+                    <View key={t.id} style={[styles.laneHead, i > 0 && styles.laneDivider, i > 0 && styles.laneDividerStrong]}>
+                      <Text style={[styles.laneName, { color: LANE_COLORS[i % LANE_COLORS.length] }, !dayMode && { fontSize: 12 }]} numberOfLines={1}>{dayMode ? t.name : t.name.split(' ')[0]}</Text>
+                    </View>
                   ))}
                 </View>
               ))}
@@ -449,8 +438,8 @@ export default function Calendar() {
                           <Pressable
                             key={t.id}
                             onPress={() => openNew(atMinute(d, m), 'booking', t.id)}
-                            style={[styles.slot, { flex: 1 }, m % 60 === 0 && styles.slotHour, dayMode && styles.slotStrong, dayMode && m % 60 === 0 && styles.slotHourStrong,
-                              i > 0 && styles.laneDivider, dayMode && i > 0 && styles.laneDividerStrong, open ? styles.slotFree : styles.slotClosed]}
+                            style={[styles.slot, { flex: 1 }, m % 60 === 0 && styles.slotHour, styles.slotStrong, m % 60 === 0 && styles.slotHourStrong,
+                              i > 0 && styles.laneDivider, i > 0 && styles.laneDividerStrong, open ? styles.slotFree : styles.slotClosed]}
                           >
                             {open && dayMode ? <Text style={styles.plus}>+</Text> : null}
                           </Pressable>
@@ -461,7 +450,7 @@ export default function Calendar() {
                     <Pressable
                       key={m}
                       onPress={() => openNew(atMinute(d, m))}
-                      style={[styles.slot, m % 60 === 0 && styles.slotHour, dayMode && styles.slotStrong, dayMode && m % 60 === 0 && styles.slotHourStrong, isOpenAt(d, m) ? styles.slotFree : styles.slotClosed]}
+                      style={[styles.slot, m % 60 === 0 && styles.slotHour, styles.slotStrong, m % 60 === 0 && styles.slotHourStrong, isOpenAt(d, m) ? styles.slotFree : styles.slotClosed]}
                     >
                       {isOpenAt(d, m) ? <Text style={styles.plus}>+</Text> : null}
                     </Pressable>
@@ -506,6 +495,8 @@ export default function Calendar() {
             </Muted>
           </ScrollView>
 
+          </GridWrap>
+
           {/* כפתורי פעולה */}
           <View style={styles.fabs}>
             <Pressable style={[styles.fab, styles.fabLight]} onPress={() => openNew(nextQuarter(), 'block')}>
@@ -536,6 +527,16 @@ export default function Calendar() {
         onSaved={() => { load(); if (found) search(query); }}
       />
     </View>
+  );
+}
+
+// עוטף את היומן בגלילה הצידה כשהוא רחב מהמסך
+function GridWrap({ width, children }: { width: number; children: ReactNode }) {
+  if (!width) return <>{children}</>;
+  return (
+    <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+      <View style={{ width, flex: 1 }}>{children}</View>
+    </ScrollView>
   );
 }
 
@@ -620,7 +621,7 @@ const styles = themed(() => StyleSheet.create({
   requestBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   waitCount: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   quarter: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  dayCol: { flex: 1, position: 'relative', borderRightWidth: 1.5, borderColor: '#FFFFFF' },
+  dayCol: { flex: 1, position: 'relative', borderRightWidth: 2.5, borderColor: '#5FA578' },
   slot: { height: ROW_H, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   slotHour: { borderTopWidth: 1.5, borderColor: '#FFFFFF' },
   slotFree: { backgroundColor: FREE },
@@ -629,7 +630,7 @@ const styles = themed(() => StyleSheet.create({
   slotHourStrong: { borderTopWidth: 2, borderColor: '#7FB894' },
   dayColStrong: { borderRightWidth: 0 },
   laneDivider: { borderRightWidth: 1, borderRightColor: '#FFFFFF' },
-  laneDividerStrong: { borderRightWidth: 2, borderRightColor: '#7FB894' },
+  laneDividerStrong: { borderRightWidth: 1.5, borderRightColor: '#9CCAAA' },
   laneHeadRow: { paddingHorizontal: 4, paddingVertical: 6, borderBottomWidth: 1, borderColor: colors.border },
   laneHeadDay: { flex: 1, flexDirection: 'row' },
   laneHead: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
@@ -639,8 +640,8 @@ const styles = themed(() => StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 12, height: 12, borderRadius: 6 },
   legendText: { fontSize: 14, fontWeight: '700', color: colors.text },
-  daySep: { borderRightWidth: 2.5, borderColor: '#7FB894' },
-  daySepHead: { borderRightWidth: 2.5, borderColor: '#7FB894' },
+  daySep: { borderRightWidth: 3, borderColor: '#5FA578' },
+  daySepHead: { borderRightWidth: 3, borderColor: '#5FA578' },
   slotClosed: { backgroundColor: CLOSED },
   plus: { fontSize: 18, color: '#9CCFAB', fontWeight: '300' },
   appt: {
