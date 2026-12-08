@@ -22,6 +22,8 @@ const ROW_H = 60; // גובה של רבע שעה — גדול וקריא, כמו
 const FREE = '#E6F6EA'; // משבצת פנויה
 const CLOSED = '#FBE6EC'; // מחוץ לשעות הפעילות
 const TIME_W = 52;
+// צבע לכל איש צוות (בתצוגת "כולם")
+const LANE_COLORS = ['#2563EB', '#DB2777', '#D97706', '#7C3AED', '#059669', '#DC2626'];
 
 export default function Calendar() {
   const { shop } = useAuth();
@@ -196,7 +198,8 @@ export default function Calendar() {
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
   // יומי + "כולם": היום מתחלק לעמודה לכל איש צוות, עם השם שלו למעלה
-  const split = !who && lanes.length > 1 && mode === 'day';
+  const split = !who && lanes.length > 1;
+  const laneColor = (staffId: string | null) => LANE_COLORS[Math.max(0, lanes.findIndex((t) => t.id === staffId)) % LANE_COLORS.length];
   const laneOpenAt = (staffId: string, d: Date, m: number) => {
     const h = withHoliday(d, hoursForStaff(staffId, d.getDay(), staffHours, hours) ?? undefined, shop);
     return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
@@ -391,15 +394,30 @@ export default function Calendar() {
               );
             })}
           </View>
+          {split && !dayMode ? (
+            <View style={styles.legend}>
+              {lanes.map((t, i) => (
+                <View key={t.id} style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: LANE_COLORS[i % LANE_COLORS.length] }]} />
+                  <Text style={styles.legendText}>{t.name}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
           {split ? (
-            <View style={[styles.row, styles.laneHeadRow]}>
+            <View style={[styles.row, styles.laneHeadRow, !dayMode && { paddingVertical: 4 }]}>
               <View style={{ width: TIME_W }} />
               {days.map((d) => (
-                <View key={d.getTime()} style={[styles.laneHeadDay, dayMode && styles.dayColStrong]}>
+                <View key={d.getTime()} style={[styles.laneHeadDay, dayMode ? styles.dayColStrong : styles.daySepHead]}>
                   {lanes.map((t, i) => (
-                    <View key={t.id} style={[styles.laneHead, i > 0 && styles.laneDivider, dayMode && i > 0 && styles.laneDividerStrong]}>
-                      <Text style={[styles.laneName, !dayMode && { fontSize: 10 }]} numberOfLines={1}>{dayMode ? t.name : t.name.slice(0, 2)}</Text>
-                    </View>
+                    dayMode ? (
+                      <View key={t.id} style={[styles.laneHead, i > 0 && styles.laneDivider, i > 0 && styles.laneDividerStrong]}>
+                        <Text style={[styles.laneName, { color: LANE_COLORS[i % LANE_COLORS.length] }]} numberOfLines={1}>{t.name}</Text>
+                      </View>
+                    ) : (
+                      // שבועי: אין מקום לשמות — פס צבע לכל איש צוות, והמקרא למעלה
+                      <View key={t.id} style={[styles.laneStrip, { backgroundColor: LANE_COLORS[i % LANE_COLORS.length] }]} />
+                    )
                   ))}
                 </View>
               ))}
@@ -421,7 +439,7 @@ export default function Calendar() {
               </View>
 
               {days.map((d) => (
-                <View key={d.getTime()} style={[styles.dayCol, dayMode && styles.dayColStrong]}>
+                <View key={d.getTime()} style={[styles.dayCol, dayMode && styles.dayColStrong, split && !dayMode && styles.daySep]}>
                   {/* משבצות ריקות: לחיצה = תור חדש. ב"כולם" — משבצת לכל איש צוות */}
                   {split ? rows.map((m) => (
                     <View key={m} style={styles.row}>
@@ -467,6 +485,7 @@ export default function Calendar() {
                           style={[
                             styles.appt,
                             block ? styles.block : styles.booking,
+                            split && !block && { borderColor: laneColor(a.staff_id) },
                             { top, height, right: `${(lane / n) * 100}%`, width: `${100 / n}%` },
                           ]}
                         >
@@ -615,6 +634,13 @@ const styles = themed(() => StyleSheet.create({
   laneHeadDay: { flex: 1, flexDirection: 'row' },
   laneHead: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   laneName: { fontSize: 14, fontWeight: '800', color: colors.text },
+  laneStrip: { flex: 1, height: 6, borderRadius: 3, marginHorizontal: 1 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingHorizontal: 16, paddingBottom: 6 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 12, height: 12, borderRadius: 6 },
+  legendText: { fontSize: 14, fontWeight: '700', color: colors.text },
+  daySep: { borderRightWidth: 2.5, borderColor: '#7FB894' },
+  daySepHead: { borderRightWidth: 2.5, borderColor: '#7FB894' },
   slotClosed: { backgroundColor: CLOSED },
   plus: { fontSize: 18, color: '#9CCFAB', fontWeight: '300' },
   appt: {
