@@ -74,3 +74,25 @@ Data collected — כל אחד מהבאים: **Linked to user = Yes**, **Used fo
 (למשל "Torim Demo"), ובטופס כותבים:
 - שם העסק להקלדה במסך הראשון
 - שם משתמש וסיסמה של בעל העסק לדוגמה (לכניסה ל"כניסה לבעלי עסקים")
+
+בטופס של אפל יש שדה **Notes** לבודקים. מדביקים בו (באנגלית):
+```
+Torim is an appointment booking app for small businesses (barbershops, clinics, beauty studios).
+CUSTOMER: on the first screen type the business name "Torim Demo", then sign in with any name and any Israeli mobile number (e.g. 0501234567). No password or SMS code is needed.
+BUSINESS OWNER: on the first screen tap "כניסה לבעלי עסקים" (Business owner login) and use the demo username and password below.
+Payments: the app does not sell digital goods. Business owners pay their subscription outside the app; customers may pay the business for physical services (haircut etc.) in person or with Bit.
+```
+
+## תמונות לחנויות (מוכנות בתיקייה docs/store)
+- **אייפון** (1290×2796): `docs/store/iphone/` — 5 צילומי מסך. מעלים לשדה iPhone 6.9" Display.
+- **אנדרואיד** (1080×2160): `docs/store/android/` — 5 צילומי מסך. מעלים ל-Phone screenshots.
+- **אייקון לגוגל** (512×512): `docs/store/google-icon-512.png`
+- **תמונה ראשית לגוגל** (Feature graphic 1024×500): `docs/store/google-feature-1024x500.png`
+
+## התראות פוש באנדרואיד (Firebase) — חד פעמי
+גוגל שולחת התראות לאנדרואיד רק דרך Firebase:
+1. נכנסים ל-https://console.firebase.google.com עם torimtorim4@gmail.com → Add project → שם `Torim` → בלי Google Analytics.
+2. בפרויקט: Add app → אייקון אנדרואיד → Package name: `app.torim` → Register.
+3. מורידים את הקובץ `google-services.json` ושולחים אותו לקלוד (הקובץ הזה לא סודי). הוא נשמר כ-`shops/torim.google-services.json`.
+4. ב-Firebase: ⚙️ Project settings → Service accounts → Generate new private key → נשמר קובץ JSON. **את הקובץ הזה לא שולחים לאף אחד.**
+5. נכנסים ל-https://expo.dev → הפרויקט torim → Credentials → Android → app.torim → FCM V1 service account key → Upload → בוחרים את הקובץ מסעיף 4.

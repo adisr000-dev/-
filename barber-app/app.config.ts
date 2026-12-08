@@ -14,6 +14,7 @@ type ShopConfig = {
   easProjectId?: string; // מזהה הפרויקט ב-Expo (לבנייה ולאתר הקבוע)
   easOwner?: string; // חשבון/צוות ב-Expo שהפרויקט שייך אליו
   easSlug?: string; // שם הפרויקט ב-Expo, כשמשתמשים בפרויקט של מספרה אחרת
+  splash?: { image: string; backgroundColor: string }; // מסך פתיחה
   androidIcon?: { foreground: string; background: string; monochrome: string }; // אייקון אנדרואיד מותאם
 };
 
@@ -50,6 +51,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: shop.appId,
+      // קובץ Firebase להתראות פוש באנדרואיד (מורידים מ-Firebase ושמים בתיקייה shops/ בשם <SHOP>.google-services.json)
+      ...(fs.existsSync(path.join(__dirname, 'shops', `${key}.google-services.json`))
+        ? { googleServicesFile: `./shops/${key}.google-services.json` } : {}),
       adaptiveIcon: {
         ...config.android?.adaptiveIcon,
         backgroundColor: shop.backgroundColor,
@@ -60,6 +64,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         } : {}),
       },
     },
+    plugins: [
+      ...(config.plugins ?? []),
+      ['expo-splash-screen', {
+        image: shop.splash?.image ?? shop.icon ?? './assets/splash-icon.png',
+        backgroundColor: shop.splash?.backgroundColor ?? shop.backgroundColor,
+        imageWidth: 180,
+        resizeMode: 'contain',
+      }],
+      ['expo-notifications', {
+        ...(shop.androidIcon ? { icon: shop.androidIcon.monochrome } : {}),
+        color: shop.accentColor,
+      }],
+    ],
     extra: {
       ...config.extra,
       shop,

@@ -15,5 +15,9 @@
     "foreground": "./assets/torim-android-fg.png",
     "background": "./assets/torim-android-bg.png",
     "monochrome": "./assets/torim-android-mono.png"
+  },
+  "splash": {
+    "image": "./assets/torim-mark.png",
+    "backgroundColor": "#111111"
   }
 }
