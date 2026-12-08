@@ -41,6 +41,7 @@ export default function Book() {
   const setSlot = (v: null) => setPicked(v);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [editMe, setEditMe] = useState(false);
   const [guest, setGuest] = useState(false); // הטלפון רשום ממכשיר אחר — התור נקבע, והמכשיר מחכה לאישור המספרה
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
@@ -424,8 +425,16 @@ export default function Book() {
           <Pressable style={sheet.card} onPress={() => {}}>
             {slot && service && (
               <>
-                <Text style={sheet.title}>{`${dayLabel(slot)} ${fmtDate(slot)} · ${fmtTime(slot)}`}</Text>
-                <Muted>{`${count > 1 ? `${count} × ` : ''}${service.name} · ${durationFor(service, picked?.staffId, durs) * count} דק׳ · ₪${service.price * count}`}{picked && team.length > 1 && member !== 'any' ? ` · אצל ${memberName(picked.staffId)}` : ''}</Muted>
+                <View style={sheet.when}>
+                  <Text style={sheet.time}>{fmtTime(slot)}</Text>
+                  <Text style={sheet.date}>{`${dayLabel(slot)} · ${fmtDate(slot)}`}</Text>
+                </View>
+                <View style={sheet.details}>
+                  <Detail label="שירות" value={`${count > 1 ? `${count} × ` : ''}${service.name}`} />
+                  <Detail label="משך" value={`${durationFor(service, picked?.staffId, durs) * count} דק׳`} />
+                  <Detail label="מחיר" value={`₪${service.price * count}`} />
+                  {picked ? <Detail label="אצל" value={memberName(picked.staffId)} /> : null}
+                </View>
                   {moving ? (
                     <>
                       {movingSoon ? <Muted>התור בשעה הקרובה — הבקשה תישלח לאישור המספרה.</Muted> : <Muted>התור הקודם ({fmtTime(new Date(moving.starts_at))}) יתבטל.</Muted>}
@@ -433,8 +442,15 @@ export default function Book() {
                       <Button title={movingSoon ? 'שליחת בקשה לשינוי' : 'אישור שינוי התור'} onPress={confirm} loading={sending} />
                     </>
                   ) : <>
-                    <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
-                    <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+                    {session && !editMe && name.trim() && phone.trim() ? (
+                      <Pressable onPress={() => setEditMe(true)} style={sheet.me}>
+                        <Text style={sheet.meText} numberOfLines={1}>{`על שם: ${name} · ${phone}`}</Text>
+                        <Text style={sheet.meEdit}>שינוי</Text>
+                      </Pressable>
+                    ) : <>
+                      <Field label="שם מלא" value={name} onChangeText={setName} autoComplete="name" />
+                      <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+                    </>}
                     {!session && <Muted style={{ fontSize: 13 }}>בלי סיסמה — בפעם הבאה תהיו מחוברים אוטומטית.</Muted>}
                     {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
                     <Button title={count > 1 ? `אישור וקביעת ${count} תורים` : 'אישור וקביעת התור'} onPress={confirm} loading={sending} />
@@ -477,6 +493,15 @@ function StaffRow({ label, photo, fast, selected, onPress }: { label: string; ph
   );
 }
 
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={sheet.row}>
+      <Text style={sheet.rowLabel}>{label}</Text>
+      <Text style={sheet.rowValue} numberOfLines={1}>{value}</Text>
+    </View>
+  );
+}
+
 const sheet = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   card: {
@@ -484,6 +509,16 @@ const sheet = themed(() => StyleSheet.create({
     width: '100%', maxWidth: 560, alignSelf: 'center',
   },
   title: { fontSize: 22, fontWeight: '800', color: colors.text },
+  when: { alignItems: 'center', gap: 2, paddingVertical: 4 },
+  time: { fontSize: 44, fontWeight: '800', color: colors.text, letterSpacing: 1 },
+  date: { fontSize: 18, fontWeight: '700', color: colors.text },
+  details: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, paddingVertical: 6 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, gap: 12 },
+  rowLabel: { fontSize: 14, color: colors.muted },
+  rowValue: { fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 1, textAlign: 'left' },
+  me: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 },
+  meText: { fontSize: 13, color: colors.muted, flexShrink: 1 },
+  meEdit: { fontSize: 13, fontWeight: '700', color: colors.text, textDecorationLine: 'underline' },
   waitLink: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', padding: 14, gap: 2 },
 }));
 
