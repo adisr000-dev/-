@@ -2,7 +2,7 @@ import { BitButton } from '../../components/BitButton';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stepper } from '../../components/AppointmentEditor';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
@@ -384,6 +384,7 @@ export default function Book() {
       <Modal visible={waitOpen} transparent animationType="fade" onRequestClose={() => setWaitOpen(false)}>
         <Pressable style={sheet.backdrop} onPress={() => setWaitOpen(false)}>
           <Pressable style={sheet.card} onPress={() => {}}>
+            <ScrollView contentContainerStyle={sheet.cardBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {waitDone ? (
               <>
                 <Text style={sheet.title}>נרשמתם לרשימת ההמתנה ✓</Text>
@@ -415,6 +416,7 @@ export default function Book() {
                 <Button title="הצטרפות לרשימת ההמתנה" onPress={joinWaitlist} loading={sending} />
               </>
             )}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -423,6 +425,7 @@ export default function Book() {
       <Modal visible={!!slot} transparent animationType="fade" onRequestClose={() => setSlot(null)}>
         <Pressable style={sheet.backdrop} onPress={() => setSlot(null)}>
           <Pressable style={sheet.card} onPress={() => {}}>
+            <ScrollView contentContainerStyle={sheet.cardBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {slot && service && (
               <>
                 <View style={sheet.when}>
@@ -458,6 +461,7 @@ export default function Book() {
                 <Button title="בחירת שעה אחרת" variant="outline" onPress={() => setSlot(null)} />
               </>
             )}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>
@@ -505,9 +509,11 @@ function Detail({ label, value }: { label: string; value: string }) {
 const sheet = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   card: {
-    backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: 22, paddingBottom: 40, gap: 12,
-    width: '100%', maxWidth: 560, alignSelf: 'center',
+    backgroundColor: colors.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26,
+    width: '100%', maxWidth: 560, alignSelf: 'center', maxHeight: '94%',
   },
+  // התוכן נגלל אם המסך נמוך (למשל במחשב) — כך השעה למעלה תמיד נראית
+  cardBody: { padding: 22, paddingBottom: 40, gap: 12 },
   title: { fontSize: 22, fontWeight: '800', color: colors.text },
   when: { alignItems: 'center', gap: 2, paddingVertical: 4 },
   time: { fontSize: 44, fontWeight: '800', color: colors.text, letterSpacing: 1 },
