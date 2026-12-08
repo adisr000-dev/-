@@ -27,9 +27,9 @@ drop policy if exists "sms log owner" on public.sms_log;
 create policy "sms log owner" on public.sms_log for select
   using (public.is_platform_admin() or exists (select 1 from public.shops s where s.id = shop_id and s.owner_id = auth.uid()));
 
--- כמה הודעות זה (עברית: 70 תווים להודעה אחת, מעבר לזה 67 לכל חלק)
+-- כמה הודעות זה לחיוב: ב-019 כל 201 תווים = הודעה אחת
 create or replace function public.sms_segments(p text) returns int language sql immutable as $$
-  select case when length(p) <= 70 then 1 else ceil(length(p) / 67.0)::int end
+  select greatest(1, ceil(length(p) / 201.0)::int)
 $$;
 
 -- 05xxxxxxxx בלבד, או null אם זה לא נייד ישראלי
