@@ -22,6 +22,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
   const [keep, setKeep] = useState('');
   const [msgDay, setMsgDay] = useState('');
   const [msgHour, setMsgHour] = useState('');
+  const [push, setPush] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
     setKeep(shop.history_days == null ? '' : String(shop.history_days));
     setMsgDay(shop.msg_day ?? '');
     setMsgHour(shop.msg_hour ?? '');
+    setPush(shop.notify_push ?? true);
   }, [shop]);
 
   async function save() {
@@ -47,6 +49,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
       history_days: k === '' ? null : Number(k),
       msg_day: msgDay.trim(),
       msg_hour: msgHour.trim(),
+      notify_push: push,
     }).eq('id', shop.id);
     setSaving(false);
     if (error) return notify('שגיאה', friendlyError(error));
@@ -68,6 +71,13 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
       <Muted>למשל 7: רואים ביומן מי הגיע בשבוע האחרון. התורים לא נמחקים — הם נשארים בתיק הלקוח.</Muted>
 
       <View style={styles.sep} />
+      <Text style={styles.h}>איך ההודעות מגיעות ללקוחות</Text>
+      <Row label="הודעת פוש מהאפליקציה (חינם)" value={push} onChange={setPush} />
+      <Row label="הודעה רגילה (SMS)" hint="דורש חיבור לספק SMS — בקרוב" value={false} onChange={() => {}} disabled />
+      <Row label="הודעה בוואטסאפ" hint="דורש חיבור לוואטסאפ עסקי — בקרוב" value={false} onChange={() => {}} disabled />
+      <Muted>תזכורות יום ושעה לפני, ועדכון כשאתה קובע / מזיז / מבטל תור ללקוח.</Muted>
+
+      <View style={styles.sep} />
       <Text style={styles.h}>נוסח התזכורות ללקוחות</Text>
       <Muted>{`אפשר להשתמש ב: ${TAGS}`}</Muted>
       <Field label="יום לפני התור" value={msgDay} onChangeText={setMsgDay} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
@@ -80,11 +90,14 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
   );
 }
 
-function Row({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+function Row({ label, hint, value, onChange, disabled }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <Text style={{ flex: 1, fontSize: 15, color: colors.text, textAlign: 'right' }}>{label}</Text>
-      <Toggle value={value} onValueChange={onChange} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.55 : 1 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 15, color: colors.text, textAlign: 'right' }}>{label}</Text>
+        {hint ? <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'right' }}>{hint}</Text> : null}
+      </View>
+      <Toggle value={value} onValueChange={onChange} disabled={disabled} />
     </View>
   );
 }

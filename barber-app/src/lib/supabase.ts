@@ -59,6 +59,9 @@ export type Shop = {
   history_days?: number | null;
   msg_day?: string;
   msg_hour?: string;
+  notify_push?: boolean;
+  notify_sms?: boolean;
+  notify_whatsapp?: boolean;
   primary_color?: string | null;
   accent_color?: string | null;
   background_color?: string | null;

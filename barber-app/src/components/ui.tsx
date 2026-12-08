@@ -64,8 +64,8 @@ export function Chip({ label, selected, onPress }: { label: string; selected?: b
 }
 
 // מתג. בדפדפן, בכיוון ימין-לשמאל, המתג של react-native-web מצויר הפוך — לכן עוטפים אותו בכיוון שמאל-לימין
-export function Toggle({ value, onValueChange }: { value: boolean; onValueChange: (v: boolean) => void }) {
-  const sw = <Switch value={value} onValueChange={onValueChange} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: '#fff' } as object)} />;
+export function Toggle({ value, onValueChange, disabled }: { value: boolean; onValueChange: (v: boolean) => void; disabled?: boolean }) {
+  const sw = <Switch value={value} onValueChange={onValueChange} disabled={disabled} trackColor={{ true: colors.accent, false: colors.border }} thumbColor="#fff" {...({ activeThumbColor: '#fff' } as object)} />;
   return Platform.OS === 'web' ? <View style={{ direction: 'ltr' } as object}>{sw}</View> : sw;
 }
 
