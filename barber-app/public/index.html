@@ -2,6 +2,15 @@
 <html lang="he" dir="rtl">
   <head>
     <meta charset="utf-8" />
+    <script>
+      // האתר הישן של מתן (matan-sarusi.expo.app) עבר ל-Torim — מעבירים אוטומטית
+      (function () {
+        var h = location.hostname;
+        if (h.indexOf('matan-sarusi') !== 0) return;
+        var to = location.pathname.indexOf('/admin') === 0 ? '/admin' : '/book/matan-barber';
+        location.replace('https://torim.expo.app' + to);
+      })();
+    </script>
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>%WEB_TITLE%</title>

@@ -171,3 +171,7 @@ SQL Editor → מריצים את `supabase/migrations/014_notify_channels.sql`.
 ## כניסה מטלפון חדש בלי אישור
 SQL Editor → מריצים את `supabase/migrations/015_device_auto.sql`.
 - לקוח שנכנס מטלפון נוסף נכנס מיד עם שם + טלפון, בלי אישור של בעל העסק.
+
+## האתר הישן של מתן → Torim
+`matan-sarusi.expo.app` מעביר אוטומטית ל-`torim.expo.app/book/matan-barber` (ודף הניהול ל-`/admin`).
+מריצים `deploy-web.bat` פעם אחת כדי שההפניה תעלה. מאז מעדכנים רק עם `deploy-torim.bat`.
