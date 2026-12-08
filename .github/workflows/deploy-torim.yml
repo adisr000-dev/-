@@ -1,0 +1,53 @@
+# העלאה אוטומטית של Torim (https://torim.expo.app) אחרי כל שינוי
+# צריך סוד אחד ב-GitHub: EXPO_TOKEN (Settings → Secrets and variables → Actions)
+name: Deploy Torim
+
+on:
+  push:
+    branches: [claude/gifted-bell-caxnna]
+    paths: ['barber-app/**', '.github/workflows/deploy-torim.yml']
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-torim
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    defaults:
+      run:
+        working-directory: barber-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: barber-app/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck and tests
+        run: npx tsc --noEmit && npm test
+
+      - name: Build Torim website
+        env:
+          SHOP: torim
+          EXPO_PUBLIC_BOOKING_URL: https://torim.expo.app
+        run: npx expo export --platform web
+
+      - name: Publish to torim.expo.app
+        if: env.EXPO_TOKEN != ''
+        env:
+          SHOP: torim
+        run: npx --yes eas-cli@latest deploy --prod --non-interactive
+
+      - name: Missing EXPO_TOKEN
+        if: env.EXPO_TOKEN == ''
+        run: echo "::warning::EXPO_TOKEN is not set — the site was built but not published."
