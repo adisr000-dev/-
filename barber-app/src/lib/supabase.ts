@@ -62,6 +62,9 @@ export type Shop = {
   notify_push?: boolean;
   notify_sms?: boolean;
   notify_whatsapp?: boolean;
+  sms_quota?: number;
+  sms_sender?: string | null;
+  sms_sender_ok?: boolean;
   primary_color?: string | null;
   accent_color?: string | null;
   background_color?: string | null;

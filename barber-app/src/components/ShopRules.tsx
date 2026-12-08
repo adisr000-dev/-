@@ -5,6 +5,8 @@ import { friendlyError, supabase, type Shop } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
 import { Button, Card, Field, Muted, Toggle } from './ui';
 
+type SmsUsage = { used: number; quota: number; sender: string | null; sender_ok: boolean; ready: boolean };
+
 const TAGS = '#שם#  #שירות#  #יום#  #שעה#  #צוות#  #עסק#  #תאריך#';
 
 // דוגמה איך ההודעה תיראה ללקוח
@@ -23,7 +25,16 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
   const [msgDay, setMsgDay] = useState('');
   const [msgHour, setMsgHour] = useState('');
   const [push, setPush] = useState(true);
+  const [sms, setSms] = useState(false);
+  const [usage, setUsage] = useState<SmsUsage | null>(null);
+  const [sender, setSender] = useState('');
+  const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  async function loadUsage() {
+    const { data } = await supabase.rpc('shop_sms_usage', { p_shop_id: shop.id });
+    if (data) setUsage(data as SmsUsage);
+  }
 
   useEffect(() => {
     setCloseHol(shop.close_on_holidays ?? true);
@@ -33,7 +44,36 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
     setMsgDay(shop.msg_day ?? '');
     setMsgHour(shop.msg_hour ?? '');
     setPush(shop.notify_push ?? true);
+    setSms(shop.notify_sms ?? false);
+    setSender(shop.sms_sender ?? shop.phone ?? '');
+    loadUsage();
   }, [shop]);
+
+  // 019 שולחים לטלפון של בעל העסק הודעה עם קישור לאימות
+  async function startVerify() {
+    setChecking(true);
+    const { error } = await supabase.rpc('sms_verify_start', { p_shop_id: shop.id, p_phone: sender });
+    setChecking(false);
+    if (error) return notify('שגיאה', error.message.includes('BAD_PHONE') ? 'נא לכתוב מספר נייד, למשל 0501234567.' : friendlyError(error));
+    await loadUsage();
+    notify('נשלחה הודעה לטלפון', 'בהודעה יש קישור. לוחצים עליו, ואחר כך חוזרים לכאן ולוחצים "בדיקה".');
+  }
+
+  // התשובה מ-019 מגיעה אחרי שנייה-שתיים, לכן בודקים פעמיים
+  async function checkVerify() {
+    setChecking(true);
+    let res = '';
+    for (let i = 0; i < 3 && res !== 'verified'; i++) {
+      const { data, error } = await supabase.rpc('sms_verify_check', { p_shop_id: shop.id });
+      if (error) { setChecking(false); return notify('שגיאה', friendlyError(error)); }
+      res = String(data);
+      if (res !== 'verified' && i < 2) await new Promise((r) => setTimeout(r, 2500));
+    }
+    setChecking(false);
+    await loadUsage();
+    notify(res === 'verified' ? 'המספר אומת ✓' : 'עדיין לא אומת',
+      res === 'verified' ? 'מעכשיו ההודעות יוצאות מהמספר שלך.' : 'לחצת על הקישור בהודעה? נסה שוב בעוד דקה.');
+  }
 
   async function save() {
     const e = erev.trim();
@@ -50,6 +90,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
       msg_day: msgDay.trim(),
       msg_hour: msgHour.trim(),
       notify_push: push,
+      notify_sms: sms,
     }).eq('id', shop.id);
     setSaving(false);
     if (error) return notify('שגיאה', friendlyError(error));
@@ -73,7 +114,25 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
       <View style={styles.sep} />
       <Text style={styles.h}>איך ההודעות מגיעות ללקוחות</Text>
       <Row label="הודעת פוש מהאפליקציה (חינם)" value={push} onChange={setPush} />
-      <Row label="הודעה רגילה (SMS)" hint="דורש חיבור לספק SMS — בקרוב" value={false} onChange={() => {}} disabled />
+      <Row label="הודעה רגילה (SMS)" value={sms} onChange={setSms} disabled={!usage?.ready}
+        hint={!usage?.ready ? 'בקרוב' : 'רק ללקוחות שאין להם את האפליקציה'} />
+      {usage?.ready && sms ? (
+        <View style={styles.smsBox}>
+          <Text style={styles.smsLine}>{`נשלחו החודש ${usage.used} מתוך ${usage.quota} הודעות`}</Text>
+          {usage.sender_ok ? (
+            <Text style={styles.smsLine}>{`✓ ההודעות יוצאות מהמספר ${usage.sender}`}</Text>
+          ) : (
+            <>
+              <Muted>כרגע ההודעות יוצאות בשם Torim. כדי שיצאו מהטלפון שלך, מאמתים אותו פעם אחת:</Muted>
+              <Field label="הטלפון שממנו יישלחו ההודעות" value={sender} onChangeText={setSender} keyboardType="phone-pad" placeholder="0501234567" />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}><Button title="שליחת קישור לאימות" variant="outline" onPress={startVerify} loading={checking} /></View>
+                {usage.sender ? <View style={{ flex: 1 }}><Button title="בדיקה" variant="outline" onPress={checkVerify} loading={checking} /></View> : null}
+              </View>
+            </>
+          )}
+        </View>
+      ) : null}
       <Row label="הודעה בוואטסאפ" hint="דורש חיבור לוואטסאפ עסקי — בקרוב" value={false} onChange={() => {}} disabled />
       <Muted>תזכורות יום ושעה לפני, ועדכון כשאתה קובע / מזיז / מבטל תור ללקוח.</Muted>
 
@@ -105,5 +164,7 @@ function Row({ label, hint, value, onChange, disabled }: { label: string; hint?:
 const styles = themed(() => StyleSheet.create({
   h: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'right' },
   sep: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  smsBox: { gap: 8, backgroundColor: colors.bg, borderRadius: 12, padding: 12 },
+  smsLine: { fontSize: 14, color: colors.text, textAlign: 'right' },
   preview: { fontSize: 14, color: colors.text, backgroundColor: colors.bg, borderRadius: 12, padding: 12, textAlign: 'right', overflow: 'hidden' },
 }));

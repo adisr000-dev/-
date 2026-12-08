@@ -58,10 +58,10 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
     const { data, error } = await supabase.rpc('send_customer_message', { p_shop_id: shopId, p_key: c.phone_key, p_title: '', p_body: msg.trim() });
     setSaving(false);
     if (error) return notify('שגיאה', friendlyError(error));
-    if (!data) return notify('ההודעה לא נשלחה', `ל${c.name} אין את האפליקציה בטלפון (או שלא אישר התראות). אפשר לשלוח לו SMS או וואטסאפ.`);
+    if (!data) return notify('ההודעה לא נשלחה', `ל${c.name} אין את האפליקציה בטלפון (או שלא אישר התראות), ו-SMS כבוי או שהמכסה החודשית נגמרה.`);
     setMsg('');
     setPage('menu');
-    notify('ההודעה נשלחה ✓');
+    notify(data === 2 ? 'נשלח ב-SMS ✓' : 'ההודעה נשלחה ✓');
   }
 
   async function openHistory() {
