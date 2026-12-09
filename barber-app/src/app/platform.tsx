@@ -1,6 +1,7 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { ImportData } from '../components/ImportData';
 import { Button, Card, Field, Loading, Muted, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { FEATURES, feature } from '../lib/currentShop';
@@ -38,6 +39,7 @@ export default function Platform() {
   const [pass, setPass] = useState<{ row: Row; value: string } | null>(null);
   const [price, setPrice] = useState<string | null>(null);
   const [sum, setSum] = useState<SmsSummary | null>(null);
+  const [importFor, setImportFor] = useState<Row | null>(null);
   const [alertPhone, setAlertPhone] = useState('');
 
   const load = useCallback(async () => {
@@ -186,6 +188,7 @@ export default function Platform() {
               <Button title="איפוס סיסמה" variant="outline" onPress={() => setPass({ row: r, value: '' })} />
             </View>
           </View>
+          <Button title="ייבוא לקוחות ותורים מאפליקציה אחרת" variant="outline" onPress={() => setImportFor(r)} />
           {WEB ? (
             <Pressable onPress={() => Share.share({ message: `לקביעת תור ב${r.name}: ${WEB}/book/${r.slug}` })}>
               <Text style={styles.link}>שיתוף קישור לקביעת תור</Text>
@@ -261,6 +264,8 @@ export default function Platform() {
       </Modal>
 
       {/* איפוס סיסמה */}
+      <ImportData shop={importFor} onClose={() => { setImportFor(null); load(); }} />
+
       <Modal visible={!!pass} transparent animationType="fade" onRequestClose={() => setPass(null)}>
         <View style={[styles.backdrop, { justifyContent: 'center', padding: 20 }]}>
           <View style={[styles.sheet, { padding: 20, gap: 12, borderRadius: 24 }]}>
