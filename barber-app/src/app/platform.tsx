@@ -21,6 +21,8 @@ const PRIMARIES = ['#111111', '#1F3A5F', '#0B5D4B', '#5B2A86', '#8B1E3F', '#7A4A
 const ACCENTS = ['#C8A04A', '#E07A1F', '#2EC4B6', '#E84A5F', '#9B5DE5', '#F2C14E', '#4CAF50', '#FFFFFF'];
 const WEB = process.env.EXPO_PUBLIC_BOOKING_URL?.replace(/\/$/, '');
 
+type SmsSummary = { month_total: number; prev_total: number; price: number; balance: number | null; balance_at: string | null; alert_phone: string | null };
+
 type Draft = {
   id?: string; name: string; slug: string; username: string; password: string;
   primary: string; accent: string; bit: string; features: Record<string, unknown>;
@@ -35,6 +37,8 @@ export default function Platform() {
   const [error, setError] = useState('');
   const [pass, setPass] = useState<{ row: Row; value: string } | null>(null);
   const [price, setPrice] = useState<string | null>(null);
+  const [sum, setSum] = useState<SmsSummary | null>(null);
+  const [alertPhone, setAlertPhone] = useState('');
 
   const load = useCallback(async () => {
     const { data, error: e } = await supabase.rpc('platform_shops');
@@ -44,6 +48,13 @@ export default function Platform() {
     // מחיר להודעה — קיים רק אחרי 017_sms_billing.sql
     const p = list.find((r) => r.sms_price != null)?.sms_price;
     setPrice(p == null ? null : String(Number(p)));
+    // סיכום SMS ויתרה ב-019 — קיים רק אחרי 018_sms_balance.sql
+    const r = await supabase.rpc('platform_sms_summary');
+    if (!r.error && r.data) {
+      const d = r.data as SmsSummary;
+      setSum(d);
+      setAlertPhone(d.alert_phone ?? '');
+    }
   }, []);
   useFocusEffect(useCallback(() => { if (isPlatformAdmin) load(); }, [isPlatformAdmin, load]));
 
@@ -97,6 +108,13 @@ export default function Platform() {
     load();
   }
 
+  async function saveAlertPhone() {
+    const { error: e } = await supabase.rpc('platform_set_alert_phone', { p_phone: alertPhone });
+    if (e) return notify('שגיאה', e.message.includes('BAD_PHONE') ? 'נא לכתוב מספר נייד, למשל 0501234567.' : friendlyError(e));
+    notify('נשמר ✓', alertPhone.trim() ? 'כשהחבילה תעמוד להיגמר תקבל SMS למספר הזה.' : 'לא יישלח SMS (רק פוש).');
+    load();
+  }
+
   async function resetPassword() {
     if (!pass) return;
     const { error: e } = await supabase.rpc('platform_set_owner_password', { p_shop_id: pass.row.id, p_password: pass.value });
@@ -112,6 +130,24 @@ export default function Platform() {
       <Button title="+ פתיחת עסק חדש" onPress={() => { setError(''); setDraft(empty()); }} />
       {price !== null ? (
         <Card style={{ gap: 8 }}>
+          <Text style={styles.name}>הודעות SMS</Text>
+          {sum ? (
+            <View style={styles.bill}>
+              <Text style={styles.billLine}>{`נשלחו החודש בכל העסקים: ${smsBill(sum.month_total, sum.price)}`}</Text>
+              <Text style={styles.billLine}>{`חודש קודם: ${smsBill(sum.prev_total, sum.price)}`}</Text>
+              <Text style={[styles.billLine, sum.balance != null && sum.balance < 500 ? { color: '#C0392B', fontWeight: '700' } : null]}>
+                {sum.balance == null ? 'נשארו בחבילה ב-019: בודק… (רעננו בעוד דקה)' : `נשארו בחבילה ב-019: ${sum.balance} הודעות${sum.balance < 500 ? ' — כדאי לקנות חבילה' : ''}`}
+              </Text>
+              {sum.balance_at ? <Muted>{`עודכן: ${new Date(sum.balance_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`}</Muted> : null}
+            </View>
+          ) : null}
+          {sum ? (
+            <>
+              <Field label="הטלפון שלך להתראה כשהחבילה עומדת להיגמר" value={alertPhone} onChangeText={setAlertPhone} keyboardType="phone-pad" placeholder="0501234567" />
+              <Button title="שמירת טלפון להתראה" variant="outline" onPress={saveAlertPhone} />
+              <Muted>תקבל SMS כשנשארות פחות מ-500 הודעות, ושוב מתחת ל-100.</Muted>
+            </>
+          ) : null}
           <Field label="מחיר להודעת SMS שהעסקים משלמים (₪)" value={price} onChangeText={(v) => setPrice(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.10" />
           <Button title="שמירת מחיר" variant="outline" onPress={savePrice} />
           <Muted>הודעה ארוכה (מעל 201 תווים) נספרת כמה הודעות — כמו ב-019.</Muted>
