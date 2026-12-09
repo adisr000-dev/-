@@ -77,6 +77,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         color: shop.accentColor,
       }],
     ],
+    // עדכונים מהירים (EAS Update): שינויים במסכים מגיעים לאפליקציות המותקנות בלי לעבור דרך החנות.
+    // מגיעים רק לבילדים עם אותה גרסה (version ב-app.json) — כשמוסיפים משהו "טבעי" לטלפון, מעלים גרסה ובונים מחדש.
+    ...(shop.easProjectId ? {
+      runtimeVersion: { policy: 'appVersion' },
+      updates: { url: `https://u.expo.dev/${shop.easProjectId}`, checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 0 },
+    } : {}),
     extra: {
       ...config.extra,
       shop,
