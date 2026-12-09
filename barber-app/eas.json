@@ -13,7 +13,8 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "SHOP": "torim"
+        "SHOP": "torim",
+        "EXPO_PUBLIC_BOOKING_URL": "https://torim.expo.app"
       }
     }
   },
