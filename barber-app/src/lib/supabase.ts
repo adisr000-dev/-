@@ -61,6 +61,9 @@ export type Shop = {
   msg_hour?: string;
   notify_push?: boolean;
   notify_sms?: boolean;
+  remind_day_channel?: 'push' | 'sms';
+  remind_soon_channel?: 'push' | 'sms';
+  remind_soon_min?: number;
   notify_whatsapp?: boolean;
   sms_quota?: number;
   sms_sender?: string | null;

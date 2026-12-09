@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { notify } from '../lib/dialog';
 import { friendlyError, supabase, type Shop } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
-import { Button, Card, Field, Muted, Toggle } from './ui';
+import { Button, Card, Chip, Field, Muted, Toggle } from './ui';
 
 type SmsUsage = { used: number; prev_used?: number; price?: number; quota: number | null; sender: string | null; sender_ok: boolean; ready: boolean };
 
@@ -13,11 +13,12 @@ function bill(n: number, price: number) {
   return `${n} הודעות × ₪${p.toFixed(2)} = ₪${(n * p).toFixed(2)}`;
 }
 
-const TAGS = '#שם#  #שירות#  #יום#  #שעה#  #צוות#  #עסק#  #תאריך#';
+const TAGS = '#שם#  #שירות#  #יום#  #שעה#  #צוות#  #עסק#  #תאריך#  #בעוד#';
 
 // דוגמה איך ההודעה תיראה ללקוח
-function preview(tpl: string, shopName: string) {
+function preview(tpl: string, shopName: string, soonMin = 30) {
   return tpl
+    .replaceAll('#בעוד#', soonMin === 60 ? 'שעה' : 'חצי שעה')
     .replaceAll('#שם#', 'עדי').replaceAll('#שירות#', 'תספורת גבר').replaceAll('#יום#', 'מחר')
     .replaceAll('#שעה#', '10:00').replaceAll('#צוות#', 'מתן').replaceAll('#עסק#', shopName).replaceAll('#תאריך#', '9 בדצמבר');
 }
@@ -32,6 +33,10 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
   const [msgHour, setMsgHour] = useState('');
   const [push, setPush] = useState(true);
   const [sms, setSms] = useState(false);
+  const [dayCh, setDayCh] = useState<'push' | 'sms'>('push');
+  const [soonCh, setSoonCh] = useState<'push' | 'sms'>('sms');
+  const [soonMin, setSoonMin] = useState(30);
+  const hasChannels = shop.remind_day_channel !== undefined; // רק אחרי 021_reminder_channels.sql
   const [usage, setUsage] = useState<SmsUsage | null>(null);
   const [sender, setSender] = useState('');
   const [checking, setChecking] = useState(false);
@@ -51,6 +56,9 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
     setMsgHour(shop.msg_hour ?? '');
     setPush(shop.notify_push ?? true);
     setSms(shop.notify_sms ?? false);
+    setDayCh(shop.remind_day_channel ?? 'push');
+    setSoonCh(shop.remind_soon_channel ?? 'sms');
+    setSoonMin(shop.remind_soon_min ?? 30);
     setSender(shop.sms_sender ?? shop.phone ?? '');
     loadUsage();
   }, [shop]);
@@ -97,6 +105,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
       msg_hour: msgHour.trim(),
       notify_push: push,
       notify_sms: sms,
+      ...(hasChannels ? { remind_day_channel: dayCh, remind_soon_channel: soonCh, remind_soon_min: soonMin } : {}),
     }).eq('id', shop.id);
     setSaving(false);
     if (error) return notify('שגיאה', friendlyError(error));
@@ -121,7 +130,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
       <Text style={styles.h}>איך ההודעות מגיעות ללקוחות</Text>
       <Row label="הודעת פוש מהאפליקציה (חינם)" value={push} onChange={setPush} />
       <Row label="הודעה רגילה (SMS)" value={sms} onChange={setSms} disabled={!usage?.ready}
-        hint={!usage?.ready ? 'בקרוב' : 'רק ללקוחות שאין להם את האפליקציה'} />
+        hint={!usage?.ready ? 'בקרוב' : (hasChannels ? 'לתזכורות לפי הבחירה למטה, ולמי שאין לו את האפליקציה' : 'רק ללקוחות שאין להם את האפליקציה')} />
       {usage?.ready && sms ? (
         <View style={styles.smsBox}>
           {usage.price != null ? (
@@ -148,15 +157,37 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
         </View>
       ) : null}
       <Row label="הודעה בוואטסאפ" hint="דורש חיבור לוואטסאפ עסקי — בקרוב" value={false} onChange={() => {}} disabled />
-      <Muted>תזכורות יום ושעה לפני, ועדכון כשאתה קובע / מזיז / מבטל תור ללקוח.</Muted>
+      <Muted>תזכורות לפני התור, ועדכון כשאתה קובע / מזיז / מבטל תור ללקוח.</Muted>
+      {hasChannels ? (
+        <View style={styles.smsBox}>
+          <Text style={styles.smsLine}>תזכורת יום לפני — נשלחת ב:</Text>
+          <View style={styles.chips}>
+            <Chip label="פוש" selected={dayCh === 'push'} onPress={() => setDayCh('push')} />
+            <Chip label="SMS" selected={dayCh === 'sms'} onPress={() => setDayCh('sms')} />
+          </View>
+          <Text style={styles.smsLine}>תזכורת לפני התור — כמה זמן לפני:</Text>
+          <View style={styles.chips}>
+            <Chip label="חצי שעה" selected={soonMin === 30} onPress={() => setSoonMin(30)} />
+            <Chip label="שעה" selected={soonMin === 60} onPress={() => setSoonMin(60)} />
+          </View>
+          <Text style={styles.smsLine}>ונשלחת ב:</Text>
+          <View style={styles.chips}>
+            <Chip label="פוש" selected={soonCh === 'push'} onPress={() => setSoonCh('push')} />
+            <Chip label="SMS" selected={soonCh === 'sms'} onPress={() => setSoonCh('sms')} />
+          </View>
+          <Muted>{sms
+            ? 'פוש ללקוח שאין לו את האפליקציה — יישלח לו SMS במקום.'
+            : 'ה-SMS כבוי, אז כל התזכורות יישלחו בפוש (רק למי שיש את האפליקציה).'}</Muted>
+        </View>
+      ) : null}
 
       <View style={styles.sep} />
       <Text style={styles.h}>נוסח התזכורות ללקוחות</Text>
       <Muted>{`אפשר להשתמש ב: ${TAGS}`}</Muted>
       <Field label="יום לפני התור" value={msgDay} onChangeText={setMsgDay} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
       {msgDay.trim() ? <Text style={styles.preview}>{preview(msgDay, shop.name)}</Text> : null}
-      <Field label="שעה לפני התור" value={msgHour} onChangeText={setMsgHour} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
-      {msgHour.trim() ? <Text style={styles.preview}>{preview(msgHour, shop.name)}</Text> : null}
+      <Field label={hasChannels ? `${soonMin === 60 ? 'שעה' : 'חצי שעה'} לפני התור` : 'שעה לפני התור'} value={msgHour} onChangeText={setMsgHour} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
+      {msgHour.trim() ? <Text style={styles.preview}>{preview(msgHour, shop.name, soonMin)}</Text> : null}
 
       <Button title="שמירה" onPress={save} loading={saving} />
     </Card>
@@ -178,6 +209,7 @@ function Row({ label, hint, value, onChange, disabled }: { label: string; hint?:
 const styles = themed(() => StyleSheet.create({
   h: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'right' },
   sep: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   smsBox: { gap: 8, backgroundColor: colors.bg, borderRadius: 12, padding: 12 },
   smsLine: { fontSize: 14, color: colors.text, textAlign: 'right' },
   preview: { fontSize: 14, color: colors.text, backgroundColor: colors.bg, borderRadius: 12, padding: 12, textAlign: 'right', overflow: 'hidden' },
