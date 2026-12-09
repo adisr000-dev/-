@@ -142,6 +142,11 @@ export default function Home() {
           </View>
         )}
       </View>
+      {/* בעלי עסקים: רוצים אפליקציה כזו? → טופס פרטים */}
+      <Pressable onPress={() => router.push(shop ? `/join?shop=${shop.id}` : '/join')} style={styles.joinRow}>
+        <Feather name="briefcase" size={18} color={colors.muted} />
+        <Text style={styles.joinText}>יש לך עסק? רוצה אפליקציה כזו לניהול התורים שלך? <Text style={styles.joinLink}>לחצו כאן</Text></Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -158,6 +163,9 @@ function RoundBtn({ icon, label, color, onPress }: { icon: keyof typeof Feather.
 }
 
 const styles = themed(() => StyleSheet.create({
+  joinRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 28, padding: 14, borderRadius: radius, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  joinText: { flex: 1, fontSize: 14, color: colors.muted, textAlign: 'right' },
+  joinLink: { color: colors.text, fontWeight: '800', textDecorationLine: 'underline' },
   header: { backgroundColor: colors.primary, alignItems: 'center', paddingBottom: 14 },
   headerTitle: { color: colors.primaryText, fontSize: 26, fontWeight: '800', letterSpacing: 0.5 },
   cover: { height: 300, backgroundColor: colors.primary },

@@ -1,6 +1,6 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { ImportData } from '../components/ImportData';
 import { Button, Card, Field, Loading, Muted, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -22,6 +22,7 @@ const PRIMARIES = ['#111111', '#1F3A5F', '#0B5D4B', '#5B2A86', '#8B1E3F', '#7A4A
 const ACCENTS = ['#C8A04A', '#E07A1F', '#2EC4B6', '#E84A5F', '#9B5DE5', '#F2C14E', '#4CAF50', '#FFFFFF'];
 const WEB = process.env.EXPO_PUBLIC_BOOKING_URL?.replace(/\/$/, '');
 
+type Lead = { id: number; name: string; phone: string; business: string; kind: string; city: string; note: string; handled: boolean; created_at: string };
 type SmsSummary = { month_total: number; prev_total: number; price: number; balance: number | null; balance_at: string | null; alert_phone: string | null };
 
 type Draft = {
@@ -40,6 +41,7 @@ export default function Platform() {
   const [price, setPrice] = useState<string | null>(null);
   const [sum, setSum] = useState<SmsSummary | null>(null);
   const [importFor, setImportFor] = useState<Row | null>(null);
+  const [leads, setLeads] = useState<Lead[] | null>(null);
   const [alertPhone, setAlertPhone] = useState('');
 
   const load = useCallback(async () => {
@@ -50,6 +52,9 @@ export default function Platform() {
     // מחיר להודעה — קיים רק אחרי 017_sms_billing.sql
     const p = list.find((r) => r.sms_price != null)?.sms_price;
     setPrice(p == null ? null : String(Number(p)));
+    // פניות של בעלי עסקים — קיים רק אחרי 020_leads.sql
+    const lr = await supabase.rpc('platform_leads');
+    setLeads(lr.error ? null : ((lr.data as Lead[]) ?? []));
     // סיכום SMS ויתרה ב-019 — קיים רק אחרי 018_sms_balance.sql
     const r = await supabase.rpc('platform_sms_summary');
     if (!r.error && r.data) {
@@ -110,6 +115,12 @@ export default function Platform() {
     load();
   }
 
+  async function leadDone(l: Lead) {
+    const { error: e } = await supabase.rpc('platform_lead_done', { p_id: l.id, p_done: !l.handled });
+    if (e) return notify('שגיאה', friendlyError(e));
+    load();
+  }
+
   async function saveAlertPhone() {
     const { error: e } = await supabase.rpc('platform_set_alert_phone', { p_phone: alertPhone });
     if (e) return notify('שגיאה', e.message.includes('BAD_PHONE') ? 'נא לכתוב מספר נייד, למשל 0501234567.' : friendlyError(e));
@@ -130,6 +141,23 @@ export default function Platform() {
       <Title>{PLATFORM_NAME} — כל העסקים</Title>
       <Muted>{rows ? `${rows.length} עסקים` : 'טוען…'}</Muted>
       <Button title="+ פתיחת עסק חדש" onPress={() => { setError(''); setDraft(empty()); }} />
+      {leads && leads.length ? (
+        <Card style={{ gap: 8 }}>
+          <Text style={styles.name}>{`פניות מבעלי עסקים (${leads.filter((l) => !l.handled).length} חדשות)`}</Text>
+          {leads.slice(0, 30).map((l) => (
+            <View key={l.id} style={[styles.bill, l.handled ? { opacity: 0.5 } : null]}>
+              <Text style={[styles.billLine, { fontWeight: '700' }]}>{`${l.name}${l.business ? ` · ${l.business}` : ''}${l.kind ? ` (${l.kind})` : ''}${l.city ? ` · ${l.city}` : ''}`}</Text>
+              {l.note ? <Text style={styles.billLine}>{l.note}</Text> : null}
+              <Muted>{new Date(l.created_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</Muted>
+              <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                <Pressable onPress={() => Linking.openURL(`tel:${l.phone}`)}><Text style={styles.link}>{`📞 ${l.phone}`}</Text></Pressable>
+                <Pressable onPress={() => Linking.openURL(`https://wa.me/972${l.phone.replace(/^0/, '')}`)}><Text style={styles.link}>וואטסאפ</Text></Pressable>
+                <Pressable onPress={() => leadDone(l)}><Text style={styles.link}>{l.handled ? 'סמן כחדשה' : '✓ טופל'}</Text></Pressable>
+              </View>
+            </View>
+          ))}
+        </Card>
+      ) : null}
       {price !== null ? (
         <Card style={{ gap: 8 }}>
           <Text style={styles.name}>הודעות SMS</Text>

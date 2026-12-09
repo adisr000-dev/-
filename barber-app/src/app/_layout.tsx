@@ -40,6 +40,7 @@ export default function RootLayout() {
         <Stack.Screen name="pick" options={{ headerShown: false }} />
         <Stack.Screen name="privacy" options={{ title: 'מדיניות פרטיות' }} />
         <Stack.Screen name="terms" options={{ title: 'תנאי שימוש' }} />
+        <Stack.Screen name="join" options={{ title: 'אפליקציה לעסק שלך' }} />
         <Stack.Screen name="platform" options={{ title: 'Torim — ניהול ראשי' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'קביעת תור' }} />
       </Stack>
