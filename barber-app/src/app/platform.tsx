@@ -14,7 +14,7 @@ type Row = {
   id: string; name: string; slug: string; owner_username: string | null; logo_url: string | null;
   primary_color: string | null; accent_color: string | null; background_color: string | null;
   features: Record<string, unknown> | null; bit_url: string | null; created_at: string; customers: number; upcoming: number;
-  notify_sms?: boolean; sms_quota?: number | null; sms_used?: number;
+  notify_sms?: boolean; sms_quota?: number | null; sms_used?: number; sms_prev?: number; sms_price?: number;
 };
 
 const PRIMARIES = ['#111111', '#1F3A5F', '#0B5D4B', '#5B2A86', '#8B1E3F', '#7A4A1E', '#2D2D2D', '#0E4C92'];
@@ -23,9 +23,9 @@ const WEB = process.env.EXPO_PUBLIC_BOOKING_URL?.replace(/\/$/, '');
 
 type Draft = {
   id?: string; name: string; slug: string; username: string; password: string;
-  primary: string; accent: string; bit: string; features: Record<string, unknown>; smsQuota: string | null;
+  primary: string; accent: string; bit: string; features: Record<string, unknown>;
 };
-const empty = (): Draft => ({ name: '', slug: '', username: '', password: '', primary: PRIMARIES[0], accent: ACCENTS[0], bit: '', features: {}, smsQuota: null });
+const empty = (): Draft => ({ name: '', slug: '', username: '', password: '', primary: PRIMARIES[0], accent: ACCENTS[0], bit: '', features: {} });
 
 export default function Platform() {
   const { session, isPlatformAdmin, loading, refresh } = useAuth();
@@ -34,11 +34,16 @@ export default function Platform() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [pass, setPass] = useState<{ row: Row; value: string } | null>(null);
+  const [price, setPrice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const { data, error: e } = await supabase.rpc('platform_shops');
     if (e) return notify('שגיאה', friendlyError(e));
-    setRows((data as Row[]) ?? []);
+    const list = (data as Row[]) ?? [];
+    setRows(list);
+    // מחיר להודעה — קיים רק אחרי 017_sms_billing.sql
+    const p = list.find((r) => r.sms_price != null)?.sms_price;
+    setPrice(p == null ? null : String(Number(p)));
   }, []);
   useFocusEffect(useCallback(() => { if (isPlatformAdmin) load(); }, [isPlatformAdmin, load]));
 
@@ -59,13 +64,6 @@ export default function Platform() {
           p_background: '', p_features: draft.features, p_bit_url: draft.bit.trim(),
         });
         if (e) throw e;
-        // מכסת SMS — רק אם כבר הורץ 016_sms.sql (אחרת אין עמודה כזו)
-        if (draft.smsQuota !== null) {
-          const q = Number(draft.smsQuota.trim() || '0');
-          if (!Number.isInteger(q) || q < 0) throw new Error('מכסת SMS: מספר שלם');
-          const { error: qe } = await supabase.rpc('platform_set_sms_quota', { p_shop_id: draft.id, p_quota: q });
-          if (qe) throw qe;
-        }
       } else {
         const username = draft.username.trim().toLowerCase();
         if (draft.password.length < 6) throw new Error('Password should be at least 6');
@@ -90,6 +88,15 @@ export default function Platform() {
     }
   }
 
+  async function savePrice() {
+    const v = Number((price ?? '').replace(',', '.'));
+    if (!Number.isFinite(v) || v < 0) return notify('שגיאה', 'מחיר לא תקין. למשל 0.10');
+    const { error: e } = await supabase.rpc('platform_set_sms_price', { p_price: v });
+    if (e) return notify('שגיאה', friendlyError(e));
+    notify('נשמר ✓', `מחיר להודעת SMS: ₪${v}`);
+    load();
+  }
+
   async function resetPassword() {
     if (!pass) return;
     const { error: e } = await supabase.rpc('platform_set_owner_password', { p_shop_id: pass.row.id, p_password: pass.value });
@@ -103,6 +110,13 @@ export default function Platform() {
       <Title>{PLATFORM_NAME} — כל העסקים</Title>
       <Muted>{rows ? `${rows.length} עסקים` : 'טוען…'}</Muted>
       <Button title="+ פתיחת עסק חדש" onPress={() => { setError(''); setDraft(empty()); }} />
+      {price !== null ? (
+        <Card style={{ gap: 8 }}>
+          <Field label="מחיר להודעת SMS שהעסקים משלמים (₪)" value={price} onChangeText={(v) => setPrice(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.10" />
+          <Button title="שמירת מחיר" variant="outline" onPress={savePrice} />
+          <Muted>הודעה ארוכה (מעל 201 תווים) נספרת כמה הודעות — כמו ב-019.</Muted>
+        </Card>
+      ) : null}
 
       {(rows ?? []).map((r) => (
         <Card key={r.id} style={{ gap: 8 }}>
@@ -116,14 +130,20 @@ export default function Platform() {
             </View>
           </View>
           <Muted>{`${r.customers} לקוחות · ${r.upcoming} תורים קרובים`}</Muted>
-          {r.sms_quota != null ? <Muted>{r.notify_sms ? `SMS החודש: ${r.sms_used} מתוך ${r.sms_quota}` : 'SMS: כבוי אצל העסק'}</Muted> : null}
+          {r.sms_price != null ? (
+            <View style={styles.bill}>
+              <Text style={styles.billLine}>{`SMS החודש: ${smsBill(r.sms_used ?? 0, r.sms_price)}`}</Text>
+              <Text style={styles.billLine}>{`חודש קודם: ${smsBill(r.sms_prev ?? 0, r.sms_price)}`}</Text>
+              {!r.notify_sms ? <Muted>SMS כבוי אצל העסק</Muted> : null}
+            </View>
+          ) : null}
           <Muted>{FEATURES.map((f) => `${feature(r, f.key) ? '✓' : '✗'} ${f.label}`).join('   ')}</Muted>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Button title="עריכה" variant="outline" onPress={() => {
                 setError('');
                 setDraft({ id: r.id, name: r.name, slug: r.slug, username: r.owner_username ?? '', password: '',
-                  primary: r.primary_color || PRIMARIES[0], accent: r.accent_color || ACCENTS[0], bit: r.bit_url ?? '', features: r.features ?? {}, smsQuota: r.sms_quota == null ? null : String(r.sms_quota) });
+                  primary: r.primary_color || PRIMARIES[0], accent: r.accent_color || ACCENTS[0], bit: r.bit_url ?? '', features: r.features ?? {} });
               }} />
             </View>
             <View style={{ flex: 1 }}>
@@ -190,9 +210,6 @@ export default function Platform() {
                       </View>
                     ))}
                     <Field label="קישור לתשלום בביט (לא חובה)" value={draft.bit} onChangeText={(v) => set({ bit: v })} autoCapitalize="none" />
-                    {draft.smsQuota !== null ? (
-                      <Field label="מכסת SMS לחודש (כמה הודעות העסק יכול לשלוח)" value={draft.smsQuota} onChangeText={(v) => set({ smsQuota: v.replace(/\D/g, '') })} keyboardType="number-pad" />
-                    ) : null}
                   </>
                 ) : (
                   <Muted>לוגו, תמונות, שירותים, שעות וצוות — בעל העסק מעדכן בעצמו בדף המנהל שלו.</Muted>
@@ -227,7 +244,15 @@ export default function Platform() {
   );
 }
 
+// "12 הודעות × ₪0.10 = ₪1.20"
+function smsBill(n: number, price: number) {
+  const p = Number(price);
+  return `${n} הודעות × ₪${p.toFixed(2)} = ₪${(n * p).toFixed(2)}`;
+}
+
 const styles = StyleSheet.create({
+  bill: { gap: 2, backgroundColor: '#F4F4F5', borderRadius: 10, padding: 10 },
+  billLine: { fontSize: 14, color: '#111', textAlign: 'right' },
   page: { padding: 20, gap: 14, paddingBottom: 60, maxWidth: 760, width: '100%', alignSelf: 'center' },
   dot: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   dotInner: { width: 16, height: 16, borderRadius: 8 },

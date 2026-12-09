@@ -5,7 +5,13 @@ import { friendlyError, supabase, type Shop } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
 import { Button, Card, Field, Muted, Toggle } from './ui';
 
-type SmsUsage = { used: number; quota: number; sender: string | null; sender_ok: boolean; ready: boolean };
+type SmsUsage = { used: number; prev_used?: number; price?: number; quota: number | null; sender: string | null; sender_ok: boolean; ready: boolean };
+
+// "12 הודעות × ₪0.10 = ₪1.20"
+function bill(n: number, price: number) {
+  const p = Number(price);
+  return `${n} הודעות × ₪${p.toFixed(2)} = ₪${(n * p).toFixed(2)}`;
+}
 
 const TAGS = '#שם#  #שירות#  #יום#  #שעה#  #צוות#  #עסק#  #תאריך#';
 
@@ -118,7 +124,15 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
         hint={!usage?.ready ? 'בקרוב' : 'רק ללקוחות שאין להם את האפליקציה'} />
       {usage?.ready && sms ? (
         <View style={styles.smsBox}>
-          <Text style={styles.smsLine}>{`נשלחו החודש ${usage.used} מתוך ${usage.quota} הודעות`}</Text>
+          {usage.price != null ? (
+            <>
+              <Text style={styles.smsLine}>{`החודש: ${bill(usage.used, usage.price)}`}</Text>
+              <Text style={styles.smsLine}>{`חודש קודם: ${bill(usage.prev_used ?? 0, usage.price)}`}</Text>
+              <Muted>הודעה ארוכה (מעל 201 תווים) נספרת כמה הודעות.</Muted>
+            </>
+          ) : (
+            <Text style={styles.smsLine}>{usage.quota != null ? `נשלחו החודש ${usage.used} מתוך ${usage.quota} הודעות` : `נשלחו החודש ${usage.used} הודעות`}</Text>
+          )}
           {usage.sender_ok ? (
             <Text style={styles.smsLine}>{`✓ ההודעות יוצאות מהמספר ${usage.sender}`}</Text>
           ) : (
