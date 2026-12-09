@@ -92,7 +92,7 @@ Payments: the app does not sell digital goods. Business owners pay their subscri
 ## התראות פוש באנדרואיד (Firebase) — חד פעמי
 גוגל שולחת התראות לאנדרואיד רק דרך Firebase:
 1. נכנסים ל-https://console.firebase.google.com עם torimtorim4@gmail.com → Add project → שם `Torim` → בלי Google Analytics.
-2. בפרויקט: Add app → אייקון אנדרואיד → Package name: `app.torim` → Register.
+2. בפרויקט: Add app → אייקון אנדרואיד → Package name: `com.torimapp.booking` → Register.
 3. מורידים את הקובץ `google-services.json` ושולחים אותו לקלוד (הקובץ הזה לא סודי). הוא נשמר כ-`shops/torim.google-services.json`.
 4. ב-Firebase: ⚙️ Project settings → Service accounts → Generate new private key → נשמר קובץ JSON. **את הקובץ הזה לא שולחים לאף אחד.**
-5. נכנסים ל-https://expo.dev → הפרויקט torim → Credentials → Android → app.torim → FCM V1 service account key → Upload → בוחרים את הקובץ מסעיף 4.
+5. נכנסים ל-https://expo.dev → הפרויקט torim → Credentials → Android → com.torimapp.booking → FCM V1 service account key → Upload → בוחרים את הקובץ מסעיף 4.
