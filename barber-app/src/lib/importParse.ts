@@ -113,3 +113,56 @@ export function parseAppointments(text: string): ImportAppointment[] {
     };
   }).filter((a) => a.date || a.name);
 }
+
+// ---------- קובץ אנשי קשר (vCard / ‎.vcf) ----------
+// מייצאים מאנשי הקשר באנדרואיד, מ-iCloud או מ-Google Contacts. כל איש קשר = BEGIN:VCARD ... END:VCARD
+
+export const isVCard = (text: string) => /BEGIN:VCARD/i.test(text);
+
+// Quoted-Printable (ייצוא ישן של אנדרואיד מקודד עברית כך: =D7=93=D7=A0...)
+function decodeQP(s: string): string {
+  const bytes: number[] = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '=' && /^[0-9A-F]{2}$/i.test(s.slice(i + 1, i + 3))) { bytes.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; }
+    else bytes.push(s.charCodeAt(i) & 0xff);
+  }
+  try { return new TextDecoder('utf-8').decode(new Uint8Array(bytes)); } catch { return s; }
+}
+
+const unescape = (s: string) => s.replace(/\\n/gi, ' ').replace(/\\([,;:\\])/g, '$1').trim();
+
+export function parseVCard(text: string): ImportCustomer[] {
+  // מחברים שורות מקופלות: שורה שמתחילה ברווח ממשיכה את הקודמת; ב-QP שורה שנגמרת ב-= ממשיכה
+  const raw = text.replace(/\r\n?/g, '\n').replace(/=\n/g, '').replace(/\n[ \t]/g, '');
+  const out: ImportCustomer[] = [];
+  for (const card of raw.split(/BEGIN:VCARD/i).slice(1)) {
+    let fn = '';
+    let n = '';
+    let org = '';
+    let note = '';
+    const tels: { v: string; cell: boolean }[] = [];
+    for (const line of card.split('\n')) {
+      const i = line.indexOf(':');
+      if (i < 0) continue;
+      const head = line.slice(0, i);
+      let val = line.slice(i + 1);
+      const key = head.split(';')[0].replace(/^item\d+\./i, '').toUpperCase();
+      if (/ENCODING=QUOTED-PRINTABLE/i.test(head)) val = decodeQP(val);
+      if (key === 'FN') fn = unescape(val);
+      else if (key === 'N') n = val.split(';').slice(0, 2).reverse().map(unescape).filter(Boolean).join(' ');
+      else if (key === 'ORG') org = unescape(val.split(';')[0]);
+      else if (key === 'NOTE') note = unescape(val).slice(0, 200);
+      else if (key === 'TEL') tels.push({ v: val.replace(/^tel:/i, ''), cell: /CELL|MOBILE|iPhone/i.test(head) });
+    }
+    // עדיפות לנייד ישראלי
+    const phones = tels.map((t) => ({ ...t, p: cleanPhone(t.v) })).filter((t) => t.p.length >= 9);
+    const best = phones.find((t) => /^05\d{8}$/.test(t.p)) ?? phones.find((t) => t.cell) ?? phones[0];
+    const name = fn || n || org;
+    if (!best && !name) continue;
+    out.push({ name, phone: best?.p ?? '', note });
+  }
+  return out;
+}
+
+/** לקוחות מכל סוג קובץ: vCard או טבלה (Excel / CSV) */
+export const parseAnyCustomers = (text: string) => (isVCard(text) ? parseVCard(text) : parseCustomers(text));

@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CustomerSheet } from '../../components/CustomerSheet';
+import { ImportData } from '../../components/ImportData';
 import { Chip, Muted } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { notify } from '../../lib/dialog';
@@ -20,6 +21,7 @@ export default function Customers() {
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<ShopCustomer | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const load = useCallback(async () => {
     if (!shop) return;
@@ -57,7 +59,13 @@ export default function Customers() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 4 }}>
-            <Muted>{`סה״כ ${list.length} לקוחות${shown.length !== list.length ? ` · מוצגים ${shown.length}` : ''}`}</Muted>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Muted>{`סה״כ ${list.length} לקוחות${shown.length !== list.length ? ` · מוצגים ${shown.length}` : ''}`}</Muted>
+              <Pressable onPress={() => setImporting(true)} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Feather name="upload" size={16} color={colors.primary} />
+                <Text style={{ color: colors.primary, fontWeight: '700' }}>ייבוא לקוחות</Text>
+              </Pressable>
+            </View>
             <View style={styles.search}>
               <Feather name="search" size={18} color={colors.muted} />
               <TextInput
@@ -118,6 +126,7 @@ export default function Customers() {
         )}
       />
       <CustomerSheet shopId={shop.id} customer={open} onClose={() => setOpen(null)} onChanged={load} />
+      <ImportData owner shop={importing ? { id: shop.id, name: shop.name } : null} onClose={() => { setImporting(false); load(); }} />
     </View>
   );
 }
