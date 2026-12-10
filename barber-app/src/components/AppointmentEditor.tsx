@@ -410,11 +410,21 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
           <Text style={styles.chosen}>
             {minute !== null ? `נבחר: ${dayLabel(day)} ${fmtDate(day)} בשעה ${fmtMin(minute)}` : existing ? 'השעה לא משתנה (או בחרו שעה אחרת)' : 'בחרו שעה בלוח למטה'}
           </Text>
-          <Button
-            title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : repeat ? `קביעת ${repeatCount} תורים קבועים` : count > 1 ? `קביעת ${count} תורים` : 'קביעת התור'}
-            onPress={save}
-            loading={saving}
-          />
+          {/* תור קיים: שמירה וביטול זה לצד זה, למעלה — רואים מיד בלי לגלול */}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                title={existing ? 'שמירת שינויים' : kind === 'block' ? 'חסימת השעות' : repeat ? `קביעת ${repeatCount} תורים קבועים` : count > 1 ? `קביעת ${count} תורים` : 'קביעת התור'}
+                onPress={save}
+                loading={saving}
+              />
+            </View>
+            {existing && existing.kind !== 'block' ? (
+              <View style={{ flex: 1 }}>
+                <Button title="ביטול התור" variant="danger" onPress={remove} />
+              </View>
+            ) : null}
+          </View>
         </View>
 
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
@@ -625,9 +635,6 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
               </View>
             ))}
           </View>
-          {existing && existing.kind !== 'block' && (
-            <Button title="ביטול התור" variant="danger" onPress={remove} />
-          )}
           {existing?.series_id ? (
             <Button title="ביטול כל התורים הקבועים של הלקוח" variant="outline" onPress={cancelSeries} />
           ) : null}
