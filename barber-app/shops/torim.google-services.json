@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "290075586015",
+    "project_id": "torim-a124b",
+    "storage_bucket": "torim-a124b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:290075586015:android:dfa606865749d22a36a86a",
+        "android_client_info": {
+          "package_name": "com.torimapp.booking"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChI7jjGuwaCbf-SSqHlowkvjYrB4a7tBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
