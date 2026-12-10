@@ -60,7 +60,12 @@ jobs:
           SHOP: torim
           EXPO_PUBLIC_BOOKING_URL: https://torim.expo.app
           MSG: ${{ github.event.head_commit.message || 'manual update' }}
-        run: npx --yes eas-cli@latest update --channel production --environment production --message "$(printf '%s' "$MSG" | head -n1)" --non-interactive
+        # עם --environment ה-CLI לא קורא את .env — טוענים אותו בעצמנו (כתובת וסיסמה ציבורית של Supabase)
+        run: |
+          set -a; . ./.env; set +a
+          export EXPO_PUBLIC_BOOKING_URL=https://torim.expo.app
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" && test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          npx --yes eas-cli@latest update --channel production --environment production --message "$(printf '%s' "$MSG" | head -n1)" --non-interactive
 
       - name: Missing EXPO_TOKEN
         if: env.EXPO_TOKEN == ''
