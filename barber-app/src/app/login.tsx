@@ -5,6 +5,7 @@ import { Button, Card, Field, Muted, Screen, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { customerEnter, customerSignIn, deviceSignIn, isPhoneOk } from '../lib/customerAuth';
 import { notify } from '../lib/dialog';
+import { looksLikeUsername, ownerSignIn } from '../lib/ownerAuth';
 import { SHOP } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -34,7 +35,25 @@ export default function Login() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending]);
 
+  // בעל עסק שהגיע בטעות לכניסת הלקוחות (למשל הקליד demo) — מכניסים אותו לניהול
+  const ownerName = mode === 'email' ? email : mode === 'password' ? phone : '';
+  const asOwner = mode !== 'enter' && !ownerName.includes('@') && looksLikeUsername(ownerName);
+
   async function submit() {
+    if (asOwner) {
+      if (!password) return notify('בדקו את הפרטים', 'נא למלא סיסמה.');
+      setBusy(true);
+      try {
+        const to = await ownerSignIn(ownerName, password);
+        await refresh();
+        router.replace(to);
+      } catch (e) {
+        notify('שגיאה', friendlyError(e));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (mode === 'enter' && fullName.trim().length < 2) return notify('בדקו את הפרטים', 'נא למלא שם מלא.');
     if (mode !== 'email' && !isPhoneOk(phone)) return notify('בדקו את הפרטים', 'נא למלא מספר טלפון תקין.');
     if (mode === 'email' && !email.includes('@')) return notify('בדקו את הפרטים', 'נא למלא אימייל.');
@@ -90,7 +109,7 @@ export default function Login() {
       </Muted>
       {mode === 'enter' && <Field label="שם מלא" value={fullName} onChangeText={setFullName} autoComplete="name" />}
       {mode === 'email' ? (
-        <Field label="אימייל" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+        <Field label="אימייל או שם משתמש" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       ) : (
         <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
       )}
@@ -100,6 +119,9 @@ export default function Login() {
       <Button title="כניסה" onPress={submit} loading={busy} />
       {mode === 'enter' ? link('נרשמתי בעבר עם סיסמה', 'password') : link('חזרה לכניסה עם שם וטלפון', 'enter')}
       {mode === 'password' && link('נרשמתי בעבר עם אימייל', 'email')}
+      <Pressable onPress={() => router.push('/admin')} hitSlop={10}>
+        <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '700', padding: 8 }}>בעלי עסקים? כניסה לניהול העסק</Text>
+      </Pressable>
     </Screen>
   );
 }
