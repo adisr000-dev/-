@@ -49,7 +49,7 @@ export function HoursEditor({ rows, onChange, flat }: { rows: HoursRow[]; onChan
   );
 }
 
-function TimeBox({ value, onChange }: { value: string; onChange: (t: string) => void }) {
+export function TimeBox({ value, onChange }: { value: string; onChange: (t: string) => void }) {
   return (
     <TextInput
       value={value}

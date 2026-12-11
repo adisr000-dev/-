@@ -55,6 +55,7 @@ export type Shop = {
   bit_url?: string | null;
   close_on_holidays?: boolean;
   erev_close?: string | null;
+  breaks_enabled?: boolean | null;
   no_shabbat_msgs?: boolean;
   history_days?: number | null;
   msg_day?: string;
@@ -196,6 +197,7 @@ export type Appointment = {
 const ERRORS: Record<string, string> = {
   SLOT_TAKEN: 'השעה הזו נתפסה הרגע. בחרו שעה אחרת.',
   OUTSIDE_HOURS: 'השעה שנבחרה מחוץ לשעות הפעילות.',
+  BREAK_TIME: 'בשעה הזו יש הפסקה. בחרו שעה אחרת.',
   IN_THE_PAST: 'אי אפשר לקבוע תור לשעה שעברה.',
   TOO_FAR: 'אפשר לקבוע תור עד 60 יום קדימה.',
   CANNOT_CANCEL: 'אי אפשר לבטל את התור הזה (אולי הוא כבר עבר).',

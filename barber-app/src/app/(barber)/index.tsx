@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { inBreak, type ShopBreak } from '../../lib/breaks';
 import { holidayOf, withHoliday } from '../../lib/holidays';
 import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
@@ -34,6 +35,7 @@ export default function Calendar() {
   const [services, setServices] = useState<Service[]>([]);
   const [hours, setHours] = useState<WorkingHours[]>([]);
   const [staffHours, setStaffHours] = useState<StaffHours[]>([]);
+  const [breaks, setBreaks] = useState<ShopBreak[]>([]);
   const [links, setLinks] = useState<ServiceStaff[]>([]);
   const [durs, setDurs] = useState<ServiceDuration[]>([]);
   const [who, setWho] = useState<string | null>(null); // null = כולם
@@ -72,14 +74,16 @@ export default function Calendar() {
   // הגדרות המספרה: צוות, שירותים, שעות
   const loadSetup = useCallback(async () => {
     if (!shop) return;
-    const [st, sv, hr, sh, ln, du] = await Promise.all([
+    const [st, sv, hr, sh, ln, du, br] = await Promise.all([
       supabase.from('staff').select('*').eq('shop_id', shop.id).order('sort').order('created_at'),
       supabase.from('services').select('*').eq('shop_id', shop.id).eq('active', true).order('created_at'),
       supabase.from('working_hours').select('*').eq('shop_id', shop.id),
       supabase.from('staff_hours').select('*').eq('shop_id', shop.id),
       supabase.from('service_staff').select('*').eq('shop_id', shop.id),
       supabase.from('service_durations').select('*').eq('shop_id', shop.id),
+      supabase.from('shop_breaks').select('*').eq('shop_id', shop.id),
     ]);
+    setBreaks((br.error ? [] : (br.data as ShopBreak[])) ?? []);
     setStaffHours((sh.data as StaffHours[]) ?? []);
     setLinks((ln.data as ServiceStaff[]) ?? []);
     setDurs((du.error ? [] : (du.data as ServiceDuration[])) ?? []);
@@ -196,14 +200,14 @@ export default function Calendar() {
 
   const isOpenAt = (d: Date, m: number) => {
     const h = withHoliday(d, effHours.find((x) => x.weekday === d.getDay()), shop);
-    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
+    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time) && !inBreak(d.getDay(), m, breaks, shop?.breaks_enabled);
   };
   // יומי + "כולם": היום מתחלק לעמודה לכל איש צוות, עם השם שלו למעלה
   const split = !who && lanes.length > 1;
   const laneColor = (staffId: string | null) => LANE_COLORS[Math.max(0, lanes.findIndex((t) => t.id === staffId)) % LANE_COLORS.length];
   const laneOpenAt = (staffId: string, d: Date, m: number) => {
     const h = withHoliday(d, hoursForStaff(staffId, d.getDay(), staffHours, hours) ?? undefined, shop);
-    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
+    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time) && !inBreak(d.getDay(), m, breaks, shop?.breaks_enabled);
   };
   const dayMode = mode === 'day';
   const { width: screenW } = useWindowDimensions();

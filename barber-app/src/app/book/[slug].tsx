@@ -7,6 +7,7 @@ import { Stepper } from '../../components/AppointmentEditor';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, Title } from '../../components/ui';
 import { WeekSlots } from '../../components/WeekSlots';
 import { withHoliday } from '../../lib/holidays';
+import { breakBusy, type ShopBreak } from '../../lib/breaks';
 import {
   addDays, availableSlotsByStaffHours, DAY_LETTERS, durationFor, durationRange, hoursForStaff, isoDate, mergeHours, staffForService, staffStep, dayLabel, fmtDate, fmtTime, startOfDay, weekStart, type Range, type StaffSlot,
 } from '../../lib/slots';
@@ -27,6 +28,7 @@ export default function Book() {
   const [team, setTeam] = useState<Staff[]>([]);
   const [links, setLinks] = useState<ServiceStaff[]>([]);
   const [durs, setDurs] = useState<ServiceDuration[]>([]); // זמן אישי של איש צוות לשירות
+  const [breaks, setBreaks] = useState<ShopBreak[]>([]); // זמני הפסקות של העסק
   const [staffHours, setStaffHours] = useState<StaffHours[]>([]);
   // null = טרם נבחר, 'any' = "תמצא לי תור מהיר"
   const [member, setMember] = useState<string | null>(staffParam ?? null);
@@ -71,14 +73,16 @@ export default function Book() {
       // Torim: לקוח שהגיע מקישור של עסק — האפליקציה עוברת לעסק הזה
       if (IS_MULTI && SHOP.slug !== s.slug) await chooseShop(s as Shop);
       setShop(s as Shop);
-      const [sv, hr, st, ln, sh, du] = await Promise.all([
+      const [sv, hr, st, ln, sh, du, br] = await Promise.all([
         supabase.from('services').select('*').eq('shop_id', s.id).eq('active', true).order('created_at'),
         supabase.from('working_hours').select('*').eq('shop_id', s.id),
         supabase.from('staff').select('*').eq('shop_id', s.id).eq('active', true).order('sort').order('created_at'),
         supabase.from('service_staff').select('*').eq('shop_id', s.id),
         supabase.from('staff_hours').select('*').eq('shop_id', s.id),
         supabase.from('service_durations').select('*').eq('shop_id', s.id),
+        supabase.from('shop_breaks').select('*').eq('shop_id', s.id),
       ]);
+      setBreaks((br.error ? [] : (br.data as ShopBreak[])) ?? []);
       setServices((sv.data as Service[]) ?? []);
       setHours((hr.data as WorkingHours[]) ?? []);
       setTeam((st.data as Staff[]) ?? []);
@@ -151,9 +155,10 @@ export default function Book() {
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(week, i);
       const people = chosen.map((t) => ({ id: t.id, hours: withHoliday(d, hoursForStaff(t.id, d.getDay(), staffHours, hours), shop), duration: durationFor(service, t.id, durs) * count, step: staffStep(t.id, services, links, durs, team) }));
-      return availableSlotsByStaffHours(d, people, service.duration_min * count, busy).filter((x) => x.start <= limit);
+      const withBreaks = [...busy, ...breakBusy(d, people.map((p) => p.id), breaks, shop?.breaks_enabled)];
+      return availableSlotsByStaffHours(d, people, service.duration_min * count, withBreaks).filter((x) => x.start <= limit);
     });
-  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count, durs, services, links, team, shop]);
+  }, [service, week, hours, staffHours, busy, busyFor, member, chosen, count, durs, services, links, team, shop, breaks]);
 
   const thisWeek = weekStart(new Date());
 
