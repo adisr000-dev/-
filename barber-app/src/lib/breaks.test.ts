@@ -31,3 +31,10 @@ test('validation', () => {
   assert.match(breaksError([{ start_time: '13:00', end_time: '13:30', days: [] }]) ?? '', /יום/);
   assert.match(breaksError([{ start_time: '1:00', end_time: '13:30', days: [1] }]) ?? '', /פורמט/);
 });
+
+test('break for one calendar only', () => {
+  const only = [{ start_time: '12:00', end_time: '12:30', days: [1], staff_ids: ['noa'] }];
+  assert.deepEqual(breaksOn(1, only, true, 'noa'), [[720, 750]]);
+  assert.deepEqual(breaksOn(1, only, true, 'matan'), []);
+  assert.equal(breakBusy(new Date(2027, 0, 4), ['matan', 'noa'], only, true).map((b) => b.staffId).join(), 'noa');
+});

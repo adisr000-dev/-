@@ -3,6 +3,7 @@
 --   • לקוחות לא יכולים לקבוע תור שנוגע בהפסקה (בעל העסק עצמו כן יכול, מהיומן)
 
 alter table public.shops add column if not exists breaks_enabled boolean not null default false;
+alter table if exists public.shop_breaks add column if not exists staff_ids uuid[] not null default '{}';
 
 create table if not exists public.shop_breaks (
   id         uuid primary key default gen_random_uuid(),
@@ -10,6 +11,7 @@ create table if not exists public.shop_breaks (
   start_time time not null,
   end_time   time not null,
   days       smallint[] not null,               -- 0 = ראשון ... 6 = שבת
+  staff_ids  uuid[] not null default '{}',      -- ריק = כל היומנים
   created_at timestamptz not null default now(),
   check (end_time > start_time),
   check (cardinality(days) between 1 and 7 and days <@ array[0,1,2,3,4,5,6]::smallint[])
@@ -22,7 +24,8 @@ drop policy if exists "shop_breaks public read" on public.shop_breaks;
 create policy "shop_breaks public read" on public.shop_breaks for select using (true);
 -- כתיבה רק דרך save_breaks (בעל העסק)
 
--- שמירה בבת אחת: מתג + כל ההפסקות. p_breaks: [{"start":"12:30","end":"13:00","days":[0,1,2,3,4]}]
+-- שמירה בבת אחת: מתג + כל ההפסקות. p_breaks: [{"start":"12:30","end":"13:00","days":[0,1,2,3,4],"staff":["<staff id>"]}]
+-- staff ריק = כל היומנים
 create or replace function public.save_breaks(p_shop_id uuid, p_enabled boolean, p_breaks jsonb)
 returns void language plpgsql security definer set search_path = public as $$
 declare b jsonb;
@@ -32,9 +35,12 @@ begin
   update shops set breaks_enabled = coalesce(p_enabled, false) where id = p_shop_id;
   delete from shop_breaks where shop_id = p_shop_id;
   for b in select * from jsonb_array_elements(coalesce(p_breaks, '[]')) loop
-    insert into shop_breaks (shop_id, start_time, end_time, days)
+    insert into shop_breaks (shop_id, start_time, end_time, days, staff_ids)
     values (p_shop_id, (b ->> 'start')::time, (b ->> 'end')::time,
-            array(select distinct x::smallint from jsonb_array_elements_text(b -> 'days') x order by 1));
+            array(select distinct x::smallint from jsonb_array_elements_text(b -> 'days') x order by 1),
+            array(select t.id from staff t
+                   where t.shop_id = p_shop_id
+                     and t.id::text in (select jsonb_array_elements_text(coalesce(b -> 'staff', '[]')))));
   end loop;
 end;
 $$;
@@ -59,6 +65,7 @@ begin
     select 1 from shop_breaks b
      where b.shop_id = new.shop_id
        and extract(dow from v_start)::smallint = any (b.days)
+       and (cardinality(b.staff_ids) = 0 or new.staff_id = any (b.staff_ids))
        and v_start::time < b.end_time
        and (v_end::date > v_start::date or v_end::time > b.start_time)
   ) then

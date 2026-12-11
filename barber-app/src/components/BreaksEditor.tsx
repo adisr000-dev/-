@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ALL_DAYS, defaultBreak, type ShopBreak } from '../lib/breaks';
 import { DAY_LETTERS } from '../lib/slots';
 import { colors } from '../lib/theme';
@@ -7,9 +7,10 @@ import { TimeBox } from './HoursEditor';
 import { Card, Chip, Muted, Toggle } from './ui';
 
 // זמני הפסקות: מתג, ומתחתיו רשימת הפסקות. לכל הפסקה שעות + "כל הימים" או ימים לבחירה
-export function BreaksEditor({ enabled, breaks, onEnabled, onChange }: {
+export function BreaksEditor({ enabled, breaks, team, onEnabled, onChange }: {
   enabled: boolean;
   breaks: ShopBreak[];
+  team: { id: string; name: string }[];
   onEnabled: (v: boolean) => void;
   onChange: (list: ShopBreak[]) => void;
 }) {
@@ -17,6 +18,12 @@ export function BreaksEditor({ enabled, breaks, onEnabled, onChange }: {
   const toggleDay = (i: number, d: number) => {
     const days = breaks[i].days;
     set(i, { days: days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort() });
+  };
+  // יומנים: ריק = כל היומנים
+  const toggleStaff = (i: number, id: string) => {
+    const ids = breaks[i].staff_ids ?? [];
+    const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
+    set(i, { staff_ids: next.length === team.length ? [] : next });
   };
 
   return (
@@ -47,6 +54,7 @@ export function BreaksEditor({ enabled, breaks, onEnabled, onChange }: {
                     <Feather name="trash-2" size={20} color="#C0392B" />
                   </Pressable>
                 </View>
+                <Text style={styles.label}>ימים</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   <Chip label="כל הימים" selected={all} onPress={() => set(i, { days: all ? [] : [...ALL_DAYS] })} />
                   {ALL_DAYS.map((d) => (
@@ -54,6 +62,18 @@ export function BreaksEditor({ enabled, breaks, onEnabled, onChange }: {
                       onPress={() => (all ? set(i, { days: [d] }) : toggleDay(i, d))} />
                   ))}
                 </View>
+                {team.length > 1 ? (
+                  <>
+                    <Text style={styles.label}>יומנים</Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      <Chip label="כל היומנים" selected={!b.staff_ids?.length} onPress={() => set(i, { staff_ids: [] })} />
+                      {team.map((t) => (
+                        <Chip key={t.id} label={t.name} selected={!!b.staff_ids?.includes(t.id)}
+                          onPress={() => toggleStaff(i, t.id)} />
+                      ))}
+                    </View>
+                  </>
+                ) : null}
               </View>
             );
           })}
@@ -67,3 +87,7 @@ export function BreaksEditor({ enabled, breaks, onEnabled, onChange }: {
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textAlign: 'right', marginBottom: -4 },
+});

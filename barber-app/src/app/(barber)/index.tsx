@@ -1,7 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { inBreak, type ShopBreak } from '../../lib/breaks';
+import { breaksOn, type ShopBreak } from '../../lib/breaks';
 import { holidayOf, withHoliday } from '../../lib/holidays';
 import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
@@ -200,14 +200,14 @@ export default function Calendar() {
 
   const isOpenAt = (d: Date, m: number) => {
     const h = withHoliday(d, effHours.find((x) => x.weekday === d.getDay()), shop);
-    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time) && !inBreak(d.getDay(), m, breaks, shop?.breaks_enabled);
+    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
   // יומי + "כולם": היום מתחלק לעמודה לכל איש צוות, עם השם שלו למעלה
   const split = !who && lanes.length > 1;
   const laneColor = (staffId: string | null) => LANE_COLORS[Math.max(0, lanes.findIndex((t) => t.id === staffId)) % LANE_COLORS.length];
   const laneOpenAt = (staffId: string, d: Date, m: number) => {
     const h = withHoliday(d, hoursForStaff(staffId, d.getDay(), staffHours, hours) ?? undefined, shop);
-    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time) && !inBreak(d.getDay(), m, breaks, shop?.breaks_enabled);
+    return !!h?.is_open && m >= toMin(h.open_time) && m < toMin(h.close_time);
   };
   const dayMode = mode === 'day';
   const { width: screenW } = useWindowDimensions();
@@ -469,6 +469,25 @@ export default function Calendar() {
                     </Pressable>
                   ))}
 
+                  {/* הפסקות: בולטות בצבע, עם כוס קפה. לא חוסמות לחיצה — אפשר עדיין לקבוע תור ידנית */}
+                  {lanes.flatMap((t, i) => breaksOn(d.getDay(), breaks, shop?.breaks_enabled, t.id)
+                    .filter(([a]) => (split ? laneOpenAt(t.id, d, a) : isOpenAt(d, a)))
+                    .map(([a, z]) => {
+                      const bFrom = Math.max(a, startMin);
+                      const to = Math.min(z, endMin);
+                      if (to <= bFrom) return null;
+                      const n = Math.max(1, lanes.length);
+                      const height = ((to - bFrom) / STEP) * ROW_H - 2;
+                      return (
+                        <View key={`br-${t.id}-${a}`} pointerEvents="none"
+                          style={[styles.breakBlock, { top: ((bFrom - startMin) / STEP) * ROW_H, height, right: `${(i / n) * 100}%`, width: `${100 / n}%` }]}>
+                          <Text style={[styles.breakText, (mode === 'week' && n > 1) && { fontSize: 11 }]} numberOfLines={1}>
+                            {height > 34 && !(mode === 'week' && n > 1) ? `☕ הפסקה ${fmtMin(a)} עד ${fmtMin(z)}` : '☕ הפסקה'}
+                          </Text>
+                        </View>
+                      );
+                    }))}
+
                   {/* התורים */}
                   {shown
                     .filter((a) => startOfDay(new Date(a.starts_at)).getTime() === d.getTime())
@@ -668,6 +687,11 @@ const styles = themed(() => StyleSheet.create({
   },
   booking: { backgroundColor: '#FFFFFF', borderColor: colors.accent, borderRightWidth: 4 },
   block: { backgroundColor: '#E4E4E4', borderColor: '#BDBDBD', borderStyle: 'dashed' },
+  breakBlock: {
+    position: 'absolute', marginHorizontal: 2, borderRadius: 8, paddingHorizontal: 6, justifyContent: 'center', overflow: 'hidden',
+    backgroundColor: '#FFF1C9', borderWidth: 1, borderColor: '#F2B705', borderRightWidth: 4,
+  },
+  breakText: { fontSize: 13, fontWeight: '800', color: '#8A5A00', textAlign: 'right' },
   apptTime: { fontSize: 10, fontWeight: '700', color: colors.muted, writingDirection: 'rtl' },
   apptName: { fontSize: 13, fontWeight: '800', color: colors.text },
   apptSub: { fontSize: 10, color: colors.muted },
