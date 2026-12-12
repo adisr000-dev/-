@@ -235,9 +235,11 @@ grant execute on function public.signup_check(text, text, text, text) to anon, a
 
 -- פתיחת העסק: המשתמש כבר נוצר (שם המשתמש @torim.app) ומחובר. הקוד נמחק אחרי השימוש
 --   p_services: [{name, duration, price}]   p_hours: [{weekday, open, start, end}]
+--   p_address / p_about / p_instagram: לדף העסק (כפתור ניווט, תיאור, כפתור אינסטגרם)
 create or replace function public.self_create_shop(
   p_phone text, p_code text, p_name text, p_kind text,
-  p_primary text, p_accent text, p_background text, p_services jsonb, p_hours jsonb
+  p_primary text, p_accent text, p_background text, p_services jsonb, p_hours jsonb,
+  p_address text default null, p_about text default null, p_instagram text default null
 ) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
@@ -263,12 +265,14 @@ begin
 
   update profiles set role = 'barber', phone = coalesce(phone, v_phone) where id = v_uid;
   insert into shops (owner_id, name, slug, phone, business_kind, primary_color, accent_color, background_color,
-                     plan, trial_ends_at, signup_phone, sms_sender)
+                     plan, trial_ends_at, signup_phone, sms_sender, address, about, instagram)
   values (v_uid, trim(p_name), v_user, v_phone, left(nullif(trim(coalesce(p_kind, '')), ''), 40),
           case when p_primary ~* '^#[0-9a-f]{6}$' then p_primary end,
           case when p_accent ~* '^#[0-9a-f]{6}$' then p_accent end,
           case when p_background ~* '^#[0-9a-f]{6}$' then p_background end,
-          'trial', now() + interval '30 days', v_phone, v_phone)
+          'trial', now() + interval '30 days', v_phone, v_phone,
+          left(nullif(trim(coalesce(p_address, '')), ''), 120), left(nullif(trim(coalesce(p_about, '')), ''), 500),
+          case when lower(trim(coalesce(p_instagram, ''))) ~ '^[a-z0-9._]{1,30}$' then lower(trim(p_instagram)) end)
   returning id into v_id;
 
   -- שירותים מהתבנית במקום ברירת המחדל של מספרה
@@ -300,8 +304,8 @@ begin
   return v_id;
 end;
 $$;
-revoke all on function public.self_create_shop(text, text, text, text, text, text, text, jsonb, jsonb) from public, anon;
-grant execute on function public.self_create_shop(text, text, text, text, text, text, text, jsonb, jsonb) to authenticated;
+revoke all on function public.self_create_shop(text, text, text, text, text, text, text, jsonb, jsonb, text, text, text) from public, anon;
+grant execute on function public.self_create_shop(text, text, text, text, text, text, text, jsonb, jsonb, text, text, text) to authenticated;
 
 -- ---------- מנהל הפלטפורמה: קביעת מסלול ידנית (למשל מי ששילם באתר / בהעברה) ----------
 create or replace function public.platform_set_plan(p_shop_id uuid, p_plan text, p_paid_until timestamptz, p_sms_extra int)

@@ -15,9 +15,15 @@ import { colors, themed } from '../lib/theme';
 // פתיחת עסק עצמאית: סוג עסק → פרטים ואימות נייד → שירותים → צבעים → שם משתמש וסיסמה → מוכן.
 // העסק מקבל חודש ניסיון. אין כאן מחירים ואין תשלום — את המסלול בוחרים אחר כך במסך "המנוי שלי".
 
-const STEPS = ['סוג העסק', 'פרטי העסק', 'שירותים', 'עיצוב', 'כניסה', 'מוכן'];
+const STEPS = ['סוג העסק', 'פרטי העסק', 'על העסק', 'שירותים', 'עיצוב', 'כניסה', 'מוכן'];
 const WEB_URL = process.env.EXPO_PUBLIC_BOOKING_URL;
 type Svc = TemplateService & { on: boolean };
+
+// "@dana.nails" / "instagram.com/dana.nails/" → "dana.nails"
+const igUser = (t: string) => {
+  const u = t.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+  return /^[a-z0-9._]{1,30}$/i.test(u) ? u.toLowerCase() : '';
+};
 
 const phoneOk = (p: string) => /^05\d{8}$/.test(p.replace(/\D/g, '').replace(/^972/, '0'));
 
@@ -33,6 +39,10 @@ export default function Signup() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  // על העסק
+  const [address, setAddress] = useState('');
+  const [about, setAbout] = useState('');
+  const [instagram, setInstagram] = useState('');
   // שלב 3
   const [services, setServices] = useState<Svc[]>([]);
   // שלב 4
@@ -75,11 +85,17 @@ export default function Signup() {
     setStep(2);
   }
 
+  function aboutNext() {
+    if (address.trim().length < 3) return notify('חסרה כתובת', 'נא לכתוב את כתובת העסק (רחוב ועיר). הלקוחות יקבלו כפתור ניווט אליה.');
+    if (instagram.trim() && !igUser(instagram)) return notify('אינסטגרם', 'נא לכתוב את שם המשתמש באינסטגרם, למשל dana.nails');
+    setStep(3);
+  }
+
   function servicesNext() {
     const on = services.filter((s) => s.on && s.name.trim());
     if (!on.length) return notify('אין שירותים', 'צריך לפחות שירות אחד. אפשר לשנות הכל אחר כך.');
     if (on.some((s) => !(s.duration >= 5 && s.duration <= 480))) return notify('משך לא תקין', 'משך שירות: בין 5 ל-480 דקות.');
-    setStep(3);
+    setStep(4);
   }
 
   async function create() {
@@ -109,12 +125,13 @@ export default function Signup() {
         p_primary: theme.primary, p_accent: theme.accent, p_background: theme.bg,
         p_services: services.filter((s) => s.on && s.name.trim()).map((s) => ({ name: s.name.trim(), duration: s.duration, price: s.price })),
         p_hours: kindHours(kind),
+        p_address: address.trim(), p_about: about.trim(), p_instagram: igUser(instagram),
       });
       if (error) throw error;
       const { data: shop } = await supabase.from('shops').select('*').eq('id', id as string).single();
       if (shop) { await chooseShop(shop as Shop); setCreated(shop as Shop); }
       await refresh();
-      setStep(5);
+      setStep(6);
     } catch (e) {
       notify('העסק לא נפתח', friendlyError(e));
     } finally {
@@ -128,8 +145,8 @@ export default function Signup() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: 'פתיחת עסק', headerBackVisible: step === 0 || step === 5 ? undefined : false,
-        headerLeft: step > 0 && step < 5 ? () => (
+      <Stack.Screen options={{ title: 'פתיחת עסק', headerBackVisible: step === 0 || step === 6 ? undefined : false,
+        headerLeft: step > 0 && step < 6 ? () => (
           <Pressable onPress={() => setStep(step - 1)} hitSlop={12}><Feather name="chevron-right" size={26} color={colors.text} /></Pressable>
         ) : undefined }} />
       <View style={styles.progress}>
@@ -180,6 +197,23 @@ export default function Signup() {
 
         {step === 2 && (
           <>
+            <Text style={styles.h1}>על העסק</Text>
+            <Muted>הפרטים האלה יופיעו בדף העסק שהלקוחות רואים.</Muted>
+            <Card style={{ gap: 12 }}>
+              <Field label="כתובת העסק *" value={address} onChangeText={setAddress} placeholder="רחוב, מספר, עיר" />
+              <Muted>הלקוחות יקבלו כפתור ניווט ב-Waze ישר לעסק.</Muted>
+              <Field label="כמה מילים על העסק" value={about} onChangeText={setAbout} multiline maxLength={500}
+                placeholder={`למשל: ${kind?.label ?? 'העסק'} עם ניסיון של 10 שנים. מקפידים על יחס אישי, היגיינה ותוצאה מושלמת.`}
+                style={{ minHeight: 90, textAlignVertical: 'top' }} />
+              <Field label="אינסטגרם (לא חובה)" value={instagram} onChangeText={setInstagram} autoCapitalize="none" autoCorrect={false} placeholder="dana.nails" />
+              <Muted>בדף העסק יופיע כפתור שמעביר את הלקוחות לאינסטגרם שלך.</Muted>
+            </Card>
+            <Button title="המשך" onPress={aboutNext} />
+          </>
+        )}
+
+        {step === 3 && (
+          <>
             <Text style={styles.h1}>השירותים שלך</Text>
             <Muted>הכנו רשימה לפי סוג העסק. סמנו מה מתאים ועדכנו מחירים — אפשר לשנות הכל גם אחר כך.</Muted>
             {services.map((s, i) => (
@@ -204,7 +238,7 @@ export default function Signup() {
           </>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <>
             <Text style={styles.h1}>העיצוב של העסק</Text>
             <Muted>כך הלקוחות יראו את העסק באפליקציה. אפשר להחליף אחר כך.</Muted>
@@ -226,11 +260,11 @@ export default function Signup() {
               <View style={[styles.previewBtn, { backgroundColor: theme.primary }]}><Text style={styles.previewBtnText}>קביעת תור</Text></View>
               <View style={[styles.previewChip, { borderColor: theme.accent }]}><Text style={{ color: '#1A1A1A' }}>{services.find((s) => s.on)?.name || 'שירות'}</Text></View>
             </View>
-            <Button title="המשך" onPress={() => setStep(4)} />
+            <Button title="המשך" onPress={() => setStep(5)} />
           </>
         )}
 
-        {step === 4 && (
+        {step === 5 && (
           <>
             <Text style={styles.h1}>הכניסה שלך לניהול</Text>
             <Card style={{ gap: 12 }}>
@@ -251,7 +285,7 @@ export default function Signup() {
           </>
         )}
 
-        {step === 5 && created && (
+        {step === 6 && created && (
           <>
             <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 28 }}>
               <Text style={{ fontSize: 48 }}>🎉</Text>
