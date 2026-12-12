@@ -7,7 +7,7 @@ import { Button, Card, Loading, Muted, Screen } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { clearShop } from '../lib/currentShop';
 import { notify } from '../lib/dialog';
-import { purchase, restorePurchases, storeAvailable } from '../lib/iap';
+import { purchase, redeemCode, restorePurchases, storeAvailable } from '../lib/iap';
 import { billingState, daysLeft, planById, planChange, PLANS, priceText, SMS_ADDON, staffFits, type PlanId } from '../lib/plans';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
@@ -73,6 +73,15 @@ export default function Subscription() {
       if (m !== 'CANCELLED') notify('הרכישה לא הושלמה', friendlyError(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function coupon() {
+    try {
+      await redeemCode(shop!.id);
+      notify('קוד קופון', 'אחרי שהקוד מומש, המסלול יתעדכן כאן תוך כמה דקות.');
+    } catch (e) {
+      notify('שגיאה', friendlyError(e));
     }
   }
 
@@ -155,6 +164,7 @@ export default function Subscription() {
               {state === 'active' ? (
                 <Button title={`חבילת תוספת: ${SMS_ADDON.sms} הודעות SMS — ${priceText(SMS_ADDON.price)}`} variant="outline" onPress={() => buy('sms500')} loading={busy} />
               ) : null}
+              <Pressable onPress={coupon} disabled={busy}><Text style={styles.link}>יש לי קוד קופון</Text></Pressable>
               <Pressable onPress={restore} disabled={busy}><Text style={styles.link}>שחזור רכישות</Text></Pressable>
               <Muted style={styles.legal}>
                 {'המנוי מתחדש אוטומטית מדי חודש ומחויב בחשבון ה-App Store / Google Play שלך, אלא אם בוטל לפחות 24 שעות לפני סוף התקופה. ניהול וביטול המנוי — בהגדרות החשבון בחנות.'}

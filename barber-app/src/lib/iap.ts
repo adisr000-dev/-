@@ -83,3 +83,20 @@ export async function restorePurchases(shopId: string): Promise<void> {
   const p = await ready(shopId);
   await p.restorePurchases();
 }
+
+/**
+ * קוד קופון להנחה. אפל לא מרשה קודים "שלנו" לפתיחת מנוי — רק קודי הנחה של החנות (Offer Codes),
+ * שבעל הפלטפורמה יוצר ב-App Store Connect (למשל TORIM50). באייפון נפתח חלון המימוש של אפל;
+ * באנדרואיד — דף מימוש הקודים של Google Play. אחרי המימוש השרת מתעדכן מ-RevenueCat כמו ברכישה רגילה.
+ */
+export async function redeemCode(shopId: string): Promise<void> {
+  if (Platform.OS === 'ios') {
+    const p = await ready(shopId);
+    await p.presentCodeRedemptionSheet();
+    return;
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Linking } = require('react-native');
+  await Linking.openURL('https://play.google.com/redeem');
+}
+
