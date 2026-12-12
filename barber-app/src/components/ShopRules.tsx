@@ -205,7 +205,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
       <Text style={styles.h}>נוסח התזכורות ללקוחות</Text>
       <Muted>כותבים את ההודעה פעם אחת. מילים עם # מתחלפות לבד בפרטים של כל תור:</Muted>
       <View style={{ gap: 2 }}>
-        {TAG_HELP.map(([tag, what]) => <Muted key={tag}>{`${tag} — ${what}`}</Muted>)}
+        {TAG_HELP.map(([tag, what]) => <Muted key={tag}>{tag}{' — '}{what}</Muted>)}
       </View>
       <Muted>מתחת לכל הודעה רואים דוגמה איך הלקוח יקבל אותה.</Muted>
       <Field label="יום לפני התור" value={msgDay} onChangeText={setMsgDay} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
