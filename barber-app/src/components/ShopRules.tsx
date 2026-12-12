@@ -148,7 +148,9 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
             <Text style={styles.smsLine}>{`✓ ההודעות יוצאות מהמספר ${usage.sender}`}</Text>
           ) : (
             <>
-              <Muted>כרגע ההודעות יוצאות בשם Torim. כדי שיצאו מהטלפון שלך, מאמתים אותו פעם אחת:</Muted>
+              <Muted>{usage.sender
+                ? 'כרגע ההודעות יוצאות בשם Torim, עם שם העסק בתחילת ההודעה. שלחנו לטלפון שלך הודעה מ-019 עם קישור — לוחצים עליו פעם אחת, ותוך כמה דקות ההודעות יתחילו לצאת מהמספר שלך. לא הגיעה הודעה? אפשר לשלוח שוב:'
+                : 'כרגע ההודעות יוצאות בשם Torim. כדי שיצאו מהטלפון שלך, מאמתים אותו פעם אחת:'}</Muted>
               <Field label="הטלפון שממנו יישלחו ההודעות" value={sender} onChangeText={setSender} keyboardType="phone-pad" placeholder="0501234567" />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <View style={{ flex: 1 }}><Button title="שליחת קישור לאימות" variant="outline" onPress={startVerify} loading={checking} /></View>

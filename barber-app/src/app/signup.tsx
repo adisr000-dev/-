@@ -305,6 +305,7 @@ export default function Signup() {
                 {WEB_URL ? null : <Button title="פתיחת הקישור" variant="outline" onPress={() => Linking.openURL(link)} />}
                 <Button title="כניסה לניהול העסק" onPress={() => router.replace('/(barber)')} />
               </View>
+              <Muted style={{ textAlign: 'center' }}>{'תקבל עכשיו SMS מ-019 עם קישור. לחיצה אחת עליו — ותזכורות ה-SMS ללקוחות ייצאו מהמספר שלך.'}</Muted>
               <Muted style={{ textAlign: 'center' }}>{`כניסה בפעם הבאה: שם משתמש ${created.slug} והסיסמה שבחרת.`}</Muted>
             </Card>
           </>
