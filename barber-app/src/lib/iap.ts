@@ -1,13 +1,13 @@
 import { Platform } from 'react-native';
 
-// רכישת מנוי דרך אפל / גוגל.
-// השלב הבא: חיבור ל-RevenueCat (react-native-purchases) — דורש בנייה חדשה של האפליקציה,
-// מוצרים ב-App Store Connect וב-Google Play, ו-webhook שמעדכן את shops.plan / paid_until.
-// עד אז storeAvailable() מחזיר false, ומסך "המנוי שלי" לא מציג כפתור רכישה.
+// רכישת מנוי דרך אפל / גוגל, בעזרת RevenueCat (react-native-purchases).
+// מזהה המשתמש ב-RevenueCat = מזהה העסק, כך שהמנוי שייך לעסק ולא לטלפון.
+// אחרי רכישה RevenueCat מודיע לשרת (supabase/functions/revenuecat), והשרת מעדכן את המסלול במסד.
+// האפליקציה לא משנה מסלול בעצמה — היא רק ממתינה שהשרת יעדכן.
 
 export type Product = 'basic' | 'pro' | 'gold' | 'sms500';
 
-/** מזהי המוצרים בחנויות (ייווצרו ב-App Store Connect וב-Google Play) */
+/** מזהי המוצרים בחנויות (App Store Connect ו-Google Play) */
 export const PRODUCT_IDS: Record<Product, string> = {
   basic: 'torim.basic.monthly',
   pro: 'torim.pro.monthly',
@@ -15,12 +15,70 @@ export const PRODUCT_IDS: Record<Product, string> = {
   sms500: 'torim.sms.500',
 };
 
-export const storeAvailable = () => Platform.OS !== 'web' && false;
+// המפתחות הציבוריים של RevenueCat (מותר שיהיו בקוד; הם לא סודיים)
+const KEYS = {
+  ios: process.env.EXPO_PUBLIC_RC_IOS_KEY ?? '',
+  android: process.env.EXPO_PUBLIC_RC_ANDROID_KEY ?? '',
+};
 
-export async function purchase(_shopId: string, _product: Product): Promise<void> {
-  throw new Error('STORE_NOT_READY');
+type RC = typeof import('react-native-purchases').default;
+let rc: RC | null | undefined;
+let configured = false;
+
+/** טוען את RevenueCat רק אם הוא קיים בגרסה המותקנת (בגרסאות ישנות של האפליקציה הוא לא קיים) */
+function sdk(): RC | null {
+  if (rc !== undefined) return rc;
+  rc = null;
+  if (Platform.OS === 'web') return rc;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { NativeModules } = require('react-native');
+    if (!NativeModules.RNPurchases) return rc;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    rc = require('react-native-purchases').default as RC;
+  } catch { rc = null; }
+  return rc;
 }
 
-export async function restorePurchases(_shopId: string): Promise<void> {
-  throw new Error('STORE_NOT_READY');
+const key = () => (Platform.OS === 'ios' ? KEYS.ios : Platform.OS === 'android' ? KEYS.android : '');
+
+/** אפשר לקנות מהאפליקציה הזו? (טלפון + גרסה עם RevenueCat + מפתח מוגדר) */
+export const storeAvailable = () => !!key() && !!sdk();
+
+async function ready(shopId: string): Promise<RC> {
+  const p = sdk();
+  if (!p || !key()) throw new Error('STORE_NOT_READY');
+  if (!configured) {
+    p.configure({ apiKey: key(), appUserID: shopId });
+    configured = true;
+  } else if ((await p.getAppUserID()) !== shopId) {
+    await p.logIn(shopId);
+  }
+  return p;
+}
+
+/** קונה מנוי / חבילת SMS. current = המסלול הנוכחי (לשדרוג/שנמוך בגוגל) */
+export async function purchase(shopId: string, product: Product, current?: Product | null, upgrade?: boolean): Promise<void> {
+  const p = await ready(shopId);
+  const sub = product !== 'sms500';
+  const list = await p.getProducts([PRODUCT_IDS[product]], sub ? p.PRODUCT_CATEGORY.SUBSCRIPTION : p.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+  const item = list.find((x) => x.identifier.split(':')[0] === PRODUCT_IDS[product]) ?? list[0];
+  if (!item) throw new Error('STORE_NOT_READY');
+  // באפל השדרוג/השנמוך מטופלים לבד (קבוצת מנויים). בגוגל צריך לומר מה מחליפים:
+  // שדרוג — מיד, עם חיוב יחסי; שנמוך — מהחידוש הבא
+  const change = Platform.OS === 'android' && sub && current && current !== 'sms500' && current !== product
+    ? { oldProductIdentifier: PRODUCT_IDS[current], prorationMode: upgrade ? p.PRORATION_MODE.IMMEDIATE_AND_CHARGE_PRORATED_PRICE : p.PRORATION_MODE.DEFERRED }
+    : null;
+  try {
+    await p.purchaseStoreProduct(item, change);
+  } catch (e) {
+    if ((e as { userCancelled?: boolean })?.userCancelled) throw new Error('CANCELLED');
+    throw e;
+  }
+}
+
+/** שחזור רכישות (למשל אחרי החלפת טלפון). המנוי עובר לעסק הזה */
+export async function restorePurchases(shopId: string): Promise<void> {
+  const p = await ready(shopId);
+  await p.restorePurchases();
 }

@@ -22,6 +22,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-purchases": "^12.2.0",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-url-polyfill": "^4.0.0",
@@ -38,7 +39,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "expo config > /dev/null && tsc --noEmit",
-    "test": "node --test --experimental-strip-types src/lib/slots.test.ts src/lib/assistant.test.ts src/lib/holidays.test.ts src/lib/importParse.test.ts src/lib/breaks.test.ts src/lib/plans.test.ts"
+    "test": "node --test --experimental-strip-types src/lib/slots.test.ts src/lib/assistant.test.ts src/lib/holidays.test.ts src/lib/importParse.test.ts src/lib/breaks.test.ts src/lib/plans.test.ts supabase/functions/revenuecat/logic.test.ts"
   },
   "private": true
 }

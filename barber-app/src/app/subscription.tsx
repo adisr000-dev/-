@@ -45,13 +45,29 @@ export default function Subscription() {
   const state = billingState(shop);
   const current = planById(b.plan);
 
+  // אחרי תשלום השרת מעדכן את המסלול (הודעה מהחנות דרך RevenueCat) — ממתינים עד חצי דקה
+  async function waitForServer(done: (d: Billing) => boolean): Promise<boolean> {
+    for (let i = 0; i < 15; i++) {
+      const { data } = await supabase.rpc('shop_billing', { p_shop_id: shop!.id });
+      if (data && done(data as Billing)) return true;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    return false;
+  }
+
   async function buy(product: PlanId | 'sms500') {
     setBusy(true);
     try {
-      await purchase(shop!.id, product);
+      const before = b!;
+      const cur = before.plan && before.plan !== 'trial' && state === 'active' ? (before.plan as PlanId) : null;
+      await purchase(shop!.id, product, cur, change === 'upgrade');
+      const ok = await waitForServer((d) => product === 'sms500'
+        ? (d.sms_extra ?? 0) > (before.sms_extra ?? 0)
+        : change === 'downgrade' || (d.plan === product && d.state === 'active'));
       await refresh();
       await load();
-      notify('תודה! ✓', product === 'sms500' ? `נוספו ${SMS_ADDON.sms} הודעות.` : 'המנוי פעיל.');
+      if (!ok) notify('התשלום התקבל', 'העדכון יופיע תוך כמה דקות. אפשר לסגור את המסך.');
+      else notify('תודה! ✓', product === 'sms500' ? `נוספו ${SMS_ADDON.sms} הודעות.` : change === 'downgrade' ? `המסלול יתחלף ל${planById(product)?.name ?? ''} בחידוש הבא.` : 'המנוי פעיל.');
     } catch (e) {
       const m = (e as { message?: string })?.message ?? '';
       if (m !== 'CANCELLED') notify('הרכישה לא הושלמה', friendlyError(e));

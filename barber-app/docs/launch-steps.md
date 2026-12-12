@@ -48,10 +48,36 @@
 
 ## שלב 3 — גרסה חדשה עם פתיחת עסק ותשלום (דורש בדיקה של אפל וגוגל)
 
-1. Claude: מחבר את הרכישה (react-native-purchases), את העדכון האוטומטי של המסלול בשרת
-   (webhook מ-RevenueCat), מוסיף לדף הניהול את המסלול של כל עסק, ומדליק `SAAS_LIVE = true`.
-2. Adi: מריץ את build-ios.bat (ובנייה לאנדרואיד), מעלה גרסה 1.1 ושולח לבדיקה עם הערות שClaude יכין.
-3. אחרי האישור: קנייה בחשבון בדיקה (Sandbox), בדיקת שדרוג ושנמוך, ואז Release.
+כבר מוכן בקוד: הרכישה באפליקציה (src/lib/iap.ts, RevenueCat), פונקציית השרת שמעדכנת את המסלול
+(supabase/functions/revenuecat) והטבלאות שלה (supabase/migrations/025_store_billing.sql).
+
+### Adi — שרת (Supabase)
+1. SQL Editor: להריץ את `025_store_billing.sql` (אחרי 022, 023, 024).
+2. Edge Functions → Deploy a new function → Via Editor → שם: `revenuecat`.
+   להדביק את כל התוכן של `supabase/functions/revenuecat/index.ts` → Deploy.
+   בהגדרות הפונקציה: לכבות **Verify JWT**.
+3. Edge Functions → Secrets → להוסיף:
+   - `RC_WEBHOOK_AUTH` — סיסמה ארוכה שממציאים (לשמור אותה, לא לשלוח ל-Claude).
+   - `RC_SECRET_KEY` — המפתח הסודי מ-RevenueCat (מתחיל ב-sk_). לא לשלוח ל-Claude.
+
+### Adi — RevenueCat
+1. Project settings → Integrations → Webhooks → New:
+   - URL: `https://qcqbspmdlsjilrtfxghj.supabase.co/functions/v1/revenuecat`
+   - Authorization header: אותה סיסמה של `RC_WEBHOOK_AUTH`.
+   - Send test event → צריך לחזור 200.
+2. לשלוח ל-Claude רק את המפתח הציבורי של אפל (מתחיל ב-appl_). Claude מוסיף אותו ל-eas.json.
+
+### Claude
+1. מוסיף את המפתח הציבורי, מדליק `SAAS_LIVE = true`, מוסיף לדף הניהול את המסלול של כל עסק.
+2. מכין SQL שמעביר את עסק הדמו ל"תקופת ניסיון" — כדי שהבודק של אפל יראה את מסך הרכישה.
+3. מכין את התשובה לאפל (מה השתנה, איך מגיעים לרכישה).
+
+### Adi — בנייה ושליחה
+1. מריץ את build-ios.bat, מחליף את הבילד בגרסה 1.0 ב-App Store Connect.
+2. בדף הגרסה, בחלק "In-App Purchases and Subscriptions": מסמן את שלושת המנויים ואת חבילת ה-SMS
+   (המוצרים הראשונים חייבים לצאת לבדיקה יחד עם גרסה).
+3. שולח לבדיקה עם התשובה ש-Claude הכין.
+4. אחרי האישור: קנייה בחשבון בדיקה (Sandbox), בדיקת שדרוג ושנמוך, ואז Release.
 
 ## שינוי מסלול (איך זה עובד אחרי שלב 3)
 - שדרוג: מיידי. החנות מזכה על הימים שלא נוצלו במסלול הישן ומחייבת את המחיר המלא של החדש.
