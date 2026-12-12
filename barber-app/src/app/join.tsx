@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { Text } from '../components/T';
 import { Button, Card, Chip, Field, Muted } from '../components/ui';
 import { notify } from '../lib/dialog';
-import { SAAS_LIVE, TRIAL_DAYS } from '../lib/plans';
+import { TRIAL_DAYS } from '../lib/plans';
+import { SAAS_LIVE } from '../lib/saas';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';

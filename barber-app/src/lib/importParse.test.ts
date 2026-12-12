@@ -53,3 +53,15 @@ test('vCard: old Android quoted-printable Hebrew', () => {
   const v = 'BEGIN:VCARD\nVERSION:2.1\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:;=D7=93=D7=A0=D7=99;;;\nTEL;CELL:0541234567\nEND:VCARD\n';
   assert.deepEqual(parseVCard(v), [{ name: 'דני', phone: '0541234567', note: '' }]);
 });
+test('vCard: photo padding', () => {
+  const r = parseVCard('BEGIN:VCARD\nFN:Dana\nPHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ==\nTEL;type=CELL:0501112222\nEND:VCARD\n');
+  assert.equal(r[0].phone.replace(/\D/g,'').slice(-9), '501112222'); assert.equal(r[0].name, 'Dana');
+});
+test('vCard: note ending =', () => {
+  const r = parseVCard('BEGIN:VCARD\nNOTE:a=b=\nFN:Dana\nTEL:0501112222\nEND:VCARD\n');
+  assert.equal(r[0].name, 'Dana');
+});
+test('vCard: QP soft break still joined', () => {
+  const r = parseVCard('BEGIN:VCARD\nFN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:=D7=93=D7=A0=\n=D7=94\nTEL:0501112222\nEND:VCARD\n');
+  assert.equal(r[0].name, 'דנה');
+});

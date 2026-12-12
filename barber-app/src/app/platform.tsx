@@ -26,7 +26,7 @@ const ACCENTS = ['#C8A04A', '#E07A1F', '#2EC4B6', '#E84A5F', '#9B5DE5', '#F2C14E
 const WEB = process.env.EXPO_PUBLIC_BOOKING_URL?.replace(/\/$/, '');
 
 type Billing = { id: string; plan: string | null; state: string; trial_ends_at: string | null; paid_until: string | null; sms_extra: number };
-type PlanDraft = { row: Row; plan: string | null; days: string; extra: string };
+type PlanDraft = { row: Row; plan: string | null; days: string; extra: string; extraEdited?: boolean };
 const STATE_TEXT: Record<string, string> = { trial: 'ניסיון', active: 'פעיל', grace: 'ימי חסד', locked: 'חסום' };
 const planName = (p: string | null) => (p === 'trial' ? 'ניסיון' : planById(p)?.name ?? 'ידני (בלי מסלול)');
 const shortDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
@@ -156,7 +156,7 @@ export default function Platform() {
     if (planDraft.plan && (!Number.isInteger(days) || days < 0 || days > 3650)) return notify('שגיאה', 'מספר ימים לא תקין.');
     if (!Number.isInteger(extra) || extra < 0) return notify('שגיאה', 'מספר הודעות לא תקין.');
     const until = planDraft.plan ? new Date(Date.now() + days * 86400000).toISOString() : null;
-    const { error: e } = await supabase.rpc('platform_set_plan', { p_shop_id: planDraft.row.id, p_plan: planDraft.plan, p_paid_until: until, p_sms_extra: extra });
+    const { error: e } = await supabase.rpc('platform_set_plan', { p_shop_id: planDraft.row.id, p_plan: planDraft.plan, p_paid_until: until, p_sms_extra: planDraft.extraEdited ? extra : null });  // לא נגעו בשדה — לא דורסים חבילה שנקנתה בינתיים
     if (e) return notify('שגיאה', friendlyError(e));
     notify('נשמר ✓', `${planDraft.row.name}: ${planName(planDraft.plan)}${until ? ` עד ${shortDate(until)}` : ''}`);
     setPlanDraft(null);
@@ -359,7 +359,7 @@ export default function Platform() {
                   <Muted>עסק ידני: בלי מסלול ובלי חסימה, כמו העסקים שנפתחו לפני ההרשמה העצמית.</Muted>
                 )}
                 <Field label="הודעות SMS מחבילות תוספת" value={planDraft.extra}
-                  onChangeText={(v) => setPlanDraft({ ...planDraft, extra: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                  onChangeText={(v) => setPlanDraft({ ...planDraft, extra: v.replace(/\D/g, ''), extraEdited: true })} keyboardType="number-pad" />
                 <Muted>מי שמשלם דרך אפל או גוגל מתעדכן לבד. כאן משנים רק במקרים מיוחדים.</Muted>
                 <Button title="שמירה" onPress={savePlan} />
                 <Button title="ביטול" variant="outline" onPress={() => setPlanDraft(null)} />

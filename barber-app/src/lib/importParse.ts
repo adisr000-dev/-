@@ -131,9 +131,23 @@ function decodeQP(s: string): string {
 
 const unescape = (s: string) => s.replace(/\\n/gi, ' ').replace(/\\([,;:\\])/g, '$1').trim();
 
+function joinQP(text: string): string {
+  const out: string[] = [];
+  let qp = false;
+  for (const line of text.split('\n')) {
+    if (qp) out[out.length - 1] = out[out.length - 1].slice(0, -1) + line;
+    else { out.push(line); }
+    const cur = out[out.length - 1];
+    const head = cur.slice(0, Math.max(0, cur.indexOf(':')));
+    qp = /ENCODING=QUOTED-PRINTABLE/i.test(head) && cur.endsWith('=');
+  }
+  return out.join('\n');
+}
+
 export function parseVCard(text: string): ImportCustomer[] {
   // מחברים שורות מקופלות: שורה שמתחילה ברווח ממשיכה את הקודמת; ב-QP שורה שנגמרת ב-= ממשיכה
-  const raw = text.replace(/\r\n?/g, '\n').replace(/=\n/g, '').replace(/\n[ \t]/g, '');
+  // (רק בשדה שמסומן QUOTED-PRINTABLE — אחרת "=" בסוף שורה הוא חלק מהערך, למשל ריפוד של תמונה "==")
+  const raw = joinQP(text.replace(/\r\n?/g, '\n')).replace(/\n[ \t]/g, '');
   const out: ImportCustomer[] = [];
   for (const card of raw.split(/BEGIN:VCARD/i).slice(1)) {
     let fn = '';

@@ -8,6 +8,7 @@ import ar from '../locales/ar.json';
 import en from '../locales/en.json';
 import fr from '../locales/fr.json';
 import ru from '../locales/ru.json';
+import { dateWords } from './dateWords';
 
 export type Lang = 'he' | 'en' | 'ar' | 'ru' | 'fr';
 export const LANGS: { id: Lang; label: string; flag: string }[] = [
@@ -72,7 +73,7 @@ export function tr(s: string): string {
   }
   // אחרון: בתאריכים ("8 דצמבר 2026") — מתרגמים מילים בודדות (שמות של אנשים ועסקים לא נוגעים)
   if (!/\d/.test(core)) return s;
-  const words = core.replace(/[֐-׿][֐-׿'"׳״-]*/g, (w) => dict![w] ?? w);
+  const words = dateWords(core, dict);
   if (words !== core) return lead + words + trail;
   return s;
 }

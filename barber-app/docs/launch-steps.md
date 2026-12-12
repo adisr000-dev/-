@@ -53,6 +53,7 @@
 
 ### Adi — שרת (Supabase)
 1. SQL Editor: להריץ את `025_store_billing.sql` (אחרי 022, 023, 024).
+1. SQL Editor: להריץ את `026_review_fixes.sql` (אחרי 025): תיקונים בקוד האימות, בחסימת מנוי ובהארכת ניסיון.
 2. Edge Functions → Deploy a new function → Via Editor → שם: `revenuecat`.
    להדביק את כל התוכן של `supabase/functions/revenuecat/index.ts` → Deploy.
    בהגדרות הפונקציה: לכבות **Verify JWT**.

@@ -8,7 +8,8 @@ import { useAuth } from '../lib/auth';
 import { BUSINESS_KINDS, isNewUsername, kindHours, searchKinds, THEMES, type TemplateService } from '../lib/businessKinds';
 import { chooseShop } from '../lib/currentShop';
 import { notify } from '../lib/dialog';
-import { SAAS_LIVE, TRIAL_DAYS } from '../lib/plans';
+import { TRIAL_DAYS } from '../lib/plans';
+import { SAAS_LIVE } from '../lib/saas';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, supabase, type Shop } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
@@ -74,16 +75,17 @@ export default function Signup() {
     setBusy(false);
     if (error) return notify('הקוד לא נשלח', friendlyError(error));
     setCodeSent(true);
-    notify('נשלח קוד ב-SMS', 'הקוד בתוקף ל-10 דקות.');
+    notify('נשלח קוד ב-SMS', 'הקוד בתוקף לשעה.');
   }
 
   async function checkDetails() {
     if (name.trim().length < 2) return notify('חסר שם', 'נא לכתוב את שם העסק.');
     if (!codeSent || code.trim().length !== 6) return notify('חסר קוד', 'שלחו קוד לנייד וכתבו אותו כאן.');
     setBusy(true);
-    const { error } = await supabase.rpc('signup_check', { p_phone: phone, p_code: code.trim(), p_name: name.trim(), p_username: '' });
+    const { data, error } = await supabase.rpc('signup_check', { p_phone: phone, p_code: code.trim(), p_name: name.trim(), p_username: '' });
     setBusy(false);
-    if (error) return notify('שגיאה', friendlyError(error));
+    // קוד שגוי חוזר כתשובה ולא כשגיאה (כך השרת סופר ניסיונות שגויים)
+    if (error || data === 'WRONG_CODE') return notify('שגיאה', friendlyError(error ?? { message: 'WRONG_CODE' }));
     setStep(2);
   }
 
@@ -109,6 +111,7 @@ export default function Signup() {
     try {
       const chk = await supabase.rpc('signup_check', { p_phone: phone, p_code: code.trim(), p_name: name.trim(), p_username: u });
       if (chk.error) throw chk.error;
+      if (chk.data === 'WRONG_CODE') throw new Error('WRONG_CODE');
       const email = `${u}@torim.app`;
       const { data: sess } = await supabase.auth.getSession();
       if (sess.session?.user.email !== email) {
@@ -123,19 +126,22 @@ export default function Signup() {
         }
       }
       const { data: id, error } = await supabase.rpc('self_create_shop', {
-        p_phone: phone, p_code: code.trim(), p_name: name.trim(), p_kind: kind?.label ?? '',
+        p_phone: phone, p_code: code.trim(), p_name: name.trim(), p_kind: kind?.id ?? '',
         p_primary: theme.primary, p_accent: theme.accent, p_background: theme.bg,
         p_services: services.filter((s) => s.on && s.name.trim()).map((s) => ({ name: s.name.trim(), duration: s.duration, price: s.price })),
         p_hours: kindHours(kind),
         p_address: address.trim(), p_about: about.trim(), p_instagram: igUser(instagram),
       });
       if (error) throw error;
+      if (!id) throw new Error('WRONG_CODE');
       const { data: shop } = await supabase.from('shops').select('*').eq('id', id as string).single();
       if (shop) { await chooseShop(shop as Shop); setCreated(shop as Shop); }
       await refresh();
       setStep(6);
     } catch (e) {
       notify('העסק לא נפתח', friendlyError(e));
+      // הקוד פג או שגוי: חוזרים לשלב הראשון כדי לשלוח קוד חדש (כל מה שמילאו נשמר)
+      if ((e as { message?: string })?.message?.includes('WRONG_CODE')) { setCode(''); setCodeSent(false); setStep(1); }
     } finally {
       setBusy(false);
     }

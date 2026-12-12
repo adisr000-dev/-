@@ -473,10 +473,19 @@ export default function Calendar() {
 
                   {/* הפסקות: בולטות בצבע, עם כוס קפה. לא חוסמות לחיצה — אפשר עדיין לקבוע תור ידנית */}
                   {lanes.flatMap((t, i) => breaksOn(d.getDay(), breaks, shop?.breaks_enabled, t.id)
-                    .filter(([a]) => (split ? laneOpenAt(t.id, d, a) : isOpenAt(d, a)))
+                    // רק החלק של ההפסקה שבתוך שעות הפתיחה (הפסקה שמתחילה לפני הפתיחה — מוצגת מהפתיחה)
                     .map(([a, z]) => {
-                      const bFrom = Math.max(a, startMin);
-                      const to = Math.min(z, endMin);
+                      const open = (m: number) => (split ? laneOpenAt(t.id, d, m) : isOpenAt(d, m));
+                      let oa = a;
+                      while (oa < z && !open(oa)) oa += STEP;
+                      let oz = z;
+                      while (oz > oa && !open(oz - STEP)) oz -= STEP;
+                      return [oa, oz, a, z] as const;
+                    })
+                    .filter(([oa, oz]) => oz > oa)
+                    .map(([oa, oz, a, z]) => {
+                      const bFrom = Math.max(oa, startMin);
+                      const to = Math.min(oz, endMin);
                       if (to <= bFrom) return null;
                       const n = Math.max(1, lanes.length);
                       const height = ((to - bFrom) / STEP) * ROW_H - 2;

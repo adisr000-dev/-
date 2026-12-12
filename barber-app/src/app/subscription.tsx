@@ -171,7 +171,7 @@ export default function Subscription() {
               </Muted>
             </>
           ) : (
-            <Muted style={styles.legal}>{Platform.OS === 'web' ? 'בחירת מסלול זמינה באפליקציה לאייפון ולאנדרואיד.' : 'בחירת מסלול תיפתח בעדכון הקרוב של האפליקציה.'}</Muted>
+            <Muted style={styles.legal}>{Platform.OS === 'web' ? 'בחירת מסלול ותשלום — באפליקציה לאייפון (נכנסים עם אותו שם משתמש וסיסמה).' : 'בחירת מסלול תיפתח בעדכון הקרוב של האפליקציה.'}</Muted>
           )}
           {state === 'locked' ? (
             <Button title="התנתקות" variant="outline" onPress={async () => { await supabase.auth.signOut(); await clearShop(); await refresh(); router.replace('/'); }} />

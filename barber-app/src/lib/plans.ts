@@ -3,12 +3,8 @@
 export type PlanId = 'basic' | 'pro' | 'gold';
 export type Plan = { id: PlanId; name: string; tagline: string; price: number; sms: number; staff: number | null; popular?: boolean; features: string[] };
 
-/**
- * מתג ההשקה: כל עוד false — פתיחת עסק עצמאית מוסתרת (בלי קישורים, /signup מפנה ל-/join).
- * מדליקים אותו רק בגרסה שבה הרכישה דרך אפל / גוגל עובדת (lib/iap.ts), כדי שאף אחד
- * לא יגיע לסוף הניסיון בלי דרך לשלם.
- */
-export const SAAS_LIVE = true;
+// מתג ההשקה (SAAS_LIVE) נמצא ב-lib/saas.ts
+
 
 export const TRIAL_DAYS = 30;
 export const TRIAL_SMS = 50;
