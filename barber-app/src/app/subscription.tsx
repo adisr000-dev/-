@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 import { clearShop } from '../lib/currentShop';
 import { notify } from '../lib/dialog';
 import { purchase, restorePurchases, storeAvailable } from '../lib/iap';
-import { billingState, daysLeft, planById, PLANS, priceText, SMS_ADDON, type PlanId } from '../lib/plans';
+import { billingState, daysLeft, planById, planChange, PLANS, priceText, SMS_ADDON, staffFits, type PlanId } from '../lib/plans';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
 
@@ -79,6 +79,17 @@ export default function Subscription() {
     : { title: 'המנוי לא פעיל', sub: 'קביעת תורים ללקוחות נעצרה. שום מידע לא נמחק — בחירת מסלול מחזירה הכל מיד.', color: colors.danger };
 
   const canBuy = state !== 'manual' && storeAvailable();
+  const target = planById(picked)!;
+  const change = planChange(b.plan, state === 'active', picked);
+  const fits = staffFits(b.staff, picked);
+  const buyTitle = change === 'upgrade' ? `שדרוג ל${target.name} — ${priceText(target.price)} לחודש`
+    : change === 'downgrade' ? `מעבר ל${target.name} מהחידוש הבא`
+    : `המשך — ${priceText(target.price)} לחודש`;
+  const changeNote = change === 'upgrade'
+    ? `השדרוג מיידי. על הימים שנשארו במסלול ${current?.name ?? ''} מקבלים זיכוי יחסי מהחנות, ומתחילה תקופה חדשה במחיר ${target.name}.`
+    : change === 'downgrade'
+      ? `המסלול הנוכחי נשאר עד ${fmtDate(b.paid_until)}, ומהחידוש הבא תחויב לפי ${target.name}.`
+      : null;
 
   return (
     <Screen>
@@ -119,8 +130,10 @@ export default function Subscription() {
           })}
           {canBuy ? (
             <>
-              <Button title={`המשך — ${priceText(planById(picked)!.price)} לחודש`} onPress={() => buy(picked)} loading={busy}
-                disabled={state === 'active' && b.plan === picked} />
+              {!fits ? (
+                <Muted style={styles.warn}>{`במסלול ${target.name} אפשר עד ${target.staff} אנשי צוות, ויש לך ${b.staff} פעילים. כדי לעבור, השביתו קודם אנשי צוות במסך "צוות".`}</Muted>
+              ) : changeNote ? <Muted style={styles.legal}>{changeNote}</Muted> : null}
+              <Button title={buyTitle} onPress={() => buy(picked)} loading={busy} disabled={change === 'same' || !fits} />
               {state === 'active' ? (
                 <Button title={`חבילת תוספת: ${SMS_ADDON.sms} הודעות SMS — ${priceText(SMS_ADDON.price)}`} variant="outline" onPress={() => buy('sms500')} loading={busy} />
               ) : null}
@@ -162,5 +175,6 @@ const styles = themed(() => StyleSheet.create({
   popularText: { color: '#fff', fontWeight: '800', textAlign: 'center' },
   link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 6 },
   legal: { fontSize: 12, textAlign: 'center' },
+  warn: { fontSize: 13, textAlign: 'center', color: colors.danger },
   legalLinks: { flexDirection: 'row', justifyContent: 'center', gap: 20 },
 }));

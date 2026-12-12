@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { billingState, daysLeft, PLANS } from './plans.ts';
+import { billingState, daysLeft, planChange, PLANS, staffFits } from './plans.ts';
 import { BUSINESS_KINDS, isNewUsername, kindHours, searchKinds } from './businessKinds.ts';
 
 const now = new Date('2027-01-15T10:00:00Z');
@@ -39,4 +39,15 @@ test('business kinds and templates', () => {
   assert.ok(!isNewUsername('1dana'));
   assert.ok(!isNewUsername('da'));
   assert.ok(!isNewUsername('dana.nails'));
+});
+
+test('plan changes', () => {
+  assert.equal(planChange('trial', false, 'pro'), 'new');
+  assert.equal(planChange('pro', false, 'basic'), 'new');
+  assert.equal(planChange('pro', true, 'pro'), 'same');
+  assert.equal(planChange('basic', true, 'gold'), 'upgrade');
+  assert.equal(planChange('gold', true, 'pro'), 'downgrade');
+  assert.ok(staffFits(1, 'basic'));
+  assert.ok(!staffFits(3, 'basic'));
+  assert.ok(staffFits(30, 'gold'));
 });

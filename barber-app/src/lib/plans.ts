@@ -3,6 +3,13 @@
 export type PlanId = 'basic' | 'pro' | 'gold';
 export type Plan = { id: PlanId; name: string; tagline: string; price: number; sms: number; staff: number | null; popular?: boolean; features: string[] };
 
+/**
+ * מתג ההשקה: כל עוד false — פתיחת עסק עצמאית מוסתרת (בלי קישורים, /signup מפנה ל-/join).
+ * מדליקים אותו רק בגרסה שבה הרכישה דרך אפל / גוגל עובדת (lib/iap.ts), כדי שאף אחד
+ * לא יגיע לסוף הניסיון בלי דרך לשלם.
+ */
+export const SAAS_LIVE = false;
+
 export const TRIAL_DAYS = 30;
 export const TRIAL_SMS = 50;
 export const GRACE_DAYS = 7;
@@ -47,3 +54,19 @@ export function daysLeft(iso: string | null | undefined, now: Date = new Date())
   if (!iso) return 0;
   return Math.max(0, Math.ceil((new Date(iso).getTime() - now.getTime()) / 86400000));
 }
+
+export type PlanChange = 'new' | 'same' | 'upgrade' | 'downgrade';
+const RANK: Record<string, number> = { basic: 1, pro: 2, gold: 3 };
+
+/** מעבר בין מסלולים. שדרוג: מיידי, החנות מזכה על החלק שלא נוצל ומחייבת מחיר מלא. שנמוך: מהחידוש הבא */
+export function planChange(current: string | null | undefined, active: boolean, target: PlanId): PlanChange {
+  if (!active || !current || !RANK[current]) return 'new';
+  if (current === target) return 'same';
+  return RANK[target] > RANK[current] ? 'upgrade' : 'downgrade';
+}
+
+/** אפשר לעבור למסלול רק אם מספר אנשי הצוות הפעילים נכנס בו */
+export const staffFits = (activeStaff: number, target: PlanId) => {
+  const lim = planById(target)?.staff;
+  return lim == null || activeStaff <= lim;
+};

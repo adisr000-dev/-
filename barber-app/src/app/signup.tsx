@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Redirect, router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 import { BUSINESS_KINDS, isNewUsername, kindHours, searchKinds, THEMES, type TemplateService } from '../lib/businessKinds';
 import { chooseShop } from '../lib/currentShop';
 import { notify } from '../lib/dialog';
-import { TRIAL_DAYS } from '../lib/plans';
+import { SAAS_LIVE, TRIAL_DAYS } from '../lib/plans';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, supabase, type Shop } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
@@ -46,6 +46,7 @@ export default function Signup() {
   const kind = BUSINESS_KINDS.find((k) => k.id === kindId);
   const theme = THEMES.find((t) => t.id === themeId) ?? THEMES[0];
   const kinds = useMemo(() => searchKinds(q), [q]);
+  if (!SAAS_LIVE && !created) return <Redirect href="/join" />;
 
   function pickKind(id: string) {
     setKindId(id);
