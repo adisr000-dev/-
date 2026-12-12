@@ -47,3 +47,8 @@ test('shop ids from event, including transfers', () => {
   const a = '11111111-2222-3333-4444-555555555555', b = 'AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE';
   assert.deepEqual(shopIds({ app_user_id: a, aliases: [a, '$RCAnonymousID:x'], transferred_to: [b] }).sort(), [a, b.toLowerCase()].sort());
 });
+
+test('Apple product id with capital T (Torim.pro.monthly) counts as pro', () => {
+  const r = planFromSubscriber({ subscriptions: { 'Torim.pro.monthly': { expires_date: iso(NOW + 10 * day) } } }, NOW);
+  assert.equal(r.plan, 'pro');
+});

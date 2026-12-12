@@ -30,7 +30,7 @@
    | Product ID | שם | מחיר |
    |---|---|---|
    | torim.gold.monthly | זהב | 169.90 ₪ |
-   | torim.pro.monthly | פרו | 119.90 ₪ |
+   | Torim.pro.monthly (באפל, T גדולה) / torim.pro.monthly (בגוגל) | פרו | 119.90 ₪ |
    | torim.basic.monthly | בסיס | 79.90 ₪ |
    משך: חודש. בלי Free Trial בחנות (הניסיון הוא אצלנו, בלי כרטיס).
 5. In-App Purchases → Consumable: `torim.sms.500` — "500 הודעות SMS" — 39.90 ₪.

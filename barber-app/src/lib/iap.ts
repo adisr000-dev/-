@@ -7,10 +7,11 @@ import { Platform } from 'react-native';
 
 export type Product = 'basic' | 'pro' | 'gold' | 'sms500';
 
-/** מזהי המוצרים בחנויות (App Store Connect ו-Google Play) */
+/** מזהי המוצרים בחנויות (App Store Connect ו-Google Play).
+ *  באפל המזהה של פרו נוצר עם T גדולה ואי אפשר לשנות אותו; בגוגל מותרות רק אותיות קטנות. */
 export const PRODUCT_IDS: Record<Product, string> = {
   basic: 'torim.basic.monthly',
-  pro: 'torim.pro.monthly',
+  pro: Platform.OS === 'ios' ? 'Torim.pro.monthly' : 'torim.pro.monthly',
   gold: 'torim.gold.monthly',
   sms500: 'torim.sms.500',
 };

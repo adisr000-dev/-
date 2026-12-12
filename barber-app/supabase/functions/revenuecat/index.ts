@@ -22,8 +22,9 @@ export type Subscriber = {
   non_subscriptions?: Record<string, NonSub[]>;
 };
 
-/** בגוגל מזהה המוצר מגיע עם הסיומת של התוכנית ("torim.pro.monthly:monthly") */
-const baseId = (id: string) => id.split(':')[0];
+/** בגוגל מזהה המוצר מגיע עם הסיומת של התוכנית ("torim.pro.monthly:monthly").
+ *  באפל המזהה של פרו נוצר עם T גדולה ("Torim.pro.monthly"), ולכן משווים בלי הבדל בין אותיות גדולות לקטנות. */
+const baseId = (id: string) => id.split(':')[0].toLowerCase();
 
 /** מה מצב המנוי לפי RevenueCat: מסלול פעיל ותוקף, או null ומתי הסתיים המנוי האחרון */
 export function planFromSubscriber(s: Subscriber, now = Date.now()): { plan: 'basic' | 'pro' | 'gold' | null; paidUntil: string | null } {
