@@ -10,6 +10,7 @@ import { ask, notify } from '../lib/dialog';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, makeDetachedClient, supabase } from '../lib/supabase';
 import { START, locale } from '../lib/i18n';
+import { PLANS, planById } from '../lib/plans';
 
 // Torim — הניהול הראשי (רק למנהל הראשי): כל העסקים, פתיחת עסק חדש, צבעים, אפשרויות, איפוס סיסמה
 
@@ -23,6 +24,12 @@ type Row = {
 const PRIMARIES = ['#111111', '#1F3A5F', '#0B5D4B', '#5B2A86', '#8B1E3F', '#7A4A1E', '#2D2D2D', '#0E4C92'];
 const ACCENTS = ['#C8A04A', '#E07A1F', '#2EC4B6', '#E84A5F', '#9B5DE5', '#F2C14E', '#4CAF50', '#FFFFFF'];
 const WEB = process.env.EXPO_PUBLIC_BOOKING_URL?.replace(/\/$/, '');
+
+type Billing = { id: string; plan: string | null; state: string; trial_ends_at: string | null; paid_until: string | null; sms_extra: number };
+type PlanDraft = { row: Row; plan: string | null; days: string; extra: string };
+const STATE_TEXT: Record<string, string> = { trial: 'ניסיון', active: 'פעיל', grace: 'ימי חסד', locked: 'חסום' };
+const planName = (p: string | null) => (p === 'trial' ? 'ניסיון' : planById(p)?.name ?? 'ידני (בלי מסלול)');
+const shortDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'numeric', year: 'numeric' }) : '');
 
 type Lead = { id: number; name: string; phone: string; business: string; kind: string; city: string; note: string; handled: boolean; created_at: string };
 type SmsSummary = { month_total: number; prev_total: number; price: number; balance: number | null; balance_at: string | null; alert_phone: string | null };
@@ -45,6 +52,8 @@ export default function Platform() {
   const [importFor, setImportFor] = useState<Row | null>(null);
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [alertPhone, setAlertPhone] = useState('');
+  const [billing, setBilling] = useState<Record<string, Billing> | null>(null);
+  const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
 
   const load = useCallback(async () => {
     const { data, error: e } = await supabase.rpc('platform_shops');
@@ -54,6 +63,9 @@ export default function Platform() {
     // מחיר להודעה — קיים רק אחרי 017_sms_billing.sql
     const p = list.find((r) => r.sms_price != null)?.sms_price;
     setPrice(p == null ? null : String(Number(p)));
+    // מסלול ומנוי של כל עסק — קיים רק אחרי 025_store_billing.sql
+    const b = await supabase.rpc('platform_billing');
+    setBilling(b.error ? null : Object.fromEntries(((b.data as Billing[]) ?? []).map((x) => [x.id, x])));
     // פניות של בעלי עסקים — קיים רק אחרי 020_leads.sql
     const lr = await supabase.rpc('platform_leads');
     setLeads(lr.error ? null : ((lr.data as Lead[]) ?? []));
@@ -127,6 +139,27 @@ export default function Platform() {
     const { error: e } = await supabase.rpc('platform_set_alert_phone', { p_phone: alertPhone });
     if (e) return notify('שגיאה', e.message.includes('BAD_PHONE') ? 'נא לכתוב מספר נייד, למשל 0501234567.' : friendlyError(e));
     notify('נשמר ✓', alertPhone.trim() ? 'כשהחבילה תעמוד להיגמר תקבל SMS למספר הזה.' : 'לא יישלח SMS (רק פוש).');
+    load();
+  }
+
+  function openPlan(r: Row) {
+    const b = billing?.[r.id];
+    const until = b?.plan === 'trial' ? b.trial_ends_at : b?.paid_until;
+    const left = until ? Math.max(0, Math.ceil((new Date(until).getTime() - Date.now()) / 86400000)) : 0;
+    setPlanDraft({ row: r, plan: b?.plan ?? null, days: String(left || 30), extra: String(b?.sms_extra ?? 0) });
+  }
+
+  async function savePlan() {
+    if (!planDraft) return;
+    const days = Number(planDraft.days);
+    const extra = Number(planDraft.extra);
+    if (planDraft.plan && (!Number.isInteger(days) || days < 0 || days > 3650)) return notify('שגיאה', 'מספר ימים לא תקין.');
+    if (!Number.isInteger(extra) || extra < 0) return notify('שגיאה', 'מספר הודעות לא תקין.');
+    const until = planDraft.plan ? new Date(Date.now() + days * 86400000).toISOString() : null;
+    const { error: e } = await supabase.rpc('platform_set_plan', { p_shop_id: planDraft.row.id, p_plan: planDraft.plan, p_paid_until: until, p_sms_extra: extra });
+    if (e) return notify('שגיאה', friendlyError(e));
+    notify('נשמר ✓', `${planDraft.row.name}: ${planName(planDraft.plan)}${until ? ` עד ${shortDate(until)}` : ''}`);
+    setPlanDraft(null);
     load();
   }
 
@@ -205,6 +238,17 @@ export default function Platform() {
               {!r.notify_sms ? <Muted>SMS כבוי אצל העסק</Muted> : null}
             </View>
           ) : null}
+          {billing ? (() => {
+            const b = billing[r.id];
+            const until = b?.plan === 'trial' ? b.trial_ends_at : b?.paid_until;
+            return (
+              <View style={styles.bill}>
+                <Text style={styles.billLine}>{`מסלול: ${planName(b?.plan ?? null)}${b?.plan ? ` · ${STATE_TEXT[b.state] ?? b.state}` : ''}${until ? ` · עד ${shortDate(until)}` : ''}`}</Text>
+                {b?.sms_extra ? <Text style={styles.billLine}>{`הודעות מחבילות תוספת: ${b.sms_extra}`}</Text> : null}
+                <Pressable onPress={() => openPlan(r)}><Text style={styles.link}>שינוי מסלול</Text></Pressable>
+              </View>
+            );
+          })() : null}
           <Muted>{FEATURES.map((f) => `${feature(r, f.key) ? '✓' : '✗'} ${f.label}`).join('   ')}</Muted>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>
@@ -293,6 +337,38 @@ export default function Platform() {
         </View>
       </Modal>
 
+      {/* שינוי מסלול ידני (למשל מתנה, פיצוי, או מי ששילם בדרך אחרת) */}
+      <Modal visible={!!planDraft} transparent animationType="fade" onRequestClose={() => setPlanDraft(null)}>
+        <View style={[styles.backdrop, { justifyContent: 'center', padding: 20 }]}>
+          <View style={[styles.sheet, { padding: 20, gap: 12, borderRadius: 24 }]}>
+            {planDraft ? (
+              <>
+                <Text style={styles.sheetTitle}>{`מסלול של ${planDraft.row.name}`}</Text>
+                <View style={styles.swatches}>
+                  {[null, 'trial', ...PLANS.map((p) => p.id)].map((id) => (
+                    <Pressable key={id ?? 'manual'} onPress={() => setPlanDraft({ ...planDraft, plan: id })}
+                      style={[styles.chip, planDraft.plan === id && styles.chipOn]}>
+                      <Text style={[styles.chipText, planDraft.plan === id && { color: '#fff' }]}>{planName(id)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {planDraft.plan ? (
+                  <Field label={planDraft.plan === 'trial' ? 'עוד כמה ימים נגמר הניסיון' : 'בתוקף לעוד כמה ימים'} value={planDraft.days}
+                    onChangeText={(v) => setPlanDraft({ ...planDraft, days: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                ) : (
+                  <Muted>עסק ידני: בלי מסלול ובלי חסימה, כמו העסקים שנפתחו לפני ההרשמה העצמית.</Muted>
+                )}
+                <Field label="הודעות SMS מחבילות תוספת" value={planDraft.extra}
+                  onChangeText={(v) => setPlanDraft({ ...planDraft, extra: v.replace(/\D/g, '') })} keyboardType="number-pad" />
+                <Muted>מי שמשלם דרך אפל או גוגל מתעדכן לבד. כאן משנים רק במקרים מיוחדים.</Muted>
+                <Button title="שמירה" onPress={savePlan} />
+                <Button title="ביטול" variant="outline" onPress={() => setPlanDraft(null)} />
+              </>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
+
       {/* איפוס סיסמה */}
       <ImportData shop={importFor} onClose={() => { setImportFor(null); load(); }} />
 
@@ -337,5 +413,8 @@ const styles = StyleSheet.create({
   swatch: { width: 38, height: 38, borderRadius: 19 },
   swatchOn: { borderWidth: 3, borderColor: '#2E7D32' },
   preview: { borderRadius: 16, padding: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  chip: { borderWidth: 1, borderColor: '#ccc', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
+  chipOn: { backgroundColor: '#111', borderColor: '#111' },
+  chipText: { fontSize: 15, fontWeight: '700', color: '#111' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8 },
 });

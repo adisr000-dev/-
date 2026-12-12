@@ -8,7 +8,7 @@ export type Plan = { id: PlanId; name: string; tagline: string; price: number; s
  * מדליקים אותו רק בגרסה שבה הרכישה דרך אפל / גוגל עובדת (lib/iap.ts), כדי שאף אחד
  * לא יגיע לסוף הניסיון בלי דרך לשלם.
  */
-export const SAAS_LIVE = false;
+export const SAAS_LIVE = true;
 
 export const TRIAL_DAYS = 30;
 export const TRIAL_SMS = 50;

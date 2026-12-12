@@ -46,3 +46,15 @@ revoke all on function public.store_sync(uuid, text, timestamptz) from public, a
 revoke all on function public.store_add_sms(uuid, text, text, int) from public, anon, authenticated;
 grant execute on function public.store_sync(uuid, text, timestamptz) to service_role;
 grant execute on function public.store_add_sms(uuid, text, text, int) to service_role;
+
+-- ---------- מנהל הפלטפורמה: מצב המנוי של כל העסקים (לדף הניהול הראשי) ----------
+create or replace function public.platform_billing()
+returns table (id uuid, plan text, state text, trial_ends_at timestamptz, paid_until timestamptz, sms_extra int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_platform_admin() then raise exception 'NOT_ALLOWED'; end if;
+  return query select s.id, s.plan, shop_billing_state(s), s.trial_ends_at, s.paid_until, s.sms_extra from shops s;
+end;
+$$;
+revoke all on function public.platform_billing() from public, anon;
+grant execute on function public.platform_billing() to authenticated;
