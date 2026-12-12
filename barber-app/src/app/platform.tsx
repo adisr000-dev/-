@@ -52,6 +52,7 @@ export default function Platform() {
   const [importFor, setImportFor] = useState<Row | null>(null);
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [alertPhone, setAlertPhone] = useState('');
+  const [smsSource, setSmsSource] = useState<string | null>(null);
   const [billing, setBilling] = useState<Record<string, Billing> | null>(null);
   const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
 
@@ -63,6 +64,9 @@ export default function Platform() {
     // מחיר להודעה — קיים רק אחרי 017_sms_billing.sql
     const p = list.find((r) => r.sms_price != null)?.sms_price;
     setPrice(p == null ? null : String(Number(p)));
+    // מספר השולח של Torim — קיים רק אחרי 027_sms_source.sql
+    const src = await supabase.rpc('platform_get_sms_source');
+    setSmsSource(src.error ? null : ((src.data as string | null) ?? ''));
     // מסלול ומנוי של כל עסק — קיים רק אחרי 025_store_billing.sql
     const b = await supabase.rpc('platform_billing');
     setBilling(b.error ? null : Object.fromEntries(((b.data as Billing[]) ?? []).map((x) => [x.id, x])));
@@ -163,6 +167,13 @@ export default function Platform() {
     load();
   }
 
+  async function saveSmsSource() {
+    const { error: e } = await supabase.rpc('platform_set_sms_source', { p_phone: smsSource ?? '' });
+    if (e) return notify('שגיאה', e.message.includes('BAD_PHONE') ? 'נא לכתוב מספר נייד, למשל 0501234567.' : friendlyError(e));
+    notify('נשמר ✓', smsSource?.trim() ? 'קודי אימות והתראות ייצאו מהמספר הזה.' : 'ייצא בשם Torim (רק אם השם מאושר ב-019).');
+    load();
+  }
+
   async function resetPassword() {
     if (!pass) return;
     const { error: e } = await supabase.rpc('platform_set_owner_password', { p_shop_id: pass.row.id, p_password: pass.value });
@@ -211,6 +222,13 @@ export default function Platform() {
               <Field label="הטלפון שלך להתראה כשהחבילה עומדת להיגמר" value={alertPhone} onChangeText={setAlertPhone} keyboardType="phone-pad" placeholder="0501234567" />
               <Button title="שמירת טלפון להתראה" variant="outline" onPress={saveAlertPhone} />
               <Muted>תקבל SMS כשנשארות פחות מ-500 הודעות, ושוב מתחת ל-100.</Muted>
+            </>
+          ) : null}
+          {smsSource !== null ? (
+            <>
+              <Field label="מספר השולח של Torim (חייב להיות מאושר ב-019)" value={smsSource} onChangeText={setSmsSource} keyboardType="phone-pad" placeholder="0501234567" />
+              <Button title="שמירת מספר שולח" variant="outline" onPress={saveSmsSource} />
+              <Muted>ממנו יוצאים קודי האימות בפתיחת עסק, ההתראות אליך, והודעות של עסקים שעוד לא אימתו מספר משלהם. ריק = בשם "Torim".</Muted>
             </>
           ) : null}
           <Field label="מחיר להודעת SMS שהעסקים משלמים (₪)" value={price} onChangeText={(v) => setPrice(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" placeholder="0.10" />
