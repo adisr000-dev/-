@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { notify } from '../lib/dialog';
 import { fmtDate, isoDate, startOfDay } from '../lib/slots';
 import { friendlyError, supabase, type WaitlistEntry } from '../lib/supabase';

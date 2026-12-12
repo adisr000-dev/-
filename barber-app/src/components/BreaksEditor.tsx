@@ -1,10 +1,12 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { ALL_DAYS, defaultBreak, type ShopBreak } from '../lib/breaks';
 import { DAY_LETTERS } from '../lib/slots';
 import { colors } from '../lib/theme';
 import { TimeBox } from './HoursEditor';
 import { Card, Chip, Muted, Toggle } from './ui';
+import { START } from '../lib/i18n';
 
 // זמני הפסקות: מתג, ומתחתיו רשימת הפסקות. לכל הפסקה שעות + "כל הימים" או ימים לבחירה
 export function BreaksEditor({ enabled, breaks, team, onEnabled, onChange }: {
@@ -89,5 +91,5 @@ export function BreaksEditor({ enabled, breaks, team, onEnabled, onChange }: {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textAlign: 'right', marginBottom: -4 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.muted, textAlign: START, marginBottom: -4 },
 });

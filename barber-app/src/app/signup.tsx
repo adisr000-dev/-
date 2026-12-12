@@ -1,6 +1,7 @@
 import { Redirect, router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../components/T';
 import Feather from '@expo/vector-icons/Feather';
 import { Button, Card, Field, Muted } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -11,6 +12,7 @@ import { SAAS_LIVE, TRIAL_DAYS } from '../lib/plans';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, supabase, type Shop } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
+import { START, tr } from '../lib/i18n';
 
 // פתיחת עסק עצמאית: סוג עסק → פרטים ואימות נייד → שירותים → צבעים → שם משתמש וסיסמה → מוכן.
 // העסק מקבל חודש ניסיון. אין כאן מחירים ואין תשלום — את המסלול בוחרים אחר כך במסך "המנוי שלי".
@@ -61,7 +63,7 @@ export default function Signup() {
   function pickKind(id: string) {
     setKindId(id);
     const k = BUSINESS_KINDS.find((x) => x.id === id);
-    setServices((k?.services ?? []).map((s) => ({ ...s, on: true })));
+    setServices((k?.services ?? []).map((s) => ({ ...s, name: tr(s.name), on: true })));
     setStep(1);
   }
 
@@ -145,7 +147,7 @@ export default function Signup() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Stack.Screen options={{ title: 'פתיחת עסק', headerBackVisible: step === 0 || step === 6 ? undefined : false,
+      <Stack.Screen options={{ title: tr('פתיחת עסק'), headerBackVisible: step === 0 || step === 6 ? undefined : false,
         headerLeft: step > 0 && step < 6 ? () => (
           <Pressable onPress={() => setStep(step - 1)} hitSlop={12}><Feather name="chevron-right" size={26} color={colors.text} /></Pressable>
         ) : undefined }} />
@@ -293,7 +295,7 @@ export default function Signup() {
               <Muted style={{ textAlign: 'center' }}>{`תקופת הניסיון התחילה — ${TRIAL_DAYS} יום בחינם. עכשיו שתפו את הקישור עם הלקוחות כדי שיקבעו תורים.`}</Muted>
               <Text selectable style={styles.linkBox}>{link}</Text>
               <View style={{ alignSelf: 'stretch', gap: 10 }}>
-                <Button title="שיתוף הקישור" variant="outline" onPress={() => Share.share({ message: `לקביעת תור ב${created.name}: ${link}` })} />
+                <Button title="שיתוף הקישור" variant="outline" onPress={() => Share.share({ message: tr(`לקביעת תור ב${created.name}: ${link}`) })} />
                 {WEB_URL ? null : <Button title="פתיחת הקישור" variant="outline" onPress={() => Linking.openURL(link)} />}
                 <Button title="כניסה לניהול העסק" onPress={() => router.replace('/(barber)')} />
               </View>
@@ -311,17 +313,17 @@ const styles = themed(() => StyleSheet.create({
   progress: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 8 },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
   page: { padding: 20, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center', paddingBottom: 60 },
-  h1: { fontSize: 22, fontWeight: '900', color: colors.text, textAlign: 'right' },
+  h1: { fontSize: 22, fontWeight: '900', color: colors.text, textAlign: START },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12 },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text, textAlign: 'right' },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text, textAlign: START },
   kindRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 14 },
   rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
   kindOn: { backgroundColor: colors.bg },
   kindIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  kindLabel: { flex: 1, fontSize: 16, color: colors.text, textAlign: 'right' },
-  link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'right' },
+  kindLabel: { flex: 1, fontSize: 16, color: colors.text, textAlign: START },
+  link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline', textAlign: START },
   svcHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  svcName: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text, textAlign: 'right', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border },
+  svcName: { flex: 1, fontSize: 16, fontWeight: '700', color: colors.text, textAlign: START, paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border },
   svcNums: { flexDirection: 'row', gap: 10 },
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.border, borderRadius: 12, paddingVertical: 12 },
   addText: { fontSize: 15, fontWeight: '700', color: colors.text },
@@ -338,7 +340,7 @@ const styles = themed(() => StyleSheet.create({
   previewBtnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
   previewChip: { borderWidth: 2, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: '#fff' },
   agree: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  agreeText: { flex: 1, fontSize: 14, color: colors.text, textAlign: 'right', lineHeight: 22 },
+  agreeText: { flex: 1, fontSize: 14, color: colors.text, textAlign: START, lineHeight: 22 },
   linkBox: { fontSize: 15, fontWeight: '700', color: colors.text, backgroundColor: colors.bg, borderRadius: 10, padding: 10, textAlign: 'center' },
   footer: { textAlign: 'center', color: colors.muted, fontSize: 12, paddingBottom: 10 },
 }));

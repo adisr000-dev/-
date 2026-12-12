@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { DAY_LETTERS, monthName, startOfDay } from '../lib/slots';
 import { colors, themed } from '../lib/theme';
 

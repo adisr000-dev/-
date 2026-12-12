@@ -1,7 +1,8 @@
 import { BitButton } from '../../components/BitButton';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/T';
 import { Button, Card, Muted, Screen } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { dayLabel, dayName, fmtDate, fmtTime } from '../../lib/slots';
@@ -10,6 +11,7 @@ import { feature } from '../../lib/currentShop';
 import { friendlyError, supabase, type MyAppointment, type RescheduleRequest } from '../../lib/supabase';
 import { colors, themed } from '../../lib/theme';
 import { notify, ask } from '../../lib/dialog';
+import { START } from '../../lib/i18n';
 
 export default function MyAppointments() {
   const { session } = useAuth();
@@ -159,7 +161,7 @@ function Stat({ n, label, color }: { n: number; label: string; color: string }) 
 
 const styles = themed(() => StyleSheet.create({
   stats: { flexDirection: 'row', paddingVertical: 20 },
-  pending: { color: '#8A5A00', backgroundColor: '#FFF4D6', borderRadius: 10, padding: 10, fontWeight: '700', fontSize: 14, textAlign: 'right' },
+  pending: { color: '#8A5A00', backgroundColor: '#FFF4D6', borderRadius: 10, padding: 10, fontWeight: '700', fontSize: 14, textAlign: START },
   h: { fontSize: 19, fontWeight: '800', color: colors.text, marginTop: 6 },
   histRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 12,

@@ -2,13 +2,15 @@ import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
+import { Text } from '../../components/T';
 import { AnnouncementsEditor } from '../../components/Announcements';
 import { ShopRules } from '../../components/ShopRules';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { pickAndUpload } from '../../lib/media';
 import { friendlyError, supabase, type GalleryImage } from '../../lib/supabase';
+import { tr } from '../../lib/i18n';
 import { colors } from '../../lib/theme';
 import { notify, ask } from '../../lib/dialog';
 
@@ -145,7 +147,7 @@ export default function Settings() {
         <Text style={styles.h}>קישור לקביעת תור מהדפדפן</Text>
         <Muted>ללקוחות שעוד לא הורידו את האפליקציה.</Muted>
         <Text selectable style={{ fontSize: 15, color: colors.accent, fontWeight: '700' }}>{link}</Text>
-        <Button title="שיתוף הקישור" onPress={() => Share.share({ message: `לקביעת תור ב${shop.name}: ${link}` })} />
+        <Button title="שיתוף הקישור" onPress={() => Share.share({ message: tr(`לקביעת תור ב${shop.name}: ${link}`) })} />
       </Card>
 
       <Button title="התנתקות" variant="outline" onPress={() => supabase.auth.signOut().then(refresh).then(() => router.replace('/(customer)'))} />

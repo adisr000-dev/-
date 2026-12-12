@@ -1,4 +1,5 @@
-import { Image, Linking, Pressable, StyleSheet, Text } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet } from 'react-native';
+import { Text } from './T';
 
 // כפתור תשלום בביט עם הלוגו של ביט
 export function BitButton({ url, amount }: { url: string; amount: number }) {

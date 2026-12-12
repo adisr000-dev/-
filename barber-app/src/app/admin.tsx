@@ -1,6 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import { Text } from '../components/T';
 import { Button, Field, Muted, Screen, Title } from '../components/ui';
 import { SAAS_LIVE, TRIAL_DAYS } from '../lib/plans';
 import { colors } from '../lib/theme';

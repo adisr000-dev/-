@@ -6,6 +6,7 @@ import { clearShop } from '../../lib/currentShop';
 import { isPhoneAccount, phoneFromEmail } from '../../lib/customerAuth';
 import { IS_MULTI, SHOP } from '../../lib/shop';
 import { friendlyError, supabase } from '../../lib/supabase';
+import { LanguageButton } from '../../components/LanguagePicker';
 import { ask, notify } from '../../lib/dialog';
 
 export default function Profile() {
@@ -67,6 +68,7 @@ export default function Profile() {
     return (
       <Screen>
         <Card>
+          <LanguageButton style={{ alignSelf: 'flex-end' }} />
           <Title>ברוכים הבאים</Title>
           <Muted>נכנסים עם שם וטלפון בלבד — בלי סיסמה.</Muted>
           <Button title="כניסה" onPress={() => router.push('/login')} />
@@ -80,6 +82,7 @@ export default function Profile() {
 
   return (
     <Screen>
+      <LanguageButton style={{ alignSelf: 'flex-end' }} />
       <Title>הפרטים שלי</Title>
       {session?.user.email ? (
         <Muted>{isPhoneAccount(session.user.email) ? `מחובר/ת עם הטלפון ${phoneFromEmail(session.user.email)}` : session.user.email}</Muted>

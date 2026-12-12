@@ -8,6 +8,7 @@ import { hasShop } from '../../lib/currentShop';
 import { IS_MULTI, SHOP } from '../../lib/shop';
 import { supabase } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
+import { tr } from '../../lib/i18n';
 
 export default function CustomerLayout() {
   const { profile, shop, loading } = useAuth();
@@ -36,9 +37,9 @@ export default function CustomerLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: SHOP.name, headerShown: false }} />
-      <Tabs.Screen name="appointments" options={{ title: 'התורים שלי' }} />
-      <Tabs.Screen name="gallery" options={{ title: 'העבודות שלנו' }} />
-      <Tabs.Screen name="profile" options={{ title: 'פרופיל' }} />
+      <Tabs.Screen name="appointments" options={{ title: tr('התורים שלי') }} />
+      <Tabs.Screen name="gallery" options={{ title: tr('העבודות שלנו') }} />
+      <Tabs.Screen name="profile" options={{ title: tr('פרופיל') }} />
     </Tabs>
   );
 }

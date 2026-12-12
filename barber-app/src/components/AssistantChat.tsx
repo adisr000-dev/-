@@ -1,12 +1,14 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayHours, EXAMPLES, HELP, parse, type Ctx, type Plan } from '../lib/assistant';
 import { useAuth } from '../lib/auth';
 import { dataChanged } from '../lib/events';
 import { friendlyError, supabase, type Appointment, type ShopCustomer } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
+import { START } from '../lib/i18n';
 
 type Msg = { id: number; from: 'me' | 'bot'; text: string; plan?: Exclude<Plan, { kind: 'reply' }>; state?: 'ask' | 'done' | 'no' };
 
@@ -287,19 +289,19 @@ const styles = themed(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, height: '88%', overflow: 'hidden', width: '100%', maxWidth: 640, alignSelf: 'center' },
   head: { backgroundColor: '#111', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16, gap: 12 },
-  headTitle: { color: '#fff', fontSize: 19, fontWeight: '800', textAlign: 'right' },
-  headSub: { color: '#bbb', fontSize: 12, marginTop: 2, textAlign: 'right' },
+  headTitle: { color: '#fff', fontSize: 19, fontWeight: '800', textAlign: START },
+  headSub: { color: '#bbb', fontSize: 12, marginTop: 2, textAlign: START },
   bubble: { maxWidth: '88%', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
   me: { alignSelf: 'flex-start', backgroundColor: colors.primary, borderBottomRightRadius: 4 },
   bot: { alignSelf: 'flex-end', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
-  text: { fontSize: 15.5, lineHeight: 23, color: colors.text, textAlign: 'right' },
+  text: { fontSize: 15.5, lineHeight: 23, color: colors.text, textAlign: START },
   actions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   btn: { flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  small: { color: colors.muted, fontSize: 12, marginTop: 6, textAlign: 'right' },
+  small: { color: colors.muted, fontSize: 12, marginTop: 6, textAlign: START },
   chip: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 7 },
   chipText: { color: colors.text, fontSize: 13 },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.card },
-  input: { flex: 1, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, color: colors.text, textAlign: 'right' },
+  input: { flex: 1, backgroundColor: colors.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 16, color: colors.text, textAlign: START },
   send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 }));

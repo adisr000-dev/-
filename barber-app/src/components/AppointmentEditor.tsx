@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { findCustomers, type Customer } from '../lib/customers';
 import { ask, notify } from '../lib/dialog';
 import { holidayOf, withHoliday, type HolidayRules } from '../lib/holidays';

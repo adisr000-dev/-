@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from '../../components/T';
 import { Button, Card, Field, Muted, Screen, Toggle } from '../../components/ui';
 import { HoursEditor, hoursError, shortTime, type HoursRow } from '../../components/HoursEditor';
 import { useAuth } from '../../lib/auth';

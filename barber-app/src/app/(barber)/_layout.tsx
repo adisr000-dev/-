@@ -1,7 +1,8 @@
 import { Redirect, router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import Feather from '@expo/vector-icons/Feather';
-import { type ColorValue, Pressable, Text, View } from 'react-native';
+import { type ColorValue, Pressable, View } from 'react-native';
+import { Text } from '../../components/T';
 import { billingState, daysLeft } from '../../lib/plans';
 import { AssistantButton } from '../../components/AssistantChat';
 import { feature } from '../../lib/currentShop';
@@ -12,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../lib/auth';
 import { registerPush } from '../../lib/push';
 import { colors } from '../../lib/theme';
+import { tr } from '../../lib/i18n';
 
 const icon = (name: keyof typeof Feather.glyphMap) => ({ color }: { color: ColorValue }) => (
   <Feather name={name} size={22} color={color as string} />
@@ -57,12 +59,12 @@ export default function BarberLayout() {
         headerLeft: () => <MenuButton />,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'יומן', tabBarIcon: icon('calendar') }} />
-      <Tabs.Screen name="customers" options={{ title: 'לקוחות', tabBarIcon: icon('book-open') }} />
-      <Tabs.Screen name="services" options={{ title: 'שירותים', tabBarIcon: icon('scissors') }} />
-      <Tabs.Screen name="hours" options={{ title: 'שעות', tabBarIcon: icon('clock') }} />
-      <Tabs.Screen name="team" options={{ title: 'צוות', tabBarIcon: icon('users') }} />
-      <Tabs.Screen name="settings" options={{ title: 'המספרה', tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="index" options={{ title: tr('יומן'), tabBarIcon: icon('calendar') }} />
+      <Tabs.Screen name="customers" options={{ title: tr('לקוחות'), tabBarIcon: icon('book-open') }} />
+      <Tabs.Screen name="services" options={{ title: tr('שירותים'), tabBarIcon: icon('scissors') }} />
+      <Tabs.Screen name="hours" options={{ title: tr('שעות'), tabBarIcon: icon('clock') }} />
+      <Tabs.Screen name="team" options={{ title: tr('צוות'), tabBarIcon: icon('users') }} />
+      <Tabs.Screen name="settings" options={{ title: tr('המספרה'), tabBarIcon: icon('home') }} />
     </Tabs>
     {/* עוזר הפקודות — כפתור צף בכל מסכי המנהל */}
     {feature(shop, 'assistant') ? <AssistantButton /> : null}

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from './T';
 import { notify } from '../lib/dialog';
 import { isVCard, parseAnyCustomers, parseAppointments } from '../lib/importParse';
 import { friendlyError, supabase } from '../lib/supabase';
 import { Button, Chip, Muted } from './ui';
+import { START } from '../lib/i18n';
 
 type Result = {
   customers_new: number; customers_existing: number; appointments: number; saved: boolean;
@@ -158,12 +160,12 @@ export function ImportData({ shop, onClose, owner = false }: { shop: { id: strin
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: { maxHeight: '92%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  title: { fontSize: 20, fontWeight: '800', color: '#111', textAlign: 'right' },
-  box: { minHeight: 160, maxHeight: 260, borderWidth: 1, borderColor: '#E4E0D8', borderRadius: 12, padding: 10, fontSize: 14, textAlign: 'right', color: '#111' },
+  title: { fontSize: 20, fontWeight: '800', color: '#111', textAlign: START },
+  box: { minHeight: 160, maxHeight: 260, borderWidth: 1, borderColor: '#E4E0D8', borderRadius: 12, padding: 10, fontSize: 14, textAlign: START, color: '#111' },
   preview: { gap: 4, backgroundColor: '#F4F4F5', borderRadius: 10, padding: 10 },
-  bold: { fontWeight: '700', color: '#111', textAlign: 'right' },
-  line: { fontSize: 13, color: '#111', textAlign: 'right' },
-  find: { borderWidth: 1, borderColor: '#E4E0D8', borderRadius: 10, padding: 8, fontSize: 14, textAlign: 'right', color: '#111', backgroundColor: '#fff' },
+  bold: { fontWeight: '700', color: '#111', textAlign: START },
+  line: { fontSize: 13, color: '#111', textAlign: START },
+  find: { borderWidth: 1, borderColor: '#E4E0D8', borderRadius: 10, padding: 8, fontSize: 14, textAlign: START, color: '#111', backgroundColor: '#fff' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   box2: { fontSize: 20, color: '#111' },
 });

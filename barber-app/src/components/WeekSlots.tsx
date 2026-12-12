@@ -1,5 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { addDays, DAY_LETTERS, fmtTime, minutesOfDay, monthName, toMin, type StaffSlot } from '../lib/slots';
 import { holidayOf, withHoliday, type HolidayRules } from '../lib/holidays';
 import type { WorkingHours } from '../lib/supabase';

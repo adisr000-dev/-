@@ -3,7 +3,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/T';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnnouncementBanner } from '../../components/Announcements';
 import { Loading, Muted } from '../../components/ui';
@@ -14,6 +15,7 @@ import { dayName } from '../../lib/slots';
 import { SHOP } from '../../lib/shop';
 import { useShopData } from '../../lib/useShop';
 import { colors, radius, themed } from '../../lib/theme';
+import { START } from '../../lib/i18n';
 
 const waze = (address: string) => `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
 const whatsapp = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '972')}`;
@@ -164,7 +166,7 @@ function RoundBtn({ icon, label, color, onPress }: { icon: keyof typeof Feather.
 
 const styles = themed(() => StyleSheet.create({
   joinRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 28, padding: 14, borderRadius: radius, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  joinText: { flex: 1, fontSize: 14, color: colors.muted, textAlign: 'right' },
+  joinText: { flex: 1, fontSize: 14, color: colors.muted, textAlign: START },
   joinLink: { color: colors.text, fontWeight: '800', textDecorationLine: 'underline' },
   header: { backgroundColor: colors.primary, alignItems: 'center', paddingBottom: 14 },
   headerTitle: { color: colors.primaryText, fontSize: 26, fontWeight: '800', letterSpacing: 0.5 },

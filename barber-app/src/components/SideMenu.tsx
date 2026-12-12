@@ -2,12 +2,14 @@ import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { useAuth } from '../lib/auth';
 import { clearShop } from '../lib/currentShop';
 import { ask } from '../lib/dialog';
 import { supabase } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
+import { LanguageSheet } from './LanguagePicker';
 
 type Item = { icon: keyof typeof Feather.glyphMap; label: string; go: () => void; path?: string };
 
@@ -27,6 +29,7 @@ export function MenuButton() {
 function SideMenu({ onClose }: { onClose: () => void }) {
   const { shop, refresh } = useAuth();
   const path = usePathname();
+  const [langOpen, setLangOpen] = useState(false);
   const nav = (p: string, params?: Record<string, string>) => () => {
     onClose();
     router.navigate(params ? { pathname: p as never, params } : (p as never));
@@ -56,6 +59,7 @@ function SideMenu({ onClose }: { onClose: () => void }) {
     {
       title: 'עוד',
       items: [
+        { icon: 'globe', label: 'שפה', go: () => setLangOpen(true) },
         ...(shop?.plan ? [{ icon: 'star' as const, label: 'המנוי שלי', go: nav('/subscription') }] : []),
         ...(bookingUrl ? [{ icon: 'share-2' as const, label: 'שיתוף קישור לקביעת תור', go: () => { Share.share({ message: bookingUrl }); } }] : []),
         {
@@ -107,6 +111,7 @@ function SideMenu({ onClose }: { onClose: () => void }) {
         </View>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
       </View>
+      {langOpen ? <LanguageSheet onClose={() => setLangOpen(false)} /> : null}
     </Modal>
   );
 }

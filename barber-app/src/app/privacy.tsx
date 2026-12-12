@@ -1,10 +1,12 @@
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Text } from '../components/T';
 import { PLATFORM_NAME, SHOP } from '../lib/shop';
+import { START } from '../lib/i18n';
 
 // מדיניות פרטיות — דרושה בחנויות אפל וגוגל. כתובת: /privacy
 const APP = SHOP.multi ? PLATFORM_NAME : SHOP.name;
 const EMAIL = SHOP.supportEmail;
-const UPDATED = '7 בדצמבר 2026';
+const UPDATED = '7 דצמבר 2026';
 
 const SECTIONS: [string, string][] = [
   ['מי אנחנו', `${APP} היא אפליקציה לקביעת תורים לעסקים — מספרות, קליניקות, מכוני לייזר, קוסמטיקה ועוד. העסק שבו אתם קובעים תור מנהל את היומן ואת רשימת הלקוחות שלו באפליקציה.`],
@@ -39,8 +41,8 @@ export default function Privacy() {
 
 const styles = StyleSheet.create({
   wrap: { padding: 24, gap: 18, maxWidth: 760, width: '100%', alignSelf: 'center', backgroundColor: '#fff' },
-  h1: { fontSize: 26, fontWeight: '900', color: '#111', textAlign: 'right' },
+  h1: { fontSize: 26, fontWeight: '900', color: '#111', textAlign: START },
   h2: { fontSize: 18, fontWeight: '800', color: '#111' },
-  p: { fontSize: 16, lineHeight: 26, color: '#333', textAlign: 'right' },
-  muted: { fontSize: 14, color: '#777', textAlign: 'right' },
+  p: { fontSize: 16, lineHeight: 26, color: '#333', textAlign: START },
+  muted: { fontSize: 14, color: '#777', textAlign: START },
 });

@@ -1,6 +1,7 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../components/T';
 import Feather from '@expo/vector-icons/Feather';
 import { Button, Card, Loading, Muted, Screen } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -10,6 +11,7 @@ import { purchase, restorePurchases, storeAvailable } from '../lib/iap';
 import { billingState, daysLeft, planById, planChange, PLANS, priceText, SMS_ADDON, staffFits, type PlanId } from '../lib/plans';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
+import { START, locale } from '../lib/i18n';
 
 // "המנוי שלי": מצב הניסיון / המסלול, ניצול ההודעות, ובחירת מסלול.
 // התשלום נעשה רק דרך אפל / גוגל (lib/iap.ts). בעסק ידני (בלי מסלול) — רק מידע, בלי רכישה.
@@ -17,7 +19,7 @@ import { colors, themed } from '../lib/theme';
 type Billing = { state: string; plan: string | null; trial_ends_at: string | null; paid_until: string | null;
   sms_quota: number | null; sms_used: number; sms_extra: number; staff_limit: number | null; staff: number };
 
-const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 
 export default function Subscription() {
   const { session, profile, shop, loading, refresh } = useAuth();
@@ -160,17 +162,17 @@ export default function Subscription() {
 
 const styles = themed(() => StyleSheet.create({
   status: { gap: 4, borderRightWidth: 5 },
-  statusTitle: { fontSize: 18, fontWeight: '900', color: colors.text, textAlign: 'right' },
+  statusTitle: { fontSize: 18, fontWeight: '900', color: colors.text, textAlign: START },
   meter: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: 'hidden' },
   meterFill: { height: 8, backgroundColor: colors.primary },
-  small: { fontSize: 13, color: colors.muted, textAlign: 'right' },
-  h2: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'right', marginTop: 6 },
+  small: { fontSize: 13, color: colors.muted, textAlign: START },
+  h2: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: START, marginTop: 6 },
   plan: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 2, borderColor: colors.border, padding: 14, gap: 8, overflow: 'hidden' },
   planHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  planName: { fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'right' },
+  planName: { fontSize: 17, fontWeight: '800', color: colors.text, textAlign: START },
   price: { fontSize: 18, fontWeight: '900', color: colors.text },
   feat: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 32 },
-  featText: { flex: 1, fontSize: 14, color: colors.text, textAlign: 'right' },
+  featText: { flex: 1, fontSize: 14, color: colors.text, textAlign: START },
   popular: { backgroundColor: colors.accent, marginHorizontal: -14, marginBottom: -14, marginTop: 4, paddingVertical: 4 },
   popularText: { color: '#fff', fontWeight: '800', textAlign: 'center' },
   link: { color: colors.primary, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'center', paddingVertical: 6 },

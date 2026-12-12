@@ -1,7 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { ask, notify } from '../lib/dialog';
 import { dayLabel, fmtDate, fmtTime } from '../lib/slots';
 import { friendlyError, supabase, type Appointment, type ShopCustomer } from '../lib/supabase';

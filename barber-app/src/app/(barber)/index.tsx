@@ -3,7 +3,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { breaksOn, type ShopBreak } from '../../lib/breaks';
 import { holidayOf, withHoliday } from '../../lib/holidays';
-import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text, TextInput } from '../../components/T';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
 import { MonthPicker } from '../../components/MonthPicker';
 import { WaitlistSheet } from '../../components/WaitlistSheet';
@@ -17,6 +18,7 @@ import {
 } from '../../lib/slots';
 import { friendlyError, supabase, type Appointment, type RescheduleRequest, type Service, type ServiceDuration, type ServiceStaff, type Staff, type StaffHours, type WorkingHours } from '../../lib/supabase';
 import { colors, themed } from '../../lib/theme';
+import { START } from '../../lib/i18n';
 
 const DEFAULT_STEP = 15;
 const ROW_H = 60; // גובה של רבע שעה — גדול וקריא, כמו ביומן
@@ -612,7 +614,7 @@ const styles = themed(() => StyleSheet.create({
     flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 46,
     backgroundColor: colors.card, borderRadius: 23, borderWidth: 1, borderColor: colors.border,
   },
-  searchInput: { flex: 1, fontSize: 16, color: colors.text, textAlign: 'right', height: '100%', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) },
+  searchInput: { flex: 1, fontSize: 16, color: colors.text, textAlign: START, height: '100%', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   resultTime: { fontSize: 20, fontWeight: '800', color: colors.text },
   resultDate: { fontSize: 13, color: colors.muted, fontWeight: '600' },
@@ -652,8 +654,8 @@ const styles = themed(() => StyleSheet.create({
     backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
   },
   request: { marginHorizontal: 16, marginBottom: 8, backgroundColor: '#FFF4D6', borderColor: '#E8C25A', borderWidth: 1, borderRadius: 14, padding: 12, gap: 6 },
-  requestTitle: { fontSize: 15, fontWeight: '800', color: '#5C3D00', textAlign: 'right' },
-  requestText: { fontSize: 14, color: '#5C3D00', textAlign: 'right' },
+  requestTitle: { fontSize: 15, fontWeight: '800', color: '#5C3D00', textAlign: START },
+  requestText: { fontSize: 14, color: '#5C3D00', textAlign: START },
   requestBtn: { flex: 1, borderRadius: 10, paddingVertical: 9, alignItems: 'center' },
   requestBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
   waitCount: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
@@ -691,7 +693,7 @@ const styles = themed(() => StyleSheet.create({
     position: 'absolute', marginHorizontal: 2, borderRadius: 8, paddingHorizontal: 6, justifyContent: 'center', overflow: 'hidden',
     backgroundColor: '#FFF1C9', borderWidth: 1, borderColor: '#F2B705', borderRightWidth: 4,
   },
-  breakText: { fontSize: 13, fontWeight: '800', color: '#8A5A00', textAlign: 'right' },
+  breakText: { fontSize: 13, fontWeight: '800', color: '#8A5A00', textAlign: START },
   apptTime: { fontSize: 10, fontWeight: '700', color: colors.muted, writingDirection: 'rtl' },
   apptName: { fontSize: 13, fontWeight: '800', color: colors.text },
   apptSub: { fontSize: 10, color: colors.muted },

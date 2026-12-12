@@ -1,7 +1,8 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../../components/T';
 import { CustomerSheet } from '../../components/CustomerSheet';
 import { ImportData } from '../../components/ImportData';
 import { Chip, Muted } from '../../components/ui';
@@ -10,6 +11,7 @@ import { notify } from '../../lib/dialog';
 import { fmtDate } from '../../lib/slots';
 import { friendlyError, supabase, type ShopCustomer } from '../../lib/supabase';
 import { colors, themed } from '../../lib/theme';
+import { START } from '../../lib/i18n';
 
 type Filter = 'all' | 'next' | 'app' | 'blocked';
 
@@ -147,7 +149,7 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: 999,
     borderWidth: 1, borderColor: colors.border, paddingHorizontal: 16, height: 48,
   },
-  searchInput: { flex: 1, fontSize: 16, color: colors.text, textAlign: 'right', height: '100%' },
+  searchInput: { flex: 1, fontSize: 16, color: colors.text, textAlign: START, height: '100%' },
   letter: { fontSize: 15, fontWeight: '800', color: colors.accent, marginTop: 6 },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 18,

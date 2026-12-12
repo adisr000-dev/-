@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../components/T';
 import { Button, Card, Chip, Field, Muted, Screen, Toggle } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { ask, notify } from '../../lib/dialog';

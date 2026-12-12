@@ -1,6 +1,7 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '../components/T';
 import { ImportData } from '../components/ImportData';
 import { Button, Card, Field, Loading, Muted, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
@@ -8,6 +9,7 @@ import { FEATURES, feature } from '../lib/currentShop';
 import { ask, notify } from '../lib/dialog';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, makeDetachedClient, supabase } from '../lib/supabase';
+import { START, locale } from '../lib/i18n';
 
 // Torim — הניהול הראשי (רק למנהל הראשי): כל העסקים, פתיחת עסק חדש, צבעים, אפשרויות, איפוס סיסמה
 
@@ -148,7 +150,7 @@ export default function Platform() {
             <View key={l.id} style={[styles.bill, l.handled ? { opacity: 0.5 } : null]}>
               <Text style={[styles.billLine, { fontWeight: '700' }]}>{`${l.name}${l.business ? ` · ${l.business}` : ''}${l.kind ? ` (${l.kind})` : ''}${l.city ? ` · ${l.city}` : ''}`}</Text>
               {l.note ? <Text style={styles.billLine}>{l.note}</Text> : null}
-              <Muted>{new Date(l.created_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</Muted>
+              <Muted>{new Date(l.created_at).toLocaleString(locale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</Muted>
               <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                 <Pressable onPress={() => Linking.openURL(`tel:${l.phone}`)}><Text style={styles.link}>{`📞 ${l.phone}`}</Text></Pressable>
                 <Pressable onPress={() => Linking.openURL(`https://wa.me/972${l.phone.replace(/^0/, '')}`)}><Text style={styles.link}>וואטסאפ</Text></Pressable>
@@ -168,7 +170,7 @@ export default function Platform() {
               <Text style={[styles.billLine, sum.balance != null && sum.balance < 500 ? { color: '#C0392B', fontWeight: '700' } : null]}>
                 {sum.balance == null ? 'נשארו בחבילה ב-019: בודק… (רעננו בעוד דקה)' : `נשארו בחבילה ב-019: ${sum.balance} הודעות${sum.balance < 500 ? ' — כדאי לקנות חבילה' : ''}`}
               </Text>
-              {sum.balance_at ? <Muted>{`עודכן: ${new Date(sum.balance_at).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`}</Muted> : null}
+              {sum.balance_at ? <Muted>{`עודכן: ${new Date(sum.balance_at).toLocaleString(locale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}`}</Muted> : null}
             </View>
           ) : null}
           {sum ? (
@@ -272,7 +274,7 @@ export default function Platform() {
                     <Text style={styles.label}>אפשרויות לעסק הזה</Text>
                     {FEATURES.map((f) => (
                       <View key={f.key} style={styles.switchRow}>
-                        <Text style={{ fontSize: 16, color: '#111', flex: 1, textAlign: 'right' }}>{f.label}</Text>
+                        <Text style={{ fontSize: 16, color: '#111', flex: 1, textAlign: START }}>{f.label}</Text>
                         <Switch value={feature(draft, f.key)} onValueChange={(v) => set({ features: { ...draft.features, [f.key]: v } })} />
                       </View>
                     ))}
@@ -321,16 +323,16 @@ function smsBill(n: number, price: number) {
 
 const styles = StyleSheet.create({
   bill: { gap: 2, backgroundColor: '#F4F4F5', borderRadius: 10, padding: 10 },
-  billLine: { fontSize: 14, color: '#111', textAlign: 'right' },
+  billLine: { fontSize: 14, color: '#111', textAlign: START },
   page: { padding: 20, gap: 14, paddingBottom: 60, maxWidth: 760, width: '100%', alignSelf: 'center' },
   dot: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   dotInner: { width: 16, height: 16, borderRadius: 8 },
-  name: { fontSize: 19, fontWeight: '800', color: '#111', textAlign: 'right' },
-  link: { color: '#0E4C92', fontWeight: '700', textAlign: 'right' },
+  name: { fontSize: 19, fontWeight: '800', color: '#111', textAlign: START },
+  link: { color: '#0E4C92', fontWeight: '700', textAlign: START },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#F6F4F0', borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '92%', width: '100%', maxWidth: 640, alignSelf: 'center' },
-  sheetTitle: { fontSize: 21, fontWeight: '900', color: '#111', textAlign: 'right' },
-  label: { fontSize: 15, fontWeight: '700', color: '#111', textAlign: 'right' },
+  sheetTitle: { fontSize: 21, fontWeight: '900', color: '#111', textAlign: START },
+  label: { fontSize: 15, fontWeight: '700', color: '#111', textAlign: START },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   swatch: { width: 38, height: 38, borderRadius: 19 },
   swatchOn: { borderWidth: 3, borderColor: '#2E7D32' },

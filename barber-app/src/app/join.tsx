@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../components/T';
 import { Button, Card, Chip, Field, Muted } from '../components/ui';
 import { notify } from '../lib/dialog';
 import { SAAS_LIVE, TRIAL_DAYS } from '../lib/plans';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
+import { START } from '../lib/i18n';
 
 // "רוצה אפליקציה כזו לעסק שלך?" — בעל עסק משאיר פרטים, והמנהל מקבל הודעה. כתובת: /join
 const KINDS = ['מספרה', 'עיצוב שיער', 'ציפורניים', 'קוסמטיקה', 'לייזר', 'קליניקה', 'אחר'];
@@ -81,6 +83,6 @@ export default function Join() {
 
 const styles = StyleSheet.create({
   page: { padding: 20, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  h1: { fontSize: 22, fontWeight: '900', color: colors.text, textAlign: 'right' },
-  label: { fontSize: 14, fontWeight: '600', color: colors.text, textAlign: 'right' },
+  h1: { fontSize: 22, fontWeight: '900', color: colors.text, textAlign: START },
+  label: { fontSize: 14, fontWeight: '600', color: colors.text, textAlign: START },
 });

@@ -1,25 +1,20 @@
 import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { I18nManager, Platform } from 'react-native';
 import { Loading } from '../components/ui';
 import { AuthProvider } from '../lib/auth';
 import { useCurrentShop } from '../lib/currentShop';
 import { colors } from '../lib/theme';
+import { initLang, tr } from '../lib/i18n';
 
-// האפליקציה כולה בעברית — מימין לשמאל
-if (Platform.OS !== 'web' && !I18nManager.isRTL) {
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(true);
-}
-if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  document.documentElement.dir = 'rtl';
-  document.documentElement.lang = 'he';
-}
+// השפה והכיוון (ימין/שמאל) נקבעים לפי השפה שנבחרה — ראו lib/i18n.ts
 
 export default function RootLayout() {
   // Torim: מחכים שהעסק שנבחר בפעם הקודמת ייטען (שם וצבעים) לפני שמציגים מסכים
   const { ready } = useCurrentShop();
-  if (!ready) return <Loading />;
+  const [langReady, setLangReady] = useState(false);
+  useEffect(() => { initLang().finally(() => setLangReady(true)); }, []);
+  if (!ready || !langReady) return <Loading />;
   return (
     <AuthProvider>
       <StatusBar style="dark" />
@@ -29,22 +24,22 @@ export default function RootLayout() {
           headerShadowVisible: false,
           headerTitleStyle: { fontWeight: '700' },
           contentStyle: { backgroundColor: colors.bg },
-          headerBackTitle: 'חזרה',
+          headerBackTitle: tr('חזרה'),
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="(customer)" options={{ headerShown: false }} />
         <Stack.Screen name="(barber)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ title: '', presentation: 'modal' }} />
-        <Stack.Screen name="admin" options={{ title: 'כניסת בעל העסק' }} />
+        <Stack.Screen name="admin" options={{ title: tr('כניסת בעל העסק') }} />
         <Stack.Screen name="pick" options={{ headerShown: false }} />
-        <Stack.Screen name="privacy" options={{ title: 'מדיניות פרטיות' }} />
-        <Stack.Screen name="terms" options={{ title: 'תנאי שימוש' }} />
-        <Stack.Screen name="join" options={{ title: 'אפליקציה לעסק שלך' }} />
-        <Stack.Screen name="signup" options={{ title: 'פתיחת עסק' }} />
-        <Stack.Screen name="subscription" options={{ title: 'המנוי שלי' }} />
-        <Stack.Screen name="platform" options={{ title: 'Torim — ניהול ראשי' }} />
-        <Stack.Screen name="book/[slug]" options={{ title: 'קביעת תור' }} />
+        <Stack.Screen name="privacy" options={{ title: tr('מדיניות פרטיות') }} />
+        <Stack.Screen name="terms" options={{ title: tr('תנאי שימוש') }} />
+        <Stack.Screen name="join" options={{ title: tr('אפליקציה לעסק שלך') }} />
+        <Stack.Screen name="signup" options={{ title: tr('פתיחת עסק') }} />
+        <Stack.Screen name="subscription" options={{ title: tr('המנוי שלי') }} />
+        <Stack.Screen name="platform" options={{ title: tr('Torim — ניהול ראשי') }} />
+        <Stack.Screen name="book/[slug]" options={{ title: tr('קביעת תור') }} />
       </Stack>
     </AuthProvider>
   );

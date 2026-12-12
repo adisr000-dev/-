@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { notify } from '../lib/dialog';
 import { friendlyError, supabase, type Shop } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
 import { Button, Card, Chip, Field, Muted, Toggle } from './ui';
+import { START } from '../lib/i18n';
 
 type SmsUsage = { used: number; prev_used?: number; price?: number; quota: number | null; sender: string | null; sender_ok: boolean; ready: boolean };
 
@@ -198,8 +200,8 @@ function Row({ label, hint, value, onChange, disabled }: { label: string; hint?:
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.55 : 1 }}>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, color: colors.text, textAlign: 'right' }}>{label}</Text>
-        {hint ? <Text style={{ fontSize: 12, color: colors.muted, textAlign: 'right' }}>{hint}</Text> : null}
+        <Text style={{ fontSize: 15, color: colors.text, textAlign: START }}>{label}</Text>
+        {hint ? <Text style={{ fontSize: 12, color: colors.muted, textAlign: START }}>{hint}</Text> : null}
       </View>
       <Toggle value={value} onValueChange={onChange} disabled={disabled} />
     </View>
@@ -207,10 +209,10 @@ function Row({ label, hint, value, onChange, disabled }: { label: string; hint?:
 }
 
 const styles = themed(() => StyleSheet.create({
-  h: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: 'right' },
+  h: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: START },
   sep: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   smsBox: { gap: 8, backgroundColor: colors.bg, borderRadius: 12, padding: 12 },
-  smsLine: { fontSize: 14, color: colors.text, textAlign: 'right' },
-  preview: { fontSize: 14, color: colors.text, backgroundColor: colors.bg, borderRadius: 12, padding: 12, textAlign: 'right', overflow: 'hidden' },
+  smsLine: { fontSize: 14, color: colors.text, textAlign: START },
+  preview: { fontSize: 14, color: colors.text, backgroundColor: colors.bg, borderRadius: 12, padding: 12, textAlign: START, overflow: 'hidden' },
 }));

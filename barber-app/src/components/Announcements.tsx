@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Feather from '@expo/vector-icons/Feather';
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './T';
 import { ask, notify } from '../lib/dialog';
 import { fmtDate } from '../lib/slots';
 import { friendlyError, supabase, type Announcement } from '../lib/supabase';

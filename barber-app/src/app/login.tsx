@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Text } from '../components/T';
 import { Button, Card, Field, Muted, Screen, Title } from '../components/ui';
 import { useAuth } from '../lib/auth';
 import { customerEnter, customerSignIn, deviceSignIn, isPhoneOk } from '../lib/customerAuth';

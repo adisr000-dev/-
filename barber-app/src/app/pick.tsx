@@ -2,10 +2,13 @@ import Feather from '@expo/vector-icons/Feather';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '../components/T';
 import { chooseShop } from '../lib/currentShop';
 import { PLATFORM_NAME } from '../lib/shop';
 import { supabase, type Shop } from '../lib/supabase';
+import { LanguageButton } from '../components/LanguagePicker';
+import { START } from '../lib/i18n';
 
 // Torim: הלקוח מקליד את השם המדויק של העסק. אין רשימה ואין הצעות —
 // רק כשהשם תואם בדיוק השדה נצבע בירוק ומופיע כפתור "כניסה".
@@ -44,6 +47,7 @@ export default function Pick() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#0F0F10' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        <LanguageButton style={{ alignSelf: 'flex-end' }} />
         <Image source={require('../../assets/torim-mark.png')} style={styles.logo} contentFit="contain" />
         <Text style={styles.brand}>{PLATFORM_NAME}</Text>
         <Text style={styles.tag}>קביעת תורים בקליק</Text>
@@ -105,16 +109,16 @@ const styles = StyleSheet.create({
   brand: { color: '#fff', fontSize: 40, fontWeight: '900', textAlign: 'center', letterSpacing: 1 },
   tag: { color: '#AAA', fontSize: 16, textAlign: 'center', marginBottom: 18 },
   card: { backgroundColor: '#fff', borderRadius: 24, padding: 20, gap: 12 },
-  label: { fontSize: 20, fontWeight: '800', color: '#111', textAlign: 'right' },
-  help: { fontSize: 14, color: '#666', textAlign: 'right' },
+  label: { fontSize: 20, fontWeight: '800', color: '#111', textAlign: START },
+  help: { fontSize: 14, color: '#666', textAlign: START },
   inputWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: '#E4E0D8',
     borderRadius: 16, paddingHorizontal: 14, backgroundColor: '#FAFAF8',
   },
-  input: { flex: 1, minWidth: 0, fontSize: 18, paddingVertical: 14, color: '#111', textAlign: 'right', outlineStyle: 'none' } as never,
+  input: { flex: 1, minWidth: 0, fontSize: 18, paddingVertical: 14, color: '#111', textAlign: START, outlineStyle: 'none' } as never,
   found: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#F6F4F0' },
   shopLogo: { width: 52, height: 52, borderRadius: 26 },
-  shopName: { fontSize: 18, fontWeight: '800', color: '#111', textAlign: 'right' },
+  shopName: { fontSize: 18, fontWeight: '800', color: '#111', textAlign: START },
   btn: { backgroundColor: '#111', borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
   btnText: { color: '#fff', fontSize: 18, fontWeight: '800' },
   owner: { color: '#BBB', textAlign: 'center', fontSize: 15, fontWeight: '600', padding: 12, marginTop: 8 },
