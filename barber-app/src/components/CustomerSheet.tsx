@@ -142,7 +142,7 @@ export function CustomerSheet({ shopId, customer, onClose, onChanged }: Props) {
               <View style={{ padding: 20, gap: 14 }}>
                 <Field label="שם" value={name} onChangeText={setName} />
                 <Info label="טלפון" value={c.phone} />
-                <Info label="רשום באפליקציה" value={c.registered ? 'כן' : 'לא (קבע תור דרך המספרה או בלי חשבון)'} />
+                <Info label="רשום באפליקציה" value={c.registered ? 'כן' : 'לא (קבע תור דרך העסק או בלי חשבון)'} />
                 <Info label="במאגר מאז" value={fmtDate(new Date(c.created_at))} />
                 <Info label="ביקורים" value={String(c.visits)} />
                 {c.last_visit ? <Info label="ביקור אחרון" value={`${fmtDate(new Date(c.last_visit))}`} /> : null}

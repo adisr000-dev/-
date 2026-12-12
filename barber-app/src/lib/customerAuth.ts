@@ -72,7 +72,7 @@ export async function deviceSignIn(phone: string): Promise<boolean> {
 
 /**
  * הרשמה / כניסה עם שם וטלפון.
- * 'ok' = מחובר. 'pending' = המספר רשום ממכשיר אחר — נשלחה בקשה לאישור המספרה.
+ * 'ok' = מחובר. 'pending' = המספר רשום ממכשיר אחר — נשלחה בקשה לאישור העסק.
  */
 export async function customerEnter(slug: string, name: string, phone: string): Promise<'ok' | 'pending'> {
   const key = await deviceKey();

@@ -15,14 +15,21 @@ function bill(n: number, price: number) {
   return `${n} הודעות × ₪${p.toFixed(2)} = ₪${(n * p).toFixed(2)}`;
 }
 
-const TAGS = '#שם#  #שירות#  #יום#  #שעה#  #צוות#  #עסק#  #תאריך#  #בעוד#';
+// הסבר על כל מילה מיוחדת: בהודעה שנשלחת היא מתחלפת בפרט האמיתי של התור
+const TAG_HELP: [string, string][] = [
+  ['#שם#', 'שם הלקוח'], ['#שירות#', 'השירות שנקבע'], ['#יום#', 'היום (מחר / יום ראשון…)'],
+  ['#תאריך#', 'התאריך'], ['#שעה#', 'שעת התור'], ['#בעוד#', 'כמה זמן נשאר לתור'],
+  ['#צוות#', 'מי מטפל'], ['#עסק#', 'שם העסק'],
+];
 
-// דוגמה איך ההודעה תיראה ללקוח
-function preview(tpl: string, shopName: string, soonMin = 30) {
+type Sample = { service: string; staff: string };
+
+// דוגמה איך ההודעה תיראה ללקוח — עם השירות והצוות של העסק עצמו
+function preview(tpl: string, shopName: string, sample: Sample, soonMin = 30) {
   return tpl
     .replaceAll('#בעוד#', soonMin === 60 ? 'שעה' : 'חצי שעה')
-    .replaceAll('#שם#', 'עדי').replaceAll('#שירות#', 'תספורת גבר').replaceAll('#יום#', 'מחר')
-    .replaceAll('#שעה#', '10:00').replaceAll('#צוות#', 'מתן').replaceAll('#עסק#', shopName).replaceAll('#תאריך#', '9 בדצמבר');
+    .replaceAll('#שם#', 'דנה').replaceAll('#שירות#', sample.service).replaceAll('#יום#', 'מחר')
+    .replaceAll('#שעה#', '10:00').replaceAll('#צוות#', sample.staff).replaceAll('#עסק#', shopName).replaceAll('#תאריך#', '9 בדצמבר');
 }
 
 // חגים, שבת, תזכורות וימים לשמירה ביומן
@@ -41,6 +48,7 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
   const hasChannels = shop.remind_day_channel !== undefined; // רק אחרי 021_reminder_channels.sql
   const [usage, setUsage] = useState<SmsUsage | null>(null);
   const [sender, setSender] = useState('');
+  const [sample, setSample] = useState<Sample>({ service: 'התור', staff: shop.name });
   const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -63,6 +71,14 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
     setSoonMin(shop.remind_soon_min ?? 30);
     setSender(shop.sms_sender ?? shop.phone ?? '');
     loadUsage();
+    // שירות ואיש צוות אמיתיים של העסק, בשביל הדוגמה
+    Promise.all([
+      supabase.from('services').select('name').eq('shop_id', shop.id).order('created_at').limit(1),
+      supabase.from('staff').select('name').eq('shop_id', shop.id).eq('active', true).order('sort').order('created_at').limit(1),
+    ]).then(([sv, st]) => setSample({
+      service: (sv.data?.[0] as { name?: string } | undefined)?.name || 'התור',
+      staff: (st.data?.[0] as { name?: string } | undefined)?.name || shop.name,
+    }));
   }, [shop]);
 
   // 019 שולחים לטלפון של בעל העסק הודעה עם קישור לאימות
@@ -187,11 +203,15 @@ export function ShopRules({ shop, onSaved }: { shop: Shop; onSaved: () => Promis
 
       <View style={styles.sep} />
       <Text style={styles.h}>נוסח התזכורות ללקוחות</Text>
-      <Muted>{`אפשר להשתמש ב: ${TAGS}`}</Muted>
+      <Muted>כותבים את ההודעה פעם אחת. מילים עם # מתחלפות לבד בפרטים של כל תור:</Muted>
+      <View style={{ gap: 2 }}>
+        {TAG_HELP.map(([tag, what]) => <Muted key={tag}>{`${tag} — ${what}`}</Muted>)}
+      </View>
+      <Muted>מתחת לכל הודעה רואים דוגמה איך הלקוח יקבל אותה.</Muted>
       <Field label="יום לפני התור" value={msgDay} onChangeText={setMsgDay} multiline style={{ minHeight: 100, textAlignVertical: 'top' }} />
-      {msgDay.trim() ? <Text style={styles.preview}>{preview(msgDay, shop.name)}</Text> : null}
+      {msgDay.trim() ? <Text style={styles.preview}>{preview(msgDay, shop.name, sample)}</Text> : null}
       <Field label={hasChannels ? `${soonMin === 60 ? 'שעה' : 'חצי שעה'} לפני התור` : 'שעה לפני התור'} value={msgHour} onChangeText={setMsgHour} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
-      {msgHour.trim() ? <Text style={styles.preview}>{preview(msgHour, shop.name, soonMin)}</Text> : null}
+      {msgHour.trim() ? <Text style={styles.preview}>{preview(msgHour, shop.name, sample, soonMin)}</Text> : null}
 
       <Button title="שמירה" onPress={save} loading={saving} />
     </Card>

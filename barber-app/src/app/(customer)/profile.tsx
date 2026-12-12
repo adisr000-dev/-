@@ -35,7 +35,7 @@ export default function Profile() {
 
   async function logout() {
     // בלי אימייל אי אפשר לחזור לאותו חשבון, לכן מזהירים לפני
-    if (!session?.user.email && !(await ask('התנתקות', 'אחרי ההתנתקות התורים שלך לא יופיעו כאן במכשיר (הם נשארים שמורים במספרה). להתנתק?', 'כן, להתנתק'))) return;
+    if (!session?.user.email && !(await ask('התנתקות', 'אחרי ההתנתקות התורים שלך לא יופיעו כאן במכשיר (הם נשארים שמורים בעסק). להתנתק?', 'כן, להתנתק'))) return;
     await supabase.auth.signOut();
     await refresh();
     router.replace('/(customer)');

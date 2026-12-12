@@ -45,7 +45,7 @@ export default function Book() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [editMe, setEditMe] = useState(false);
-  const [guest, setGuest] = useState(false); // הטלפון רשום ממכשיר אחר — התור נקבע, והמכשיר מחכה לאישור המספרה
+  const [guest, setGuest] = useState(false); // הטלפון רשום ממכשיר אחר — התור נקבע, והמכשיר מחכה לאישור העסק
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -187,7 +187,7 @@ export default function Book() {
       const res = await customerEnter(shop!.slug, name, phone);
       if (res === 'pending') {
         setGuest(true);
-        if (needAccount) return 'המספר הזה רשום מטלפון אחר. שלחנו למספרה בקשה לאשר את הטלפון הזה — נסו שוב אחרי האישור.';
+        if (needAccount) return 'המספר הזה רשום מטלפון אחר. שלחנו לעסק בקשה לאשר את הטלפון הזה — נסו שוב אחרי האישור.';
         return null;
       }
       await refresh();
@@ -253,7 +253,7 @@ export default function Book() {
   }
 
 
-  if (notFound) return <Screen><Title>המספרה לא נמצאה</Title><Muted>בדקו את הקישור.</Muted></Screen>;
+  if (notFound) return <Screen><Title>העסק לא נמצא</Title><Muted>בדקו את הקישור.</Muted></Screen>;
   if (!shop) return <Loading />;
 
   if (done && slot && service && moving) {
@@ -264,7 +264,7 @@ export default function Book() {
         <Card>
           <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{service.name}</Text>
           <Muted>{requested ? 'ביקשת לשנות ל' : ''}{dayLabel(slot)} {fmtDate(slot)} בשעה {fmtTime(slot)}</Muted>
-          {requested ? <Muted>התור שלך בשעה הקרובה, לכן השינוי עבר לאישור המספרה. תקבל/י הודעה כשיאשרו. עד אז התור הקודם נשאר.</Muted> : null}
+          {requested ? <Muted>התור שלך בשעה הקרובה, לכן השינוי עבר לאישור העסק. תקבל/י הודעה כשיאשרו. עד אז התור הקודם נשאר.</Muted> : null}
         </Card>
         <Button title="לתורים שלי" onPress={() => router.replace('/(customer)/appointments')} />
       </Screen>
@@ -320,7 +320,7 @@ export default function Book() {
           {!session ? <Muted>צריך להתחבר כדי לשנות תור.</Muted> : null}
           {movingSoon ? (
             <Text style={{ color: '#8A5A00', backgroundColor: '#FFF4D6', borderRadius: 10, padding: 10, fontWeight: '700' }}>
-              התור שלך בטווח של השעה הקרובה — השינוי יעבור לאישור המספרה.
+              התור שלך בטווח של השעה הקרובה — השינוי יעבור לאישור העסק.
             </Text>
           ) : <Muted>בחרו שעה חדשה. התור הקודם יתבטל אוטומטית.</Muted>}
         </Card>
@@ -394,7 +394,7 @@ export default function Book() {
             {waitDone ? (
               <>
                 <Text style={sheet.title}>נרשמתם לרשימת ההמתנה ✓</Text>
-                <Muted>המספרה קיבלה את הבקשה ותחזור אליכם כשמתפנה תור.</Muted>
+                <Muted>העסק קיבל את הבקשה ויחזור אליכם כשמתפנה תור.</Muted>
                 <Button title="סגירה" onPress={() => setWaitOpen(false)} />
               </>
             ) : (
@@ -446,7 +446,7 @@ export default function Book() {
                 </View>
                   {moving ? (
                     <>
-                      {movingSoon ? <Muted>התור בשעה הקרובה — הבקשה תישלח לאישור המספרה.</Muted> : <Muted>התור הקודם ({fmtTime(new Date(moving.starts_at))}) יתבטל.</Muted>}
+                      {movingSoon ? <Muted>התור בשעה הקרובה — הבקשה תישלח לאישור העסק.</Muted> : <Muted>התור הקודם ({fmtTime(new Date(moving.starts_at))}) יתבטל.</Muted>}
                       {error ? <Text style={{ color: colors.danger, fontWeight: '700' }}>{error}</Text> : null}
                       <Button title={movingSoon ? 'שליחת בקשה לשינוי' : 'אישור שינוי התור'} onPress={confirm} loading={sending} />
                     </>

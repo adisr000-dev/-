@@ -52,7 +52,7 @@ function SideMenu({ onClose }: { onClose: () => void }) {
         { icon: 'scissors', label: 'שירותים ומחירים', go: nav('/services'), path: '/services' },
         { icon: 'clock', label: 'שעות עבודה', go: nav('/hours'), path: '/hours' },
         { icon: 'user-plus', label: 'צוות', go: nav('/team'), path: '/team' },
-        { icon: 'home', label: 'פרטי המספרה וגלריה', go: nav('/settings'), path: '/settings' },
+        { icon: 'home', label: 'פרטי העסק וגלריה', go: nav('/settings'), path: '/settings' },
         { icon: 'volume-2', label: 'הודעות ללקוחות', go: nav('/settings') },
       ],
     },
@@ -64,7 +64,7 @@ function SideMenu({ onClose }: { onClose: () => void }) {
         ...(bookingUrl ? [{ icon: 'share-2' as const, label: 'שיתוף קישור לקביעת תור', go: () => { Share.share({ message: bookingUrl }); } }] : []),
         {
           icon: 'log-out', label: 'התנתקות', go: async () => {
-            if (!(await ask('התנתקות', 'להתנתק מחשבון המספרה?', 'התנתקות'))) return;
+            if (!(await ask('התנתקות', 'להתנתק מחשבון העסק?', 'התנתקות'))) return;
             onClose();
             await supabase.auth.signOut();
             await clearShop(); // Torim: בחזרה למסך החיפוש (באפליקציה של עסק אחד — לא משנה כלום)
@@ -88,7 +88,7 @@ function SideMenu({ onClose }: { onClose: () => void }) {
             )}
             <View style={{ flex: 1 }}>
               <Text style={styles.shop} numberOfLines={1}>{shop?.name}</Text>
-              <Text style={styles.sub}>ניהול המספרה</Text>
+              <Text style={styles.sub}>ניהול העסק</Text>
             </View>
             <Pressable onPress={onClose} hitSlop={10}><Feather name="x" size={24} color="#fff" /></Pressable>
           </View>

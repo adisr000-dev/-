@@ -131,7 +131,7 @@ export default function Settings() {
       </Card>
 
       <Card>
-        <Text style={styles.h}>פרטי המספרה</Text>
+        <Text style={styles.h}>פרטי העסק</Text>
         <Field label="כמה מילים עלינו" value={about} onChangeText={setAbout} multiline style={{ height: 100, paddingTop: 12 }} />
         <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         <Field label="וואטסאפ (אם שונה מהטלפון)" value={whatsapp} onChangeText={setWhatsapp} keyboardType="phone-pad" />

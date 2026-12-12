@@ -44,7 +44,7 @@ export const EXAMPLES = [
 ];
 
 export const HELP =
-  'אני עוזר הפקודות של המספרה. אפשר לכתוב לי למשל:\n\n' +
+  'אני עוזר הפקודות של העסק. אפשר לכתוב לי למשל:\n\n' +
   EXAMPLES.map((e) => '• ' + e).join('\n') +
   '\n\nלפני כל שינוי אני מראה מה אעשה ומחכה לאישור שלך.';
 
@@ -401,7 +401,7 @@ export function parse(text: string, ctx: Ctx): Plan {
   if (weekdays.length && (range || isClosed) && !apptVerb && !(isSwap && !hoursTalk)
       && !/(מחר|היום|\d{1,2}\/\d{1,2})/.test(norm(raw))) {
     const st = findStaff(toks, used, ctx);
-    const who = st ? `של ${st.item.name}` : 'של המספרה';
+    const who = st ? `של ${st.item.name}` : 'של העסק';
     const names = weekdays.map((d) => DAYS[d]).join(', ');
     if (isClosed && !range) {
       return { kind: 'hours', staffId: st?.item.id ?? null, days: weekdays, open: false, from: '09:00', to: '19:00',
@@ -533,7 +533,7 @@ export function parse(text: string, ctx: Ctx): Plan {
     let sv = svFound;
     if (!sv && staff) sv = ctx.services.find((s) => s.active && doers(s.id, ctx).some((t) => t.id === staff!.id)) ?? null;
     if (!sv) sv = ctx.services.find((s) => s.active) ?? null;
-    if (!sv) return say('אין עדיין שירותים במספרה.');
+    if (!sv) return say('אין עדיין שירותים בעסק.');
     if (!staff) {
       const d = doers(sv.id, ctx);
       if (d.length === 1 || active.length === 1) staff = d[0] ?? active[0];

@@ -39,7 +39,7 @@ export default function Services() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const categories = [...new Set(['מספרה', 'קליניקה', ...list.map((s) => s.category?.trim()).filter(Boolean)])] as string[];
+  const categories = [...new Set([...(!shop?.business_kind || shop.business_kind === 'barber' ? ['מספרה', 'קליניקה'] : []), ...list.map((s) => s.category?.trim()).filter(Boolean)])] as string[];
   const staffOf = (id: string) => links.filter((l) => l.service_id === id).map((l) => l.staff_id);
   const staffNames = (id: string) => staffForService(id, team.filter((t) => t.active), links).map((t) => t.name).join(', ') || '—';
 

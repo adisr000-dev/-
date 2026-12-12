@@ -29,6 +29,8 @@ export default function BarberLayout() {
   if (loading) return <Loading />;
   if (!session || profile?.role !== 'barber' || !shop) return <Redirect href="/(customer)" />;
   // מנוי שנגמר (אחרי 7 ימי החסד) — ישר למסך "המנוי שלי"
+  // לא מספרה (פיטנס, ציפורניים…) — "העסק" במקום "המספרה". עסק ישן בלי סוג = מספרה
+  const isBarber = !shop.business_kind || shop.business_kind === 'barber';
   const billing = billingState(shop);
   if (billing === 'locked') return <Redirect href="/subscription" />;
   const left = daysLeft(shop.trial_ends_at);
@@ -61,10 +63,10 @@ export default function BarberLayout() {
     >
       <Tabs.Screen name="index" options={{ title: tr('יומן'), tabBarIcon: icon('calendar') }} />
       <Tabs.Screen name="customers" options={{ title: tr('לקוחות'), tabBarIcon: icon('book-open') }} />
-      <Tabs.Screen name="services" options={{ title: tr('שירותים'), tabBarIcon: icon('scissors') }} />
+      <Tabs.Screen name="services" options={{ title: tr('שירותים'), tabBarIcon: icon(isBarber ? 'scissors' : 'list') }} />
       <Tabs.Screen name="hours" options={{ title: tr('שעות'), tabBarIcon: icon('clock') }} />
       <Tabs.Screen name="team" options={{ title: tr('צוות'), tabBarIcon: icon('users') }} />
-      <Tabs.Screen name="settings" options={{ title: tr('המספרה'), tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="settings" options={{ title: isBarber ? tr('המספרה') : tr('העסק'), tabBarIcon: icon('home') }} />
     </Tabs>
     {/* עוזר הפקודות — כפתור צף בכל מסכי המנהל */}
     {feature(shop, 'assistant') ? <AssistantButton /> : null}

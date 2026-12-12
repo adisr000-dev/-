@@ -42,7 +42,7 @@ export default function MyAppointments() {
   // שינוי תור: חוזרים ללוח לבחירת שעה חדשה. בשעה הקרובה — השינוי עובר לאישור המספרה
   async function change(a: MyAppointment) {
     const soon = new Date(a.starts_at).getTime() - Date.now() <= 60 * 60000;
-    if (soon && !(await ask('התור בשעה הקרובה', 'התור שלך בטווח של השעה הקרובה, ולכן השינוי יעבור לאישור המספרה. לבחור שעה חדשה?', 'בחירת שעה', 'חזרה'))) return;
+    if (soon && !(await ask('התור בשעה הקרובה', 'התור שלך בטווח של השעה הקרובה, ולכן השינוי יעבור לאישור העסק. לבחור שעה חדשה?', 'בחירת שעה', 'חזרה'))) return;
     router.push({ pathname: '/book/[slug]', params: { slug: SHOP.slug, move: a.id } });
   }
 
@@ -106,7 +106,7 @@ export default function MyAppointments() {
               const r = lastRequest(a.id);
               if (r?.status === 'pending') {
                 const t = new Date(r.new_starts_at);
-                return <Text style={styles.pending}>⏳ ביקשת לשנות ל{dayLabel(t)} {fmtDate(t)} · {fmtTime(t)} — ממתין לאישור המספרה</Text>;
+                return <Text style={styles.pending}>⏳ ביקשת לשנות ל{dayLabel(t)} {fmtDate(t)} · {fmtTime(t)} — ממתין לאישור העסק</Text>;
               }
               if (r?.status === 'rejected' && Date.now() - new Date(r.created_at).getTime() < 24 * 3600000) {
                 return <Text style={[styles.pending, { color: colors.danger, backgroundColor: '#FBE6EC' }]}>הבקשה לשינוי התור לא אושרה — התור נשאר בשעה הזאת</Text>;
@@ -125,7 +125,7 @@ export default function MyAppointments() {
             </View>
             {bitUrl && Number(a.price) > 0 ? <BitButton url={bitUrl} amount={Number(a.price)} /> : null}
             {a.shop_phone ? (
-              <Button title="התקשרות למספרה" variant="outline" onPress={() => Linking.openURL(`tel:${a.shop_phone}`)} />
+              <Button title="התקשרות לעסק" variant="outline" onPress={() => Linking.openURL(`tel:${a.shop_phone}`)} />
             ) : null}
           </Card>
         );

@@ -82,7 +82,7 @@ function AssistantChat({ onClose }: { onClose: () => void }) {
     setBusy(true);
     const c = ctx.current ?? (await loadCtx());
     setBusy(false);
-    if (!c) return push({ from: 'bot', text: 'לא הצלחתי לטעון את נתוני המספרה. נסה שוב.' });
+    if (!c) return push({ from: 'bot', text: 'לא הצלחתי לטעון את נתוני העסק. נסה שוב.' });
     const plan = parse(t, { ...c, now: new Date() });
     if (plan.kind === 'reply') push({ from: 'bot', text: plan.text });
     else push({ from: 'bot', text: plan.summary, plan, state: 'ask' });
@@ -107,7 +107,7 @@ function AssistantChat({ onClose }: { onClose: () => void }) {
             <View style={styles.head}>
               <Feather name="message-circle" size={22} color="#fff" />
               <View style={{ flex: 1 }}>
-                <Text style={styles.headTitle}>העוזר של המספרה</Text>
+                <Text style={styles.headTitle}>העוזר של העסק</Text>
                 <Text style={styles.headSub}>כתוב מה לעשות — אני אבקש אישור לפני כל שינוי</Text>
               </View>
               <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="סגירה"><Feather name="x" size={24} color="#fff" /></Pressable>

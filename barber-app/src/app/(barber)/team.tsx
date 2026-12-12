@@ -132,7 +132,7 @@ export default function Team() {
           </View>
           <Pressable onPress={() => openHours(m)} style={{ paddingVertical: 4 }}>
             <Text style={{ color: colors.accent, fontWeight: '700' }}>
-              {`🕒 ${hasOwn(m.id) ? 'שעות עבודה אישיות' : 'לפי שעות המספרה'} · ${hoursFor?.id === m.id ? 'סגירה' : 'עריכה'}`}
+              {`🕒 ${hasOwn(m.id) ? 'שעות עבודה אישיות' : 'לפי שעות העסק'} · ${hoursFor?.id === m.id ? 'סגירה' : 'עריכה'}`}
             </Text>
           </Pressable>
           {hoursFor?.id === m.id && (
@@ -148,7 +148,7 @@ export default function Team() {
                   onChange={(w, patch) => setHoursFor({ ...hoursFor, rows: hoursFor.rows.map((r) => (r.weekday === w ? { ...r, ...patch } : r)) })}
                 />
               ) : (
-                <Muted>עובד/ת לפי שעות הפעילות של המספרה (לשונית "שעות").</Muted>
+                <Muted>עובד/ת לפי שעות הפעילות של העסק (לשונית "שעות").</Muted>
               )}
               <Button title="שמירת השעות" onPress={saveHours} loading={savingHours} />
             </View>

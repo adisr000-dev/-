@@ -94,7 +94,7 @@ export default function Login() {
             <Muted>מחכים לאישור…</Muted>
           </View>
         </Card>
-        <Button title="בדיקה עכשיו" variant="outline" onPress={async () => { if (await deviceSignIn(phone)) { setPending(false); finish(); } else notify('עוד לא אושר', 'אפשר להתקשר למספרה כדי שיאשרו מהר.'); }} />
+        <Button title="בדיקה עכשיו" variant="outline" onPress={async () => { if (await deviceSignIn(phone)) { setPending(false); finish(); } else notify('עוד לא אושר', 'אפשר להתקשר לעסק כדי שיאשרו מהר.'); }} />
         {link('יש לי סיסמה מההרשמה הקודמת', 'password')}
       </Screen>
     );

@@ -56,7 +56,7 @@ export default function Hours() {
 
   return (
     <Screen>
-      <Muted>שעות הפעילות של המספרה. אנשי צוות עם שעות אישיות (בלשונית "צוות") עובדים לפי השעות שלהם.</Muted>
+      <Muted>שעות הפעילות של העסק. אנשי צוות עם שעות אישיות (בלשונית "צוות") עובדים לפי השעות שלהם.</Muted>
       <HoursEditor rows={rows} onChange={update} />
       {breaksReady ? <BreaksEditor enabled={breaksOn} breaks={breaks} team={team} onEnabled={setBreaksOn} onChange={setBreaks} /> : null}
       <Button title="שמירה" onPress={save} loading={saving} />
