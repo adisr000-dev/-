@@ -1,8 +1,9 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Chip, Field, Muted } from '../components/ui';
 import { notify } from '../lib/dialog';
+import { TRIAL_DAYS } from '../lib/plans';
 import { PLATFORM_NAME } from '../lib/shop';
 import { friendlyError, supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -54,6 +55,11 @@ export default function Join() {
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         <Text style={styles.h1}>{`אפליקציה לניהול תורים לעסק שלך`}</Text>
         <Muted>{`${PLATFORM_NAME} — יומן תורים, תזכורות אוטומטיות ללקוחות, רשימת לקוחות וקביעת תור בקליק, עם השם והלוגו של העסק שלך. השאירו פרטים ונחזור אליכם.`}</Muted>
+        <Card style={{ gap: 10, alignItems: 'stretch' }}>
+          <Text style={styles.label}>{`רוצים להתחיל עכשיו? פותחים את העסק לבד בכמה דקות — ${TRIAL_DAYS} יום ראשונים בחינם.`}</Text>
+          <Button title="פתיחת עסק עכשיו" onPress={() => router.push('/signup')} />
+        </Card>
+        <Muted>או השאירו פרטים ונחזור אליכם:</Muted>
         <Card style={{ gap: 12 }}>
           <Field label="שם מלא *" value={name} onChangeText={setName} placeholder="ישראל ישראלי" />
           <Field label="טלפון נייד *" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0501234567" />

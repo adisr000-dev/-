@@ -1,12 +1,14 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import Feather from '@expo/vector-icons/Feather';
-import { type ColorValue, View } from 'react-native';
+import { type ColorValue, Pressable, Text, View } from 'react-native';
+import { billingState, daysLeft } from '../../lib/plans';
 import { AssistantButton } from '../../components/AssistantChat';
 import { feature } from '../../lib/currentShop';
 import { MenuButton } from '../../components/SideMenu';
 import { Loading } from '../../components/ui';
 import { useEffect } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../lib/auth';
 import { registerPush } from '../../lib/push';
 import { colors } from '../../lib/theme';
@@ -17,19 +19,35 @@ const icon = (name: keyof typeof Feather.glyphMap) => ({ color }: { color: Color
 
 export default function BarberLayout() {
   const { session, profile, shop, loading } = useAuth();
+  const insets = useSafeAreaInsets();
   // בעל המספרה מקבל התראה כשמישהו נכנס לרשימת ההמתנה
   useEffect(() => {
     if (shop && session && profile?.role === 'barber') registerPush(shop.id, session.user.id);
   }, [shop, session, profile]);
   if (loading) return <Loading />;
   if (!session || profile?.role !== 'barber' || !shop) return <Redirect href="/(customer)" />;
+  // מנוי שנגמר (אחרי 7 ימי החסד) — ישר למסך "המנוי שלי"
+  const billing = billingState(shop);
+  if (billing === 'locked') return <Redirect href="/subscription" />;
+  const left = daysLeft(shop.trial_ends_at);
+  const banner = billing === 'grace' ? 'המנוי הסתיים — בחרו מסלול כדי שהלקוחות ימשיכו לקבוע תורים'
+    : billing === 'trial' && left <= 7 ? `נשארו ${left} ימים לתקופת הניסיון — לבחירת מסלול`
+    : null;
 
   return (
     <View style={{ flex: 1 }}>
+    {banner ? (
+      <Pressable onPress={() => router.push('/subscription')}
+        style={{ backgroundColor: billing === 'grace' ? colors.danger : colors.accent, paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 16 }}>
+        <Text style={{ color: '#fff', fontWeight: '800', textAlign: 'center' }}>{banner}</Text>
+      </Pressable>
+    ) : null}
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
+        // כשיש באנר למעלה הוא כבר מתחת לשורת המצב — הכותרת לא צריכה רווח נוסף
+        ...(banner ? { headerStatusBarHeight: 0 } : {}),
         headerTitleStyle: { fontWeight: '700' },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,

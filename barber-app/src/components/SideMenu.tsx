@@ -56,6 +56,7 @@ function SideMenu({ onClose }: { onClose: () => void }) {
     {
       title: 'עוד',
       items: [
+        ...(shop?.plan ? [{ icon: 'star' as const, label: 'המנוי שלי', go: nav('/subscription') }] : []),
         ...(bookingUrl ? [{ icon: 'share-2' as const, label: 'שיתוף קישור לקביעת תור', go: () => { Share.share({ message: bookingUrl }); } }] : []),
         {
           icon: 'log-out', label: 'התנתקות', go: async () => {

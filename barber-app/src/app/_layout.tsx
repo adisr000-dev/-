@@ -41,6 +41,8 @@ export default function RootLayout() {
         <Stack.Screen name="privacy" options={{ title: 'מדיניות פרטיות' }} />
         <Stack.Screen name="terms" options={{ title: 'תנאי שימוש' }} />
         <Stack.Screen name="join" options={{ title: 'אפליקציה לעסק שלך' }} />
+        <Stack.Screen name="signup" options={{ title: 'פתיחת עסק' }} />
+        <Stack.Screen name="subscription" options={{ title: 'המנוי שלי' }} />
         <Stack.Screen name="platform" options={{ title: 'Torim — ניהול ראשי' }} />
         <Stack.Screen name="book/[slug]" options={{ title: 'קביעת תור' }} />
       </Stack>

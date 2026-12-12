@@ -73,6 +73,11 @@ export type Shop = {
   accent_color?: string | null;
   background_color?: string | null;
   features?: Record<string, unknown> | null;
+  business_kind?: string | null;
+  plan?: 'trial' | 'basic' | 'pro' | 'gold' | null;
+  trial_ends_at?: string | null;
+  paid_until?: string | null;
+  sms_extra?: number;
 };
 
 /** בקשה של לקוח לשנות תור שבשעה הקרובה — מחכה לאישור בעל המספרה */
@@ -215,6 +220,14 @@ const ERRORS: Record<string, string> = {
   BAD_CODE: 'קוד העסק: 3–30 אותיות באנגלית קטנות, ספרות או מקף (למשל matan).',
   BAD_USERNAME: 'שם משתמש: 3–30 אותיות באנגלית, ספרות, נקודה או מקף.',
   BAD_NAME: 'נא למלא שם עסק.',
+  WRONG_CODE: 'קוד האימות לא נכון או שפג תוקפו. אפשר לשלוח קוד חדש.',
+  BAD_NEW_USERNAME: 'שם משתמש: 3–30 אותיות באנגלית קטנות, ספרות או מקף, ומתחיל באות (למשל dana-nails).',
+  PHONE_TAKEN: 'כבר נפתח עסק עם המספר הזה. אפשר להיכנס עם שם המשתמש והסיסמה.',
+  WAIT_MINUTE: 'רגע, קוד כבר נשלח. אפשר לבקש קוד חדש בעוד דקה.',
+  SMS_NOT_READY: 'שליחת SMS עדיין לא מוכנה במערכת. נסו שוב מאוחר יותר.',
+  SHOP_INACTIVE: 'העסק לא זמין כרגע לקביעת תורים אונליין. אפשר לפנות לעסק ישירות.',
+  STORE_NOT_READY: 'הרכישה עדיין לא זמינה. נסו שוב אחרי עדכון האפליקציה.',
+  PLAN_STAFF_LIMIT: 'הגעתם למספר אנשי הצוות במסלול שלכם. אפשר לשדרג מסלול במסך "המנוי שלי".',
   NEEDS_APPROVAL: 'התור בשעה הקרובה — השינוי צריך אישור של המספרה.',
   'appointments_staff_id_tstzrange_excl': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
   'exclusion constraint': 'השעה הזו כבר תפוסה אצל איש הצוות הזה.',
