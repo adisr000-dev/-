@@ -4,7 +4,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 import { Text } from '../../components/T';
+import Feather from '@expo/vector-icons/Feather';
 import { AnnouncementsEditor } from '../../components/Announcements';
+import { THEMES } from '../../lib/businessKinds';
 import { ShopRules } from '../../components/ShopRules';
 import { Button, Card, Field, Muted, Screen, Title } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
@@ -76,6 +78,20 @@ export default function Settings() {
     loadGallery();
   }
 
+  // ערכת צבעים: נשמרת מיד בלחיצה, והאפליקציה מתעדכנת לצבעים החדשים
+  async function pickTheme(t: (typeof THEMES)[number]) {
+    try {
+      setBusy('theme:' + t.id);
+      await save({ primary_color: t.primary, accent_color: t.accent, background_color: t.bg });
+    } catch (e) {
+      notify('שגיאה', friendlyError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  const same = (a?: string | null, b?: string) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
+  const themeId = THEMES.find((t) => same(shop.primary_color, t.primary) && same(shop.accent_color, t.accent) && same(shop.background_color, t.bg))?.id;
+
   async function saveDetails() {
     try {
       const bitUrl = bit.trim();
@@ -110,6 +126,27 @@ export default function Settings() {
         </View>
       </Card>
 
+      <Card>
+        <Text style={styles.h}>צבעי העסק</Text>
+        <Muted>כך הלקוחות רואים את העסק באפליקציה. לחיצה על צבע שומרת אותו מיד.</Muted>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, justifyContent: 'center' }}>
+          {THEMES.map((t) => (
+            <Pressable key={t.id} onPress={() => pickTheme(t)} disabled={!!busy} style={{ alignItems: 'center', gap: 6, width: 84 }}
+              accessibilityRole="button" accessibilityLabel={`ערכת צבעים ${t.label}`} accessibilityState={{ selected: themeId === t.id }}>
+              <View style={[styles.swatch, { backgroundColor: t.bg, borderColor: themeId === t.id ? t.primary : colors.border }]}>
+                <View style={[styles.swatchTop, { backgroundColor: t.primary }]} />
+                <View style={[styles.swatchDot, { backgroundColor: t.accent }]} />
+                {themeId === t.id || busy === 'theme:' + t.id ? (
+                  <View style={styles.swatchCheck}>
+                    {busy === 'theme:' + t.id ? <Text style={{ color: '#fff' }}>…</Text> : <Feather name="check" size={14} color="#fff" />}
+                  </View>
+                ) : null}
+              </View>
+              <Text style={{ fontSize: 13, color: colors.text }}>{t.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Card>
       <Card>
         <Text style={styles.h}>גלריית עבודות</Text>
         <Muted>לחיצה על ה-X מוחקת תמונה.</Muted>
@@ -170,6 +207,10 @@ function ImageSlot({ label, url, round, loading, onPress }: { label: string; url
 const styles = {
   h: { fontSize: 18, fontWeight: '800' as const, color: colors.text },
   thumb: { width: 72, height: 72, borderRadius: 10 },
+  swatch: { width: 64, height: 64, borderRadius: 32, borderWidth: 3, overflow: 'hidden' as const, alignItems: 'center' as const, justifyContent: 'center' as const },
+  swatchTop: { position: 'absolute' as const, top: 0, left: 0, right: 0, height: 28 },
+  swatchDot: { position: 'absolute' as const, bottom: 10, width: 16, height: 16, borderRadius: 8 },
+  swatchCheck: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center' as const, justifyContent: 'center' as const },
   del: {
     position: 'absolute' as const, top: -6, left: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: '#C0392B',
     alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2, borderColor: '#fff',
