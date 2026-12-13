@@ -19,7 +19,7 @@ export const PRODUCT_IDS: Record<Product, string> = {
 // המפתחות הציבוריים של RevenueCat (מותר שיהיו בקוד; הם לא סודיים)
 const KEYS = {
   ios: process.env.EXPO_PUBLIC_RC_IOS_KEY || 'appl_PclQbSIomdvGtFMXvfTKbEvUQEV',
-  android: process.env.EXPO_PUBLIC_RC_ANDROID_KEY ?? '',
+  android: process.env.EXPO_PUBLIC_RC_ANDROID_KEY || 'goog_rJElJXOvYvKQxGaCRZoHENGygej',
 };
 
 type RC = typeof import('react-native-purchases').default;
