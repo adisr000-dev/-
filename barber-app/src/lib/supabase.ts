@@ -197,6 +197,7 @@ export type Appointment = {
   ends_at: string;
   status: 'booked' | 'cancelled';
   kind: 'booking' | 'block';
+  created_at?: string; // מתי התור נקבע
 };
 
 const ERRORS: Record<string, string> = {

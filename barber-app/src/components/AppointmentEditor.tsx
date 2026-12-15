@@ -400,6 +400,11 @@ export function AppointmentEditor({ target, shopId, team, services, links, durs,
             <Feather name="x" size={24} color={colors.text} />
           </Pressable>
         </View>
+        {/* מתי התור נקבע (תאריך ושעה) */}
+        {existing?.kind === 'booking' && existing.created_at ? (() => {
+          const c = new Date(existing.created_at);
+          return <Muted style={{ textAlign: 'center', marginTop: -6, marginBottom: 6 }}>{`נקבע ב-${fmtDate(c)} ${c.getFullYear()} בשעה ${fmtMin(minutesOfDay(c))}`}</Muted>;
+        })() : null}
 
         {/* כפתור השמירה קבוע למעלה — לא צריך לגלול עד הסוף */}
         <View style={styles.saveBar}>
