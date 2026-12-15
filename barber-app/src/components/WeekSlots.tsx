@@ -5,7 +5,6 @@ import { addDays, DAY_LETTERS, fmtTime, minutesOfDay, monthName, toMin, type Sta
 import { holidayOf, withHoliday, type HolidayRules } from '../lib/holidays';
 import type { WorkingHours } from '../lib/supabase';
 import { colors, themed } from '../lib/theme';
-import { Muted } from './ui';
 
 type Props = {
   start: Date; // יום ראשון של השבוע
@@ -16,10 +15,11 @@ type Props = {
   onPrev?: () => void;
   onNext?: () => void;
   rules?: HolidayRules; // חגים וערבי חג של העסק
+  current?: boolean; // השבוע הנוכחי (לנוסח של "אין תורים")
 };
 
 // לוח שבועי ללקוח: עמודה לכל יום, שורה לכל שעה. משבצת צבועה = תור פנוי
-export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNext, rules }: Props) {
+export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNext, rules, current }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const end = days[6];
   const today = new Date();
@@ -48,23 +48,33 @@ export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNex
         <NavButton icon="chevron-left" onPress={onNext} />
       </View>
 
+      {/* כותרת: שם החודש מעל עמודת השעות, ולכל יום — האות והתאריך בגדול */}
       <View style={styles.row}>
-        <View style={styles.timeCol} />
+        <View style={[styles.timeCol, styles.headCell]}>
+          <Text style={styles.month} numberOfLines={1} adjustsFontSizeToFit>{monthName(start)}</Text>
+        </View>
         {days.map((d, i) => {
           const isToday = d.getTime() === today.getTime();
           return (
-            <View key={i} style={[styles.head, !isOpen(d) && styles.closedHead]}>
-              <Text style={[styles.headDay, isToday && { color: colors.accent }]}>{DAY_LETTERS[d.getDay()]}</Text>
-              <Text style={[styles.headDate, isToday && { color: colors.accent }]}>{d.getDate()}</Text>
-              {holidayOf(d) ? <Text style={styles.holiday} numberOfLines={2}>{holidayOf(d)!.name}</Text> : null}
+            <View key={i} style={[styles.head, styles.headCell, !isOpen(d) && styles.closedHead, isToday && styles.todayHead]}>
+              <Text style={[styles.headDate, isToday && { color: colors.primaryText }]}>{d.getDate()}</Text>
+              <Text style={[styles.headDay, isToday && { color: colors.primaryText }]}>{DAY_LETTERS[d.getDay()]}</Text>
+              {holidayOf(d) ? <Text style={[styles.holiday, isToday && { color: colors.primaryText }]} numberOfLines={2}>{holidayOf(d)!.name}</Text> : null}
             </View>
           );
         })}
       </View>
 
       {rows.length === 0 ? (
-        <View style={{ padding: 20, alignItems: 'center' }}>
-          <Muted>אין תורים פנויים בשבוע הזה. נסו את השבוע הבא ←</Muted>
+        // אין תורים פנויים: הודעה בולטת וכפתור שעובר לשבוע הבא
+        <View style={styles.empty}>
+          <Text style={styles.emptyText}>{current ? 'אין תורים פנויים לשבוע הקרוב' : 'אין תורים פנויים בשבוע הזה'}</Text>
+          {onNext ? (
+            <Pressable onPress={onNext} style={styles.emptyBtn} accessibilityRole="button">
+              <Text style={styles.emptyBtnText}>קפוץ לשבוע הבא</Text>
+              <Feather name="chevron-left" size={20} color={colors.primaryText} />
+            </Pressable>
+          ) : null}
         </View>
       ) : (
         rows.map((m) => (
@@ -74,13 +84,14 @@ export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNex
             </View>
             {days.map((d, i) => {
               const slot = slots[i]?.find((s) => minutesOfDay(s.start) === m);
-              if (!isOpenAt(d, m)) return <View key={i} style={[styles.cell, styles.closed]} />;
-              if (!slot) return <View key={i} style={styles.cell} />;
+              if (!isOpenAt(d, m)) return <View key={i} style={styles.cell}><View style={styles.closed} /></View>;
+              if (!slot) return <View key={i} style={styles.cell}><View style={styles.busy} /></View>;
               const on = selected?.getTime() === slot.start.getTime();
               return (
-                <Pressable key={i} onPress={() => onPick(slot)} style={styles.cell} hitSlop={2}>
+                <Pressable key={i} onPress={() => onPick(slot)} style={styles.cell} hitSlop={2}
+                  accessibilityRole="button" accessibilityLabel={`${DAY_LETTERS[d.getDay()]} ${d.getDate()} בשעה ${fmtTime(slot.start)}, פנוי`}>
                   <View style={[styles.free, on && styles.freeOn]}>
-                    <Text style={[styles.freeText, on && { color: colors.primaryText }]}>{fmtTime(slot.start)}</Text>
+                    <Text style={[styles.freeText, on && { color: colors.primaryText }]}>{on ? '✓' : 'פנוי'}</Text>
                   </View>
                 </Pressable>
               );
@@ -100,23 +111,31 @@ function NavButton({ icon, onPress }: { icon: 'chevron-right' | 'chevron-left'; 
   );
 }
 
-const ROW_H = 36;
+const ROW_H = 48;
 const styles = themed(() => StyleSheet.create({
   holiday: { fontSize: 9, fontWeight: '700', color: colors.accent, textAlign: 'center' },
-  wrap: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 8, gap: 2 },
+  wrap: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 6, gap: 3 },
   nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 4 },
-  navBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
-  range: { fontSize: 17, fontWeight: '800', color: colors.text },
-  row: { flexDirection: 'row', alignItems: 'stretch' },
-  timeCol: { width: 44, justifyContent: 'center', alignItems: 'center' },
-  timeText: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  head: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10 },
-  closedHead: { opacity: 0.4 },
-  headDay: { fontSize: 13, fontWeight: '700', color: colors.muted },
-  headDate: { fontSize: 17, fontWeight: '800', color: colors.text },
-  cell: { flex: 1, height: ROW_H, padding: 2 },
-  closed: { backgroundColor: colors.bg, borderRadius: 6, margin: 2 },
-  free: { flex: 1, borderRadius: 8, backgroundColor: colors.accent + '33', alignItems: 'center', justifyContent: 'center' },
-  freeOn: { backgroundColor: colors.primary },
-  freeText: { fontSize: 11, fontWeight: '700', color: colors.text },
+  navBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg },
+  range: { fontSize: 18, fontWeight: '800', color: colors.text },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: 3 },
+  timeCol: { width: 52, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg, borderRadius: 8 },
+  timeText: { fontSize: 15, color: colors.text, fontWeight: '800' },
+  headCell: { minHeight: 58, paddingVertical: 6 },
+  month: { fontSize: 13, fontWeight: '800', color: colors.text, paddingHorizontal: 2 },
+  head: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: colors.bg },
+  todayHead: { backgroundColor: colors.primary },
+  closedHead: { opacity: 0.45 },
+  headDate: { fontSize: 20, fontWeight: '900', color: colors.text },
+  headDay: { fontSize: 15, fontWeight: '800', color: colors.muted },
+  cell: { flex: 1, height: ROW_H },
+  closed: { flex: 1, backgroundColor: colors.bg, borderRadius: 8, opacity: 0.6 },
+  busy: { flex: 1, backgroundColor: colors.bg, borderRadius: 8 },
+  free: { flex: 1, borderRadius: 8, backgroundColor: colors.accent + '40', borderWidth: 1, borderColor: colors.accent + '99', alignItems: 'center', justifyContent: 'center' },
+  freeOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  freeText: { fontSize: 13, fontWeight: '800', color: colors.text },
+  empty: { margin: 8, padding: 16, gap: 12, borderRadius: 14, backgroundColor: '#FFF6D6', borderWidth: 1, borderColor: '#F0DFA0', alignItems: 'center' },
+  emptyText: { fontSize: 17, fontWeight: '800', color: '#5C4A00', textAlign: 'center' },
+  emptyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.primary, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 22 },
+  emptyBtnText: { fontSize: 16, fontWeight: '800', color: colors.primaryText },
 }));

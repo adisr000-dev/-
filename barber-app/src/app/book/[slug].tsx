@@ -163,15 +163,7 @@ export default function Book() {
 
   const thisWeek = weekStart(new Date());
 
-  // אם בשבוע הנוכחי כבר אין תורים פנויים (למשל ביום שישי), קופצים לשבוע הבא
-  const autoJumped = useRef(false);
-  useEffect(() => {
-    if (autoJumped.current || !service || !member || !hours.length || week.getTime() !== thisWeek.getTime()) return;
-    if (weekSlots.length && weekSlots.every((d) => d.length === 0)) {
-      autoJumped.current = true;
-      setWeek(addDays(thisWeek, 7));
-    }
-  }, [weekSlots, service, member, hours, week, thisWeek]);
+  // אין תורים בשבוע הנוכחי: הלוח מציג הודעה וכפתור "קפוץ לשבוע הבא" (בלי קפיצה אוטומטית)
   const canPrev = week > thisWeek;
   const canNext = addDays(week, 7) <= addDays(new Date(), 60);
 
@@ -378,6 +370,7 @@ export default function Book() {
             onPick={(p) => { setError(''); setPicked(p); }}
             onPrev={canPrev ? () => { setWeek(addDays(week, -7)); setSlot(null); } : undefined}
             onNext={canNext ? () => { setWeek(addDays(week, 7)); setSlot(null); } : undefined}
+            current={week.getTime() === thisWeek.getTime()}
           />
           {feature(shop, 'waitlist') && <Pressable onPress={() => { setError(''); setWaitDone(false); setWaitDay('week'); setWaitOpen(true); }} style={sheet.waitLink}>
             <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>לא מצאתם תור שמתאים?</Text>
