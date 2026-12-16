@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Text } from '../components/T';
@@ -17,7 +17,8 @@ import { notify } from '../lib/dialog';
 
 export default function Admin() {
   const { refresh, loading, profile, shop, isPlatformAdmin } = useAuth();
-  const [username, setUsername] = useState('');
+  const { u } = useLocalSearchParams<{ u?: string }>();
+  const [username, setUsername] = useState(typeof u === 'string' ? u : '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -43,9 +44,9 @@ export default function Admin() {
     <Screen>
       <Title>{IS_MULTI ? `${PLATFORM_NAME} לבעלי עסקים` : `ניהול ${SHOP.name}`}</Title>
       <Muted>{IS_MULTI ? 'כניסה עם שם המשתמש והסיסמה שקיבלתם.' : 'כניסה לבעל העסק בלבד.'}</Muted>
-      <Field label="שם משתמש" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
-      <Field label="סיסמה" value={password} onChangeText={setPassword} secureTextEntry />
-      <Button title="כניסה" onPress={submit} loading={busy} />
+      <Field label="שם משתמש · Username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" />
+      <Field label="סיסמה · Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="password" textContentType="password" />
+      <Button title="כניסה · Sign in" onPress={submit} loading={busy} />
       {IS_MULTI && SAAS_LIVE ? (
         <Pressable onPress={() => router.push('/signup')} style={styles.signup}>
           <Text style={styles.signupTitle}>אין לך עדיין חשבון?</Text>

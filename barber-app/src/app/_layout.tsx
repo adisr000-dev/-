@@ -35,6 +35,7 @@ export default function RootLayout() {
         <Stack.Screen name="pick" options={{ headerShown: false }} />
         <Stack.Screen name="privacy" options={{ title: tr('מדיניות פרטיות') }} />
         <Stack.Screen name="terms" options={{ title: tr('תנאי שימוש') }} />
+        <Stack.Screen name="support" options={{ title: tr('תמיכה') }} />
         <Stack.Screen name="join" options={{ title: tr('אפליקציה לעסק שלך') }} />
         <Stack.Screen name="signup" options={{ title: tr('פתיחת עסק') }} />
         <Stack.Screen name="subscription" options={{ title: tr('המנוי שלי') }} />

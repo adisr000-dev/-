@@ -4,7 +4,9 @@ import type { Shop } from './supabase';
 import { supabase } from './supabase';
 
 // כניסת בעל עסק עם שם משתמש (או אימייל) וסיסמה. מחזיר לאן לנווט אחרי הכניסה.
-export async function ownerSignIn(username: string, password: string): Promise<'/(barber)' | '/platform'> {
+export async function ownerSignIn(rawUsername: string, password: string): Promise<'/(barber)' | '/platform'> {
+  // רווחים ואות גדולה שהמקלדת מוסיפה (למשל באייפד) לא יפילו את הכניסה
+  const username = rawUsername.includes('@') ? rawUsername.trim() : rawUsername.trim().toLowerCase();
   let email = toEmail(username);
   if (IS_MULTI && !username.includes('@')) {
     const { data: e } = await supabase.rpc('owner_email', { p_username: username.trim() });

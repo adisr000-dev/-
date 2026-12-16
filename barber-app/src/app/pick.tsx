@@ -90,13 +90,16 @@ export default function Pick() {
         </View>
 
         <Pressable onPress={() => router.push('/admin')} hitSlop={10}>
-          <Text style={styles.owner}>כניסה לבעלי עסקים</Text>
+          <Text style={styles.owner}>כניסה לבעלי עסקים · Business login</Text>
         </Pressable>
         <Pressable onPress={() => router.push('/privacy')} hitSlop={10}>
           <Text style={[styles.owner, { fontSize: 13, opacity: 0.6 }]}>מדיניות פרטיות</Text>
         </Pressable>
         <Pressable onPress={() => router.push('/terms')} hitSlop={10}>
           <Text style={[styles.owner, { fontSize: 13, opacity: 0.6 }]}>תנאי שימוש</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/support')} hitSlop={10}>
+          <Text style={[styles.owner, { fontSize: 13, opacity: 0.6 }]}>תמיכה ויצירת קשר</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>

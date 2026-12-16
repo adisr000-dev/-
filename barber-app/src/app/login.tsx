@@ -41,6 +41,11 @@ export default function Login() {
   const asOwner = mode !== 'enter' && !ownerName.includes('@') && looksLikeUsername(ownerName);
 
   async function submit() {
+    // בעל עסק שהקליד שם משתמש (למשל demo) בשדה הטלפון בכניסה הרגילה — שולחים אותו למסך כניסת בעלי העסקים
+    if (mode === 'enter' && looksLikeUsername(phone)) {
+      router.push({ pathname: '/admin', params: { u: phone.trim() } });
+      return;
+    }
     if (asOwner) {
       if (!password) return notify('בדקו את הפרטים', 'נא למלא סיסמה.');
       setBusy(true);
@@ -112,16 +117,16 @@ export default function Login() {
       {mode === 'email' ? (
         <Field label="אימייל או שם משתמש" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       ) : (
-        <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
+        <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" autoCapitalize="none" autoCorrect={false} />
       )}
       {mode !== 'enter' && (
-        <Field label="סיסמה" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+        <Field label="סיסמה" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" autoCapitalize="none" autoCorrect={false} />
       )}
       <Button title="כניסה" onPress={submit} loading={busy} />
       {mode === 'enter' ? link('נרשמתי בעבר עם סיסמה', 'password') : link('חזרה לכניסה עם שם וטלפון', 'enter')}
       {mode === 'password' && link('נרשמתי בעבר עם אימייל', 'email')}
       <Pressable onPress={() => router.push('/admin')} hitSlop={10}>
-        <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '700', padding: 8 }}>בעלי עסקים? כניסה לניהול העסק</Text>
+        <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '700', padding: 8 }}>בעלי עסקים? כניסה לניהול העסק · Business login</Text>
       </Pressable>
     </Screen>
   );
