@@ -89,8 +89,9 @@ export default function Pick() {
           </Pressable>
         </View>
 
-        <Pressable onPress={() => router.push('/admin')} hitSlop={10}>
-          <Text style={styles.owner}>כניסה לבעלי עסקים · Business login</Text>
+        <Pressable onPress={() => router.push('/admin')} style={styles.ownerBtn} accessibilityRole="button" accessibilityLabel="Business login">
+          <Text style={styles.ownerBtnText}>💼  כניסה לבעלי עסקים</Text>
+          <Text style={styles.ownerBtnSub}>Business owner login</Text>
         </Pressable>
         <Pressable onPress={() => router.push('/privacy')} hitSlop={10}>
           <Text style={[styles.owner, { fontSize: 13, opacity: 0.6 }]}>מדיניות פרטיות</Text>
@@ -124,5 +125,8 @@ const styles = StyleSheet.create({
   shopName: { fontSize: 18, fontWeight: '800', color: '#111', textAlign: START },
   btn: { backgroundColor: '#111', borderRadius: 16, paddingVertical: 16, alignItems: 'center' },
   btnText: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  ownerBtn: { marginTop: 14, borderWidth: 2, borderColor: '#C9A24B', borderRadius: 16, paddingVertical: 14, alignItems: 'center', gap: 2 },
+  ownerBtnText: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  ownerBtnSub: { color: '#C9A24B', fontSize: 15, fontWeight: '700' },
   owner: { color: '#BBB', textAlign: 'center', fontSize: 15, fontWeight: '600', padding: 12, marginTop: 8 },
 });
