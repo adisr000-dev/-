@@ -1,4 +1,5 @@
 import { BitButton } from '../../components/BitButton';
+import Feather from '@expo/vector-icons/Feather';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image } from 'expo-image';
@@ -371,10 +372,16 @@ export default function Book() {
             onPrev={canPrev ? () => { setWeek(addDays(week, -7)); setSlot(null); } : undefined}
             onNext={canNext ? () => { setWeek(addDays(week, 7)); setSlot(null); } : undefined}
             current={week.getTime() === thisWeek.getTime()}
+            onWaitlist={feature(shop, 'waitlist') ? () => { setError(''); setWaitDone(false); setWaitDay('week'); setWaitOpen(true); } : undefined}
           />
-          {feature(shop, 'waitlist') && <Pressable onPress={() => { setError(''); setWaitDone(false); setWaitDay('week'); setWaitOpen(true); }} style={sheet.waitLink}>
+          {/* בכל שבוע: כפתור ברור לרשימת ההמתנה */}
+          {feature(shop, 'waitlist') && <Pressable onPress={() => { setError(''); setWaitDone(false); setWaitDay('week'); setWaitOpen(true); }} style={sheet.waitLink} accessibilityRole="button">
             <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>לא מצאתם תור שמתאים?</Text>
-            <Muted>הצטרפו לרשימת ההמתנה — נעדכן אתכם כשמתפנה תור</Muted>
+            <Muted>נעדכן אתכם כשמתפנה תור</Muted>
+            <View style={sheet.waitBtn}>
+              <Feather name="bell" size={18} color={colors.primaryText} />
+              <Text style={{ fontSize: 16, fontWeight: '800', color: colors.primaryText }}>הצטרפות לרשימת ההמתנה</Text>
+            </View>
           </Pressable>}
         </Section>
       )}
@@ -524,7 +531,8 @@ const sheet = themed(() => StyleSheet.create({
   me: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingHorizontal: 4 },
   meText: { fontSize: 13, color: colors.muted, flexShrink: 1 },
   meEdit: { fontSize: 13, fontWeight: '700', color: colors.text, textDecorationLine: 'underline' },
-  waitLink: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed', padding: 14, gap: 2 },
+  waitLink: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 6, alignItems: 'center' },
+  waitBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.primary, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 22, marginTop: 4 },
 }));
 
 // מקבץ שירותים לפי קטגוריה, בסדר שבו הקטגוריות מופיעות

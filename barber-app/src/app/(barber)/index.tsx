@@ -1,9 +1,10 @@
 import Feather from '@expo/vector-icons/Feather';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { breaksOn, type ShopBreak } from '../../lib/breaks';
 import { holidayOf, withHoliday } from '../../lib/holidays';
-import { Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '../../components/T';
 import { AppointmentEditor, atMinute, type EditorTarget } from '../../components/AppointmentEditor';
 import { MonthPicker } from '../../components/MonthPicker';
@@ -29,6 +30,12 @@ const TIME_W = 52;
 const LANE_W = 62; // רוחב עמודה של איש צוות בשבועי + "כולם"
 const LANE_COLORS = ['#2563EB', '#DB2777', '#D97706', '#7C3AED', '#059669', '#DC2626'];
 
+type WaitEntry = { id: string; customer_name: string; service_name: string; from_date: string; to_date: string; created_at: string };
+const waitDates = (w: WaitEntry) => {
+  const a = new Date(`${w.from_date}T00:00:00`), b = new Date(`${w.to_date}T00:00:00`);
+  return w.from_date === w.to_date ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`;
+};
+
 export default function Calendar() {
   const { shop } = useAuth();
   const [mode, setMode] = useState<'week' | 'day'>('week');
@@ -53,6 +60,18 @@ export default function Calendar() {
   const [waitOpen, setWaitOpen] = useState(false);
   const [waitCount, setWaitCount] = useState(0);
   const [requests, setRequests] = useState<RescheduleRequest[]>([]);
+  // חלון קופץ כשמישהו חדש נכנס לרשימת ההמתנה (פעם אחת לכל בקשה, נשמר במכשיר)
+  const [newWait, setNewWait] = useState<WaitEntry[]>([]);
+  const announceWaitlist = useCallback(async (shopId: string, waiting: WaitEntry[]) => {
+    const key = `torim-wait-seen-${shopId}`;
+    let seen: string[] | null = null;
+    try { const raw = await AsyncStorage.getItem(key); seen = raw ? JSON.parse(raw) : null; } catch { /* אין שמור */ }
+    const ids = waiting.map((w) => w.id);
+    // בפעם הראשונה במכשיר לא מציפים בכל הרשימה הקיימת: רק מי שנכנס ב-24 השעות האחרונות
+    const fresh = waiting.filter((w) => seen ? !seen.includes(w.id) : Date.now() - new Date(w.created_at).getTime() < 86400000);
+    await AsyncStorage.setItem(key, JSON.stringify(ids)).catch(() => {});
+    if (fresh.length) setNewWait(fresh);
+  }, []);
   const [devices, setDevices] = useState<{ id: string; name: string; phone: string; created_at: string }[]>([]); // לקוחות שנכנסים מטלפון חדש // לקוחות שמבקשים לשנות תור בשעה הקרובה
 
   // הגעה מתפריט הצד או מכרטיס לקוח: פתיחת רשימת ההמתנה / תור חדש ללקוח
@@ -113,15 +132,17 @@ export default function Calendar() {
     const ids = list.map((a) => a.id);
     const [nt, wl, rq, dv] = await Promise.all([
       ids.length ? supabase.from('appointment_notes').select('appointment_id, note').in('appointment_id', ids) : Promise.resolve({ data: [] }),
-      supabase.from('waitlist').select('id', { count: 'exact', head: true })
-        .eq('shop_id', shop.id).eq('status', 'waiting').gte('to_date', isoDate(new Date())),
+      supabase.from('waitlist').select('id, customer_name, service_name, from_date, to_date, created_at')
+        .eq('shop_id', shop.id).eq('status', 'waiting').gte('to_date', isoDate(new Date())).order('created_at'),
       supabase.from('reschedule_requests').select('*').eq('shop_id', shop.id).eq('status', 'pending').order('created_at'),
       supabase.from('device_requests').select('id, name, phone, created_at').eq('shop_id', shop.id).eq('status', 'pending').order('created_at'),
     ]);
     setDevices(dv.error ? [] : ((dv.data as { id: string; name: string; phone: string; created_at: string }[]) ?? []));
     setRequests(rq.error ? [] : ((rq.data as RescheduleRequest[]) ?? []));
     setNotes(Object.fromEntries(((nt.data as { appointment_id: string; note: string }[]) ?? []).map((n) => [n.appointment_id, n.note])));
-    setWaitCount(wl.count ?? 0);
+    const waiting = (wl.data as WaitEntry[] | null) ?? [];
+    setWaitCount(waiting.length);
+    announceWaitlist(shop.id, waiting);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop, from.getTime(), to.getTime()]);
 
@@ -559,6 +580,26 @@ export default function Calendar() {
         onClose={() => { setWaitOpen(false); load(); }}
         onBook={(c, day) => { setWaitOpen(false); setEditor({ start: atMinute(day, 9 * 60), staffId: who ?? lanes[0]?.id ?? null, customer: c }); }}
       />
+      {/* חלון קופץ: נכנסו לקוחות חדשים לרשימת ההמתנה */}
+      <Modal visible={newWait.length > 0} transparent animationType="fade" onRequestClose={() => setNewWait([])}>
+        <View style={styles.popWrap}>
+          <View style={styles.pop}>
+            <Text style={styles.popTitle}>🔔 {newWait.length === 1 ? 'לקוח חדש ברשימת ההמתנה' : `${newWait.length} לקוחות חדשים ברשימת ההמתנה`}</Text>
+            {newWait.slice(0, 5).map((w) => (
+              <Text key={w.id} style={styles.popLine}>{`${w.customer_name}${w.service_name ? ` · ${w.service_name}` : ''} · ${waitDates(w)}`}</Text>
+            ))}
+            {newWait.length > 5 ? <Muted>{`ועוד ${newWait.length - 5}…`}</Muted> : null}
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+              <Pressable style={[styles.requestBtn, { backgroundColor: colors.primary }]} onPress={() => { setNewWait([]); setWaitOpen(true); }}>
+                <Text style={styles.requestBtnText}>לרשימת ההמתנה</Text>
+              </Pressable>
+              <Pressable style={[styles.requestBtn, { backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border }]} onPress={() => setNewWait([])}>
+                <Text style={[styles.requestBtnText, { color: colors.text }]}>אחר כך</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <AppointmentEditor
         target={editor}
         shopId={shop.id}
@@ -667,6 +708,10 @@ const styles = themed(() => StyleSheet.create({
   requestText: { fontSize: 14, color: '#5C3D00', textAlign: START },
   requestBtn: { flex: 1, borderRadius: 10, paddingVertical: 9, alignItems: 'center' },
   requestBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+  popWrap: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  pop: { width: '100%', maxWidth: 420, backgroundColor: colors.card, borderRadius: 18, padding: 20, gap: 8 },
+  popTitle: { fontSize: 18, fontWeight: '800', color: colors.text, textAlign: START },
+  popLine: { fontSize: 15, color: colors.text, textAlign: START },
   waitCount: { minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   quarter: { fontSize: 12, color: colors.muted, fontWeight: '600' },
   dayCol: { flex: 1, position: 'relative', borderRightWidth: 2.5, borderColor: '#5FA578' },

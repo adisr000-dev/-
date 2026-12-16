@@ -16,10 +16,11 @@ type Props = {
   onNext?: () => void;
   rules?: HolidayRules; // חגים וערבי חג של העסק
   current?: boolean; // השבוע הנוכחי (לנוסח של "אין תורים")
+  onWaitlist?: () => void; // פתיחת חלון רשימת ההמתנה (אם העסק הפעיל אותה)
 };
 
 // לוח שבועי ללקוח: עמודה לכל יום, שורה לכל שעה. משבצת צבועה = תור פנוי
-export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNext, rules, current }: Props) {
+export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNext, rules, current, onWaitlist }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   const end = days[6];
   const today = new Date();
@@ -73,6 +74,12 @@ export function WeekSlots({ start, hours, slots, selected, onPick, onPrev, onNex
             <Pressable onPress={onNext} style={styles.emptyBtn} accessibilityRole="button">
               <Text style={styles.emptyBtnText}>קפוץ לשבוע הבא</Text>
               <Feather name="chevron-left" size={20} color={colors.primaryText} />
+            </Pressable>
+          ) : null}
+          {onWaitlist ? (
+            <Pressable onPress={onWaitlist} style={styles.waitBtn} accessibilityRole="button">
+              <Feather name="bell" size={18} color={colors.text} />
+              <Text style={styles.waitBtnText}>הצטרפות לרשימת ההמתנה</Text>
             </Pressable>
           ) : null}
         </View>
@@ -138,4 +145,6 @@ const styles = themed(() => StyleSheet.create({
   emptyText: { fontSize: 17, fontWeight: '800', color: '#5C4A00', textAlign: 'center' },
   emptyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.primary, borderRadius: 24, paddingVertical: 12, paddingHorizontal: 22 },
   emptyBtnText: { fontSize: 16, fontWeight: '800', color: colors.primaryText },
+  waitBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.card, borderRadius: 24, borderWidth: 1, borderColor: colors.border, paddingVertical: 11, paddingHorizontal: 20 },
+  waitBtnText: { fontSize: 15, fontWeight: '800', color: colors.text },
 }));
