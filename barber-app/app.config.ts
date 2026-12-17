@@ -78,10 +78,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       }],
     ],
     // עדכונים מהירים (EAS Update): שינויים במסכים מגיעים לאפליקציות המותקנות בלי לעבור דרך החנות.
+    // בפתיחה הראשונה מחכים עד 4 שניות לעדכון, כדי שגם מי שהתקין עכשיו (למשל הבודק של אפל) יראה את הגרסה האחרונה.
     // מגיעים רק לבילדים עם אותה גרסה (version ב-app.json) — כשמוסיפים משהו "טבעי" לטלפון, מעלים גרסה ובונים מחדש.
     ...(shop.easProjectId ? {
       runtimeVersion: { policy: 'appVersion' },
-      updates: { url: `https://u.expo.dev/${shop.easProjectId}`, checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 0 },
+      updates: { url: `https://u.expo.dev/${shop.easProjectId}`, checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 4000 },
     } : {}),
     extra: {
       ...config.extra,

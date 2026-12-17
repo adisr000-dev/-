@@ -46,6 +46,11 @@ export default function Login() {
       router.push({ pathname: '/admin', params: { u: phone.trim() } });
       return;
     }
+    // ...או בשדה השם, בלי טלפון תקין
+    if (mode === 'enter' && looksLikeUsername(fullName) && !isPhoneOk(phone)) {
+      router.push({ pathname: '/admin', params: { u: fullName.trim() } });
+      return;
+    }
     if (asOwner) {
       if (!password) return notify('בדקו את הפרטים', 'נא למלא סיסמה.');
       setBusy(true);
@@ -125,8 +130,10 @@ export default function Login() {
       <Button title="כניסה" onPress={submit} loading={busy} />
       {mode === 'enter' ? link('נרשמתי בעבר עם סיסמה', 'password') : link('חזרה לכניסה עם שם וטלפון', 'enter')}
       {mode === 'password' && link('נרשמתי בעבר עם אימייל', 'email')}
-      <Pressable onPress={() => router.push('/admin')} hitSlop={10}>
-        <Text style={{ color: colors.primary, textAlign: 'center', fontWeight: '700', padding: 8 }}>בעלי עסקים? כניסה לניהול העסק · Business login</Text>
+      <Pressable onPress={() => router.push('/admin')} accessibilityRole="button" accessibilityLabel="Business owner login"
+        style={{ marginTop: 10, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, paddingVertical: 12, alignItems: 'center', gap: 2 }}>
+        <Text style={{ color: colors.primary, fontSize: 17, fontWeight: '800' }}>💼  בעלי עסקים? כניסה לניהול העסק</Text>
+        <Text style={{ color: colors.primary, fontSize: 15, fontWeight: '700' }}>Business owner login</Text>
       </Pressable>
     </Screen>
   );
