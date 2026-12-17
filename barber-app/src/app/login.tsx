@@ -80,11 +80,14 @@ export default function Login() {
       <Field label="שם מלא" value={fullName} onChangeText={setFullName} autoComplete="name" />
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" autoCapitalize="none" autoCorrect={false} />
       <Button title="כניסה" onPress={submit} loading={busy} />
-      <Pressable onPress={() => router.push('/admin')} accessibilityRole="button" accessibilityLabel="Business owner login"
-        style={{ marginTop: 10, borderWidth: 2, borderColor: colors.primary, borderRadius: 14, paddingVertical: 12, alignItems: 'center', gap: 2 }}>
-        <Text style={{ color: colors.primary, fontSize: 17, fontWeight: '800' }}>💼  בעלי עסקים? כניסה לניהול העסק</Text>
-        <Text style={{ color: colors.primary, fontSize: 15, fontWeight: '700' }}>Business owner login</Text>
+      <Pressable onPress={() => router.push('/admin')} accessibilityRole="button" accessibilityLabel="Business owner login" style={ownerBtn}>
+        <Text style={{ color: '#fff', fontSize: 18, fontWeight: '800' }}>💼  כניסה לבעלי עסקים</Text>
+        <Text style={{ color: GOLD, fontSize: 15, fontWeight: '700' }}>Business owner login</Text>
       </Pressable>
     </Screen>
   );
 }
+
+// אותו סגנון כמו הכפתור במסך הפתיחה
+const GOLD = '#C9A24B';
+const ownerBtn = { marginTop: 18, backgroundColor: '#111', borderWidth: 2, borderColor: GOLD, borderRadius: 16, paddingVertical: 14, alignItems: 'center' as const, gap: 2 };
