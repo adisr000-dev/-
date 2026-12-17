@@ -75,7 +75,7 @@ export default function Login() {
 
   return (
     <Screen>
-      <Title>{`כניסה ל${SHOP.name}`}</Title>
+      <Title>{`כניסה ל״${SHOP.name}״ כלקוח`}</Title>
       <Muted>רק שם וטלפון — בלי סיסמה. בפעם הבאה תהיו מחוברים אוטומטית.</Muted>
       <Field label="שם מלא" value={fullName} onChangeText={setFullName} autoComplete="name" />
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" autoCapitalize="none" autoCorrect={false} />
